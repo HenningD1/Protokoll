@@ -11,6 +11,7 @@ Protokoll-Editor für Besprechungen – läuft komplett im Browser (GitHub Pages
 - Folgeprotokoll mit offenen Aufgaben
 - Export als PDF, Word (.doc), HTML, Markdown; formatiert kopieren
 - Speicherung im Browser, Sicherung/Wiederherstellung als JSON
+- Status-Reiter: App-Version, Zustand des Sprachmodells, Ablaufprotokoll (Fehler und Ereignisse, exportierbar)
 - Optional: KI-Funktionen mit eigenem Claude-API-Schlüssel (nur lokal gespeichert)
 
 Enthält pdf-lib 1.17.1 (MIT-Lizenz).
