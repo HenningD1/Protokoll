@@ -7,6 +7,7 @@ Protokoll-Editor für Besprechungen – läuft komplett im Browser (GitHub Pages
 ## Funktionen
 - Kopfdaten, Teilnehmende, Tagesordnungspunkte mit Info / Beschluss / Aufgabe
 - Diktat über die Spracherkennung des Browsers (Safari, Chrome, Edge)
+- Audiodateien (MP3, M4A, WAV) abschreiben mit Whisper – läuft lokal im Browser (transformers.js, Modell wird beim ersten Mal geladen)
 - Folgeprotokoll mit offenen Aufgaben
 - Export als PDF, Word (.doc), HTML, Markdown; formatiert kopieren
 - Speicherung im Browser, Sicherung/Wiederherstellung als JSON

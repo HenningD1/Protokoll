@@ -66,6 +66,7 @@ h2{font-size:22px;line-height:1.1;margin:0 0 14px;display:flex;align-items:basel
 .mic,.ki,.dl{display:none!important}
 .has-dict .mic,.has-ki .ki{display:inline-flex!important}.has-dl .dl{display:inline-flex!important}
 .setp{padding:14px max(4vw,14px) 6px;border-top:1px solid var(--line);background:var(--plane)}.setp h2{font-size:17px;margin:0 0 6px}.keyrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}.keyrow input{flex:1 1 220px}
+.asr{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;width:min(440px,calc(100vw - 24px));background:var(--bg);border:2px solid var(--ink);border-radius:8px;padding:12px 14px;z-index:20;box-shadow:0 8px 28px rgba(0,0,0,.2);font-size:15px}.bar2{height:8px;background:var(--plane);border-radius:4px;overflow:hidden;margin:8px 0 10px}.bar2 i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}.asr-on .toast{bottom:150px}.asr-on main{padding-bottom:180px}
 .dikt{background:var(--plane);padding:18px clamp(14px,3vw,24px);border-radius:8px;border:0;margin:4px 0 10px}.dikt textarea{min-height:150px}.hint{font-size:14px;color:var(--mute);margin:0 0 10px}.has-dict .nomic{display:none}.dikt .tools{margin-top:8px}
 .mic.on{background:var(--warn);color:#fff;border-color:var(--warn)}
 .live{font-size:14px;color:var(--mute);font-style:italic;min-height:0}
@@ -121,6 +122,13 @@ aside h2{font-size:18px}
     <p class="hint">Für „Ins Protokoll übernehmen“, „Ausformulieren“ und „Beschlüsse &amp; Aufgaben erkennen“ braucht die App einen eigenen Claude-API-Schlüssel (console.anthropic.com → API Keys). Er wird nur in diesem Browser gespeichert; die Kosten laufen über dein Anthropic-Konto.</p>
     <div class="keyrow"><input type="password" id="apikey" placeholder="sk-ant-…" autocomplete="off" aria-label="API-Schlüssel"><button class="btn sm" id="keySave">Speichern</button><button class="btn sm" id="keyDel">Entfernen</button></div>
     <p class="hint" id="keyst"></p>
+    <h2>Audiodateien abschreiben</h2>
+    <label class="f" style="margin-bottom:6px"><span>Spracherkennung (Whisper, läuft auf diesem Gerät)</span><select id="asrModel">
+      <option value="onnx-community/whisper-base">Schnell – Modell „base“ (kleiner Download)</option>
+      <option value="onnx-community/whisper-small">Genau – Modell „small“ (mittlerer Download)</option>
+      <option value="onnx-community/whisper-large-v3-turbo">Sehr genau – „large-v3-turbo“ (großer Download, nur PC mit WebGPU)</option>
+    </select></label>
+    <p class="hint">Das Modell wird beim ersten Mal aus dem Internet geladen und danach im Browser zwischengespeichert. Die Aufnahme selbst verlässt das Gerät nicht.</p>
   </div>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tEdit" aria-selected="true">Erfassen</button>
@@ -148,6 +156,7 @@ aside h2{font-size:18px}
     <div class="desk"><div class="sheet" id="sheet"></div></div>
   </div>
 </main>
+<div class="asr" id="asrBox" hidden role="status"><div id="asrT"></div><div class="bar2"><i id="asrBar"></i></div><button class="btn sm" id="asrStop">Abbrechen</button></div>
 <div class="toast" id="toast" role="status"></div>
 <script>/* pdf-lib 1.17.1, MIT-Lizenz, https://github.com/Hopding/pdf-lib */
 !function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"function"==typeof define&&define.amd?define(["exports"],e):e((t=t||self).PDFLib={})}(this,(function(t){"use strict";
@@ -230,11 +239,11 @@ function renderForm(){
   const p=cur,an=p.teilnehmer.filter(t=>t.name&&t.status==='anwesend').length;
   $('#form').innerHTML=`${p.beispiel?'<p class="note">Beispielinhalt. Mit „Neu“ beginnst du ein leeres Protokoll, dieses kannst du löschen.</p>':''}
   <section class="sec dikt"><h2>Diktat</h2>
-    <p class="hint">Sprich die Besprechung einfach mit – frei oder TOP für TOP, mit Beschlüssen und Aufgaben. „Ins Protokoll übernehmen“ sortiert den Text in Tagesordnungspunkte, Beschlüsse und Aufgaben.</p>
+    <p class="hint">Sprich die Besprechung einfach mit – frei oder TOP für TOP, mit Beschlüssen und Aufgaben. „Ins Protokoll übernehmen“ sortiert den Text in Tagesordnungspunkte, Beschlüsse und Aufgaben. Eine Aufnahme (MP3, M4A, WAV) kannst du mit „Audiodatei abschreiben“ in Text umwandeln.</p>
     <textarea data-p="diktat" rows="6" aria-label="Diktat" placeholder="z. B.: Zu TOP 1 Prüfstand: Klimakammer ist geliefert, Inbetriebnahme läuft. Aufgabe für Frau Hoffmann: Thermoelemente bis Freitag nachbestellen. Beschluss: M2 wird um zwei Wochen verschoben …">${esc(p.diktat||'')}</textarea>
     <div class="live" id="live-diktat"></div>
     <p class="hint nomic">Dieser Browser bietet keine Spracherkennung (z. B. Firefox). Ins Feld tippen und die Mikrofon-Taste der Tastatur nutzen.</p>
-    <div class="tools"><button class="btn pri mic" data-a="mic" data-t="diktat" data-l0="🎙 Diktat starten">🎙 Diktat starten</button><button class="btn ki" data-a="kiAll">Ins Protokoll übernehmen</button>${undoAll[p.id]?'<button class="btn sm" data-a="undoAll">Übernahme rückgängig</button>':''}</div>
+    <div class="tools"><button class="btn pri mic" data-a="mic" data-t="diktat" data-l0="🎙 Diktat starten">🎙 Diktat starten</button><label class="btn" title="MP3, M4A oder WAV einer Besprechung abschreiben">🎵 Audiodatei abschreiben<input type="file" id="audioIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label><button class="btn ki" data-a="kiAll">Ins Protokoll übernehmen</button>${undoAll[p.id]?'<button class="btn sm" data-a="undoAll">Übernahme rückgängig</button>':''}</div>
   </section>
   <section class="sec"><h2>Kopfdaten</h2><div class="grid">
     ${fld('titel','Titel / Anlass','text','wide','z. B. Jour fixe Projektteam')}
@@ -582,6 +591,98 @@ $('#bSet').addEventListener('click',()=>{const p=$('#setp');p.hidden=!p.hidden})
 $('#keySave').addEventListener('click',()=>{const v=$('#apikey').value.trim();if(!v||/^•+$/.test(v))return toast('Bitte Schlüssel einfügen');try{localStorage.setItem(KEYLS,v)}catch(_){}setKI();toast('Schlüssel gespeichert')});
 $('#keyDel').addEventListener('click',()=>{try{localStorage.removeItem(KEYLS)}catch(_){}setKI();toast('Schlüssel entfernt')});
 $('#bAll').addEventListener('click',()=>save(`Protokolle_Sicherung_${today()}.json`,JSON.stringify(Object.values(docs),null,2),'application/json'));
+/* ---------- Audiodatei abschreiben (Whisper im Browser über transformers.js) ---------- */
+const ASRLS='protokolle.asr';
+const asrModel=()=>{try{return localStorage.getItem(ASRLS)||'onnx-community/whisper-base'}catch(_){return'onnx-community/whisper-base'}};
+const ASR_VERS=['3.5.1','3.0.2'];
+const workerSrc=`
+let pipe=null,key='',T=null;
+const VERS=${JSON.stringify(ASR_VERS)};
+async function lib(){if(T)return T;let last;for(const v of VERS){try{T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@'+v);return T}catch(e){last=e}}throw last}
+async function load(model,dev){
+  const t=await lib();t.env.allowLocalModels=false;
+  let f16=false;
+  if(dev==='webgpu'){const a=await navigator.gpu.requestAdapter();if(!a)throw new Error('no-webgpu');f16=a.features.has('shader-f16')}
+  const dtype=dev==='webgpu'?{encoder_model:f16?'fp16':'fp32',decoder_model_merged:'q4'}:'q8';
+  pipe=await t.pipeline('automatic-speech-recognition',model,{device:dev,dtype,progress_callback:p=>{if(p&&p.file&&(p.status==='progress'||p.status==='done'))postMessage({type:'dl',file:p.file,loaded:p.loaded||0,total:p.total||0,status:p.status})}});
+  key=model+'|'+dev;
+}
+async function run(audio){const o=await pipe(audio,{language:'german',task:'transcribe',chunk_length_s:30,stride_length_s:5});return((o&&o.text)||'').trim()}
+let dev='';
+onmessage=async e=>{const m=e.data;try{
+  if(m.type==='load'){
+    const devs=m.gpu?['webgpu','wasm']:['wasm'];let err;
+    for(const d of devs){if(key===m.model+'|'+d){dev=d;postMessage({type:'ready',dev:d});return}
+      try{await load(m.model,d);dev=d;postMessage({type:'ready',dev:d});return}catch(x){err=x;pipe=null;key=''}}
+    throw err;
+  }
+  if(m.type==='run'){
+    let text;
+    try{text=await run(m.audio)}
+    catch(x){if(dev!=='webgpu')throw x;await load(m.model,'wasm');dev='wasm';text=await run(m.audio)}
+    postMessage({type:'text',text,dev});
+  }
+}catch(x){postMessage({type:'error',msg:String((x&&x.message)||x)})}};`;
+let asrW=null,asrBusy=false,asrCancel=false,asrRej=null,wake=null,dlFiles={};
+const asrBox=$('#asrBox');
+function asrUI(t,f){asrBox.hidden=false;document.body.classList.add('asr-on');$('#asrT').textContent=t;$('#asrBar').style.width=Math.max(0,Math.min(100,(f||0)*100)).toFixed(1)+'%'}
+function asrHide(){asrBox.hidden=true;document.body.classList.remove('asr-on')}
+function dlProg(d){dlFiles[d.file]={l:d.status==='done'?(d.total||dlFiles[d.file]?.t||0):d.loaded,t:d.total||dlFiles[d.file]?.t||0};let l=0,t=0;for(const k in dlFiles){l+=dlFiles[k].l;t+=dlFiles[k].t}if(t)asrUI(`Lade Spracherkennung (nur beim ersten Mal) … ${(l/1048576).toFixed(0)} von ${(t/1048576).toFixed(0)} MB`,l/t)}
+function wmsg(msg,transfer){return new Promise((res,rej)=>{asrRej=rej;const want=msg.type==='load'?'ready':'text';const on=e=>{const d=e.data;if(d.type==='dl'){dlProg(d);return}if(d.type!==want&&d.type!=='error')return;asrW.removeEventListener('message',on);asrRej=null;d.type==='error'?rej(new Error(d.msg)):res(d)};asrW.addEventListener('message',on);asrW.postMessage(msg,transfer||[])})}
+async function decodeAudio(file){
+  const buf=await file.arrayBuffer();const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();let dec;
+  try{dec=await ac.decodeAudioData(buf)}finally{try{ac.close()}catch(_){}}
+  const len=Math.ceil(dec.duration*16000);const off=new OfflineAudioContext(1,len,16000);const s=off.createBufferSource();s.buffer=dec;s.connect(off.destination);s.start();
+  return(await off.startRendering()).getChannelData(0);
+}
+function cuts(pcm){
+  const SR=16000,BLOCK=300*SR,WIN=3*SR,FR=320,N=pcm.length,out=[];let s=0;
+  while(s<N){let e=Math.min(N,s+BLOCK);
+    if(e<N){let best=e,bE=Infinity;for(let p=e-WIN;p<e+WIN&&p+FR<N;p+=FR){let en=0;for(let k=p;k<p+FR;k++)en+=pcm[k]*pcm[k];if(en<bE){bE=en;best=p+(FR>>1)}}e=best}
+    out.push([s,e]);s=e}
+  return out;
+}
+function appendD(pid,text){
+  const p=docs[pid];if(!p||!text)return;
+  p.diktat=(p.diktat&&p.diktat.trim()?p.diktat.replace(/\s+$/,'')+'\n':'')+text;
+  if(cur.id===pid){document.querySelectorAll('[data-p="diktat"]').forEach(t=>{t.value=p.diktat;t.scrollTop=t.scrollHeight});changed()}else{p.updated=Date.now();lsSave()}
+}
+const mmss=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+async function transcribe(file){
+  if(asrBusy)return toast('Es läuft bereits eine Abschrift');
+  if(!window.Worker||!window.OfflineAudioContext)return toast('Dieser Browser kann keine Audiodateien abschreiben');
+  asrBusy=true;asrCancel=false;dlFiles={};const pid=cur.id;
+  try{wake=navigator.wakeLock?await navigator.wakeLock.request('screen'):null}catch(_){wake=null}
+  try{
+    if(file.size>150*1048576)toast('Sehr große Datei – auf dem Handy kann der Speicher knapp werden');
+    asrUI('Lese Audiodatei …',0);
+    let pcm;try{pcm=await decodeAudio(file)}catch(_){throw new Error('decode')}
+    const total=pcm.length/16000;
+    let model=asrModel();const gpu=!!navigator.gpu;
+    if(/large/.test(model)&&!gpu){model='onnx-community/whisper-small';toast('Ohne WebGPU wird das Modell „small“ verwendet')}
+    if(!asrW)asrW=new Worker(URL.createObjectURL(new Blob([workerSrc],{type:'text/javascript'})),{type:'module'});
+    asrUI('Lade Spracherkennung …',0);
+    try{await wmsg({type:'load',model,gpu})}catch(x){if(asrCancel)throw x;throw new Error('load:'+x.message)}
+    appendD(pid,`[Abschrift: ${file.name}, ${mmss(total)} min]`);
+    const parts=cuts(pcm),t0=Date.now();let done=0;
+    for(const [a,b] of parts){
+      if(asrCancel)break;
+      const el=(Date.now()-t0)/1000,eta=done>0?` · noch ca. ${Math.max(1,Math.round(el/done*(total-done)/60))} min`:'';
+      asrUI(`Schreibe ab … ${mmss(done)} von ${mmss(total)} min${eta}`,done/total);
+      const chunk=pcm.slice(a,b);
+      const r=await wmsg({type:'run',audio:chunk,model},[chunk.buffer]);
+      appendD(pid,r.text);done=b/16000;
+    }
+    asrHide();toast('Abschrift fertig – jetzt prüfen und „Ins Protokoll übernehmen“');
+  }catch(e){
+    asrHide();const m=(e&&e.message)||'';
+    toast(asrCancel?'Abschrift abgebrochen – bisheriger Text bleibt erhalten':m==='decode'?'Audiodatei konnte nicht gelesen werden':m.startsWith('load:')?'Spracherkennung konnte nicht geladen werden – Internetverbindung prüfen':'Abschrift fehlgeschlagen'+(m?': '+m.slice(0,80):''));
+  }finally{asrBusy=false;try{wake&&wake.release()}catch(_){}wake=null}
+}
+$('#asrStop').addEventListener('click',()=>{asrCancel=true;if(asrW){asrW.terminate();asrW=null}if(asrRej){asrRej(new Error('cancel'));asrRej=null}});
+app.addEventListener('change',e=>{if(e.target.id==='audioIn'){const f=e.target.files[0];e.target.value='';if(f)transcribe(f)}});
+const asrSel=$('#asrModel');try{asrSel.value=asrModel()}catch(_){}
+asrSel.addEventListener('change',()=>{try{localStorage.setItem(ASRLS,asrSel.value)}catch(_){}if(asrW&&!asrBusy){asrW.terminate();asrW=null}toast('Modell gespeichert')});
 renderAll();
 initCaps();
 }
