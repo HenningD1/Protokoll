@@ -2,7 +2,7 @@
 
 Protokoll-Editor für Besprechungen – läuft komplett im Browser (GitHub Pages), auf PC und Handy.
 
-**App:** https://henningd1.github.io/protokoll/
+**App:** https://henningd1.github.io/Protokoll/
 
 ## Funktionen
 - Kopfdaten, Teilnehmende, Tagesordnungspunkte mit Info / Beschluss / Aufgabe
