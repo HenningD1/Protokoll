@@ -84,6 +84,7 @@ h2{font-size:22px;line-height:1.1;margin:0 0 14px;display:flex;align-items:basel
 .trans .ts{font-size:13px;color:var(--mute);text-decoration:none;font-variant-numeric:tabular-nums;margin-right:4px;cursor:pointer;user-select:none;-webkit-user-select:none}
 .trans.editing{outline:2px dashed var(--ink);outline-offset:-2px;cursor:text}.trans.editing .w{cursor:text}.trans.editing .ts{pointer-events:none}
 @media(hover:hover){.trans:not(.editing) .w:hover{background:var(--plane)}}
+.modesw{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden;margin:4px 0 16px;max-width:560px}.modesw button{flex:1 1 0;min-height:50px;border:0;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer;padding:6px 10px}.modesw button+button{border-left:2px solid var(--ink)}.modesw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .dikt{background:var(--plane);padding:18px clamp(14px,3vw,24px);border-radius:8px;border:0;margin:4px 0 10px}.dikt textarea{min-height:150px}.hint{font-size:14px;color:var(--mute);margin:0 0 10px}.has-dict .nomic{display:none}.dikt .tools{margin-top:8px}
 .mic.on{background:var(--warn);color:#fff;border-color:var(--warn)}
 .live{font-size:14px;color:var(--mute);font-style:italic;min-height:0}
@@ -214,7 +215,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.8',APP_DATE='29.11.2026';
+const APP_VERSION='1.8.1',APP_DATE='29.11.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -291,12 +292,13 @@ function renderForm(){
   if(typeof editing!=='undefined'&&editing&&document.getElementById('trans'))saveEdits();
   const p=cur,an=p.teilnehmer.filter(t=>t.name&&t.status==='anwesend').length,M=MO(p),lec=isLec(p);
   $('#form').innerHTML=`${p.beispiel?'<p class="note">Beispielinhalt. Mit „Neu“ beginnst du ein leeres Protokoll, dieses kannst du löschen.</p>':''}
+  <div class="modesw" role="group" aria-label="Was möchtest du erstellen?"><button data-a="mode" data-m="meeting" aria-pressed="${!lec}">📝 Besprechung</button><button data-a="mode" data-m="lecture" aria-pressed="${lec}">🎓 Vortrag / Vorlesung</button></div>
   <section class="sec dikt"><h2>Diktat</h2>
-    <p class="hint">Sprich die Besprechung einfach mit – frei oder TOP für TOP, mit Beschlüssen und Aufgaben. „Ins Protokoll übernehmen“ sortiert den Text in Tagesordnungspunkte, Beschlüsse und Aufgaben. Eine Aufnahme (MP3, M4A, WAV) kannst du mit „Audiodatei abschreiben“ in Text umwandeln – sie bleibt danach mit dem Text verknüpft (Wort antippen = Stelle anhören).</p>
-    <textarea data-p="diktat" rows="6" aria-label="Diktat" placeholder="z. B.: Zu TOP 1 Prüfstand: Klimakammer ist geliefert, Inbetriebnahme läuft. Aufgabe für Frau Hoffmann: Thermoelemente bis Freitag nachbestellen. Beschluss: M2 wird um zwei Wochen verschoben …">${esc(p.diktat||'')}</textarea>
+    <p class="hint">${lec?'Nimm den Vortrag auf, schreibe eine Audiodatei ab oder füge die Abschrift ein. „Vortrag zusammenfassen“ erstellt daraus Kopfdaten, Themen mit Kernaussagen, Definitionen und Nacharbeiten sowie eine Zusammenfassung.':`Sprich die Besprechung einfach mit – frei oder TOP für TOP, mit Beschlüssen und Aufgaben. „Ins Protokoll übernehmen“ sortiert den Text in Tagesordnungspunkte, Beschlüsse und Aufgaben. Eine Aufnahme (MP3, M4A, WAV) kannst du mit „Audiodatei abschreiben“ in Text umwandeln – sie bleibt danach mit dem Text verknüpft (Wort antippen = Stelle anhören).`}</p>
+    <textarea data-p="diktat" rows="6" aria-label="Diktat" placeholder="${lec?'Abschrift oder Stichpunkte zum Vortrag …':'z. B.: Zu TOP 1 Prüfstand: Klimakammer ist geliefert, Inbetriebnahme läuft. Aufgabe für Frau Hoffmann: Thermoelemente bis Freitag nachbestellen. Beschluss: M2 wird um zwei Wochen verschoben …'}">${esc(p.diktat||'')}</textarea>
     <div class="live" id="live-diktat"></div>
     <p class="hint nomic">Dieser Browser bietet keine Spracherkennung (z. B. Firefox). Ins Feld tippen und die Mikrofon-Taste der Tastatur nutzen.</p>
-    <div class="tools"><button class="btn pri mic" data-a="mic" data-t="diktat" data-l0="🎙 Diktat starten">🎙 Diktat starten</button><span class="chip" id="asrChip">${esc(asrChipText())}</span><label class="btn" title="MP3, M4A oder WAV einer Besprechung abschreiben">🎵 Audiodatei abschreiben<input type="file" id="audioIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label><button class="btn ki" data-a="kiAll">Ins Protokoll übernehmen</button><button class="btn ki" data-a="kiSum" title="Strukturierte Zusammenfassung eines Vortrags oder einer Vorlesung erstellen">📚 Vortrag zusammenfassen</button><button class="btn sm" data-a="copyD">📋 Text kopieren</button><button class="btn sm" data-a="cleanD" title="Direkt wiederholte Wörter, Sätze und typische Fehltexte der Spracherkennung entfernen">Wiederholungen entfernen</button>${undoClean[p.id]!=null?'<button class="btn sm" data-a="undoClean">Bereinigung rückgängig</button>':''}${undoAll[p.id]?'<button class="btn sm" data-a="undoAll">Übernahme rückgängig</button>':''}</div>
+    <div class="tools"><button class="btn pri mic" data-a="mic" data-t="diktat" data-l0="🎙 Diktat starten">🎙 Diktat starten</button><span class="chip" id="asrChip">${esc(asrChipText())}</span><label class="btn" title="MP3, M4A oder WAV einer Besprechung abschreiben">🎵 Audiodatei abschreiben<input type="file" id="audioIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label>${lec?'':'<button class="btn ki" data-a="kiAll">Ins Protokoll übernehmen</button>'}${lec?'<button class="btn ki" data-a="kiSum" title="Strukturierte Zusammenfassung eines Vortrags oder einer Vorlesung erstellen">📚 Vortrag zusammenfassen</button>':''}<button class="btn sm" data-a="copyD">📋 Text kopieren</button><button class="btn sm" data-a="cleanD" title="Direkt wiederholte Wörter, Sätze und typische Fehltexte der Spracherkennung entfernen">Wiederholungen entfernen</button>${undoClean[p.id]!=null?'<button class="btn sm" data-a="undoClean">Bereinigung rückgängig</button>':''}${undoAll[p.id]?'<button class="btn sm" data-a="undoAll">Übernahme rückgängig</button>':''}</div>
   </section>
   ${(p.zusammenfassung||'').trim()?`<section class="sec"><h2>Zusammenfassung</h2>
     <label class="f"><span>Wird im Export (PDF, Word, Markdown) vor dem Verlauf ausgegeben. „## “ = Überschrift, „- “ = Aufzählung.</span><textarea data-p="zusammenfassung" rows="14" aria-label="Zusammenfassung">${esc(p.zusammenfassung)}</textarea></label>
@@ -662,6 +664,7 @@ app.addEventListener('click',e=>{
   if(a==='kiAll'&&ki)return kiAll(b);
   if(a==='copyD')return copyDiktat();
   if(a==='kiSum'&&ki)return kiSum(b);
+  if(a==='mode'){const want=b.dataset.m==='lecture';if(want!==isLec(cur)){cur.art=want?'Vortrag / Vorlesung':'Besprechung';changed();renderForm();renderTasks();toast(want?'Modus: Vortrag / Vorlesung – Felder angepasst':'Modus: Besprechungsprotokoll – Felder angepasst')}return}
   if(a==='sumCopy'){navigator.clipboard.writeText(cur.zusammenfassung||'').then(()=>toast('Zusammenfassung kopiert'),()=>toast('Kopieren nicht erlaubt'));return}
   if(a==='sumDel'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich entfernen?';setTimeout(()=>{b.dataset.sure='';b.textContent='Zusammenfassung entfernen'},3000);return}undoSum[cur.id]=cur.zusammenfassung;cur.zusammenfassung='';changed();renderForm();toast('Zusammenfassung entfernt');return}
   if(a==='sumUndo'){const u=undoSum[cur.id];if(u!=null){const now=cur.zusammenfassung;cur.zusammenfassung=u;undoSum[cur.id]=now||null;if(!now)delete undoSum[cur.id];changed();renderForm()}return}
