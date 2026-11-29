@@ -133,8 +133,13 @@ aside h2{font-size:18px}
     <h2>Audiodateien abschreiben</h2>
     <label class="f" style="margin-bottom:6px"><span>Spracherkennung (Whisper, läuft auf diesem Gerät)</span><select id="asrModel">
       <option value="onnx-community/whisper-base">Schnell – Modell „base“ (kleiner Download)</option>
-      <option value="onnx-community/whisper-small">Genau – Modell „small“ (mittlerer Download)</option>
+      <option value="onnx-community/whisper-small">Genau – Modell „small“ (mittlerer Download, auf dem iPhone evtl. zu groß)</option>
       <option value="onnx-community/whisper-large-v3-turbo">Sehr genau – „large-v3-turbo“ (großer Download, nur PC mit WebGPU)</option>
+    </select></label>
+    <label class="f" style="margin-bottom:6px"><span>Rechenwerk</span><select id="asrDev">
+      <option value="auto">Automatisch (iPhone/iPad: CPU, PC: Grafikkarte)</option>
+      <option value="wasm">Immer CPU (stabiler, langsamer)</option>
+      <option value="webgpu">Grafikkarte (WebGPU) bevorzugen</option>
     </select></label>
     <p class="hint">Das Modell wird beim ersten Mal aus dem Internet geladen und danach im Browser zwischengespeichert. Die Aufnahme selbst verlässt das Gerät nicht.</p>
   </div>
@@ -199,10 +204,11 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.3',APP_DATE='28.11.2026';
+const APP_VERSION='1.4',APP_DATE='29.11.2026';
+const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
-function log(l,m){LOG.push({t:Date.now(),l,m:String(m).slice(0,600)});if(LOG.length>500)LOG.splice(0,LOG.length-500);clearTimeout(logT);logT=setTimeout(()=>{try{localStorage.setItem(LOGLS,JSON.stringify(LOG))}catch(_){}},300);const v=document.getElementById('vLog');if(v&&!v.hidden&&typeof renderLog==='function')renderLog()}
+function log(l,m){LOG.push({t:Date.now(),l,m:String(m).slice(0,600)});if(LOG.length>500)LOG.splice(0,LOG.length-500);try{localStorage.setItem(LOGLS,JSON.stringify(LOG))}catch(_){}const v=document.getElementById('vLog');if(v&&!v.hidden&&typeof renderLog==='function')renderLog()}
 window.addEventListener('error',e=>log('error','JS-Fehler: '+(e.message||'?')+(e.lineno?' (Zeile '+e.lineno+')':'')));
 window.addEventListener('unhandledrejection',e=>{const x=e.reason;log('error','Unbehandelter Fehler: '+((x&&(x.message||x.code))||x))});
 let asrState={status:'nicht geladen',model:'',dev:'',lib:''};
@@ -629,12 +635,14 @@ const ASR_VERS=['3.5.1','3.0.2'];
 const workerSrc=`
 let pipe=null,key='',T=null,VER='';
 const VERS=${JSON.stringify(ASR_VERS)};
-async function lib(){if(T)return T;let last;for(const v of VERS){try{T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@'+v);VER=v;return T}catch(e){last=e}}throw last}
+const note=(lv,msg)=>postMessage({type:'note',lv,msg});
+async function lib(){if(T)return T;let last;for(const v of VERS){try{note('info','Lade Bibliothek transformers.js '+v+' …');T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@'+v);VER=v;note('ok','Bibliothek transformers.js '+v+' geladen');return T}catch(e){last=e;note('warn','transformers.js '+v+' nicht ladbar: '+String((e&&e.message)||e).slice(0,150))}}throw last}
 async function load(model,dev){
   const t=await lib();t.env.allowLocalModels=false;
   let f16=false;
-  if(dev==='webgpu'){const a=await navigator.gpu.requestAdapter();if(!a)throw new Error('no-webgpu');f16=a.features.has('shader-f16')}
+  if(dev==='webgpu'){note('info','Frage WebGPU-Adapter an …');const a=await navigator.gpu.requestAdapter();if(!a)throw new Error('kein WebGPU-Adapter');f16=a.features.has('shader-f16');note('ok','WebGPU-Adapter gefunden (fp16: '+(f16?'ja':'nein')+')')}
   const dtype=dev==='webgpu'?{encoder_model:f16?'fp16':'fp32',decoder_model_merged:'q4'}:'q8';
+  note('info','Lade Modelldateien: '+model+' · '+dev+' · '+JSON.stringify(dtype));
   pipe=await t.pipeline('automatic-speech-recognition',model,{device:dev,dtype,progress_callback:p=>{if(p&&p.file&&(p.status==='progress'||p.status==='done'))postMessage({type:'dl',file:p.file,loaded:p.loaded||0,total:p.total||0,status:p.status})}});
   key=model+'|'+dev;
 }
@@ -644,7 +652,7 @@ onmessage=async e=>{const m=e.data;try{
   if(m.type==='load'){
     const devs=m.gpu?['webgpu','wasm']:['wasm'];let err;
     for(const d of devs){if(key===m.model+'|'+d){dev=d;postMessage({type:'ready',dev:d,lib:VER});return}
-      try{await load(m.model,d);dev=d;postMessage({type:'ready',dev:d,lib:VER});return}catch(x){err=x;pipe=null;key='';postMessage({type:'note',msg:'Laden mit '+d+' fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200)})}}
+      try{await load(m.model,d);dev=d;postMessage({type:'ready',dev:d,lib:VER});return}catch(x){err=x;pipe=null;key='';note('warn','Laden mit '+d+' fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}}
     throw err;
   }
   if(m.type==='run'){
@@ -658,8 +666,16 @@ let asrW=null,asrBusy=false,asrCancel=false,asrRej=null,wake=null,dlFiles={};
 const asrBox=$('#asrBox');
 function asrUI(t,f){asrBox.hidden=false;document.body.classList.add('asr-on');$('#asrT').textContent=t;$('#asrBar').style.width=Math.max(0,Math.min(100,(f||0)*100)).toFixed(1)+'%'}
 function asrHide(){asrBox.hidden=true;document.body.classList.remove('asr-on')}
-function dlProg(d){dlFiles[d.file]={l:d.status==='done'?(d.total||dlFiles[d.file]?.t||0):d.loaded,t:d.total||dlFiles[d.file]?.t||0};let l=0,t=0;for(const k in dlFiles){l+=dlFiles[k].l;t+=dlFiles[k].t}if(t)asrUI(`Lade Spracherkennung (nur beim ersten Mal) … ${(l/1048576).toFixed(0)} von ${(t/1048576).toFixed(0)} MB`,l/t)}
-function wmsg(msg,transfer){return new Promise((res,rej)=>{asrRej=rej;const want=msg.type==='load'?'ready':'text';const on=e=>{const d=e.data;if(d.type==='dl'){dlProg(d);return}if(d.type==='note'){log('warn','Spracherkennung: '+d.msg);return}if(d.type!==want&&d.type!=='error')return;asrW.removeEventListener('message',on);asrRej=null;d.type==='error'?rej(new Error(d.msg)):res(d)};asrW.addEventListener('message',on);asrW.postMessage(msg,transfer||[])})}
+let dlStep=0;
+function dlProg(d){
+  if(d.status==='done'&&!(dlFiles[d.file]&&dlFiles[d.file].done)){const mb=(d.total||dlFiles[d.file]?.t||0)/1048576;log('ok',`Datei geladen: ${d.file}${mb?' ('+mb.toFixed(1)+' MB)':' (aus Zwischenspeicher)'}`)}
+  const wasDone=dlFiles[d.file]&&dlFiles[d.file].done;
+  dlProgInner(d);if(d.status==='done'||wasDone)dlFiles[d.file].done=true;
+  let l=0,t=0;for(const k in dlFiles){l+=dlFiles[k].l;t+=dlFiles[k].t}
+  if(t>5*1048576){const st=Math.floor(l/t*4);if(st>dlStep&&st<4){dlStep=st;log('info',`Download ${st*25} % (${(l/1048576).toFixed(0)} von ${(t/1048576).toFixed(0)} MB)`)}}
+}
+function dlProgInner(d){dlFiles[d.file]={l:d.status==='done'?(d.total||dlFiles[d.file]?.t||0):d.loaded,t:d.total||dlFiles[d.file]?.t||0};let l=0,t=0;for(const k in dlFiles){l+=dlFiles[k].l;t+=dlFiles[k].t}if(t)asrUI(`Lade Spracherkennung (nur beim ersten Mal) … ${(l/1048576).toFixed(0)} von ${(t/1048576).toFixed(0)} MB`,l/t)}
+function wmsg(msg,transfer){return new Promise((res,rej)=>{asrRej=rej;const want=msg.type==='load'?'ready':'text';const on=e=>{const d=e.data;if(d.type==='dl'){dlProg(d);return}if(d.type==='note'){log(d.lv||'warn','Spracherkennung: '+d.msg);if(d.msg.startsWith('Lade Modelldateien'))busyMark('Modell-Download',asrState.model,d.msg.includes('webgpu')?'webgpu':'wasm');return}if(d.type!==want&&d.type!=='error')return;asrW.removeEventListener('message',on);asrRej=null;d.type==='error'?rej(new Error(d.msg)):res(d)};asrW.addEventListener('message',on);asrW.postMessage(msg,transfer||[])})}
 async function decodeAudio(file){
   const buf=await file.arrayBuffer();const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();let dec;
   try{dec=await ac.decodeAudioData(buf)}finally{try{ac.close()}catch(_){}}
@@ -679,21 +695,27 @@ function appendD(pid,text){
   if(cur.id===pid){document.querySelectorAll('[data-p="diktat"]').forEach(t=>{t.value=p.diktat;t.scrollTop=t.scrollHeight});changed()}else{p.updated=Date.now();lsSave()}
 }
 const mmss=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const DEVLS='protokolle.asrdev',BUSYLS='protokolle.busy';
+const asrDevPref=()=>{try{return localStorage.getItem(DEVLS)||'auto'}catch(_){return'auto'}};
+const useGPU=()=>{const p=asrDevPref();if(!navigator.gpu||p==='wasm')return false;if(p==='webgpu')return true;return!IS_IOS};
+function busyMark(what,model,dev){try{localStorage.setItem(BUSYLS,JSON.stringify({what,model:model||'',dev:dev||'',t:Date.now()}))}catch(_){}}
+function busyClear(){try{localStorage.removeItem(BUSYLS)}catch(_){}}
 const devName=d=>d==='webgpu'?'WebGPU (Grafikkarte)':'CPU (WebAssembly)';
 function asrStatus(){const c=document.getElementById('asrChip');if(c)c.textContent=asrChipText();const v=document.getElementById('vLog');if(v&&!v.hidden)renderStatus()}
 async function ensureModel(){
-  let model=asrModel();const gpu=!!navigator.gpu;
-  if(/large/.test(model)&&!gpu){model='onnx-community/whisper-small';toast('Ohne WebGPU wird das Modell „small“ verwendet');log('warn','Kein WebGPU – statt large-v3-turbo wird small verwendet')}
+  let model=asrModel();const gpu=useGPU();
+  if(/large/.test(model)&&(IS_IOS||!gpu)){model='onnx-community/whisper-small';toast('„large“ ist hier zu groß – es wird „small“ verwendet');log('warn','large-v3-turbo '+(IS_IOS?'auf iPhone/iPad nicht möglich':'ohne Grafikkarte zu langsam')+' – es wird small verwendet')}
   if(asrW&&asrState.status==='bereit'&&asrState.model===model)return model;
   if(!asrW)asrW=new Worker(URL.createObjectURL(new Blob([workerSrc],{type:'text/javascript'})),{type:'module'});
   asrState={status:'wird geladen',model,dev:'',lib:''};asrStatus();dlFiles={};
-  log('info','Lade Sprachmodell '+asrShort(model)+(gpu?' (WebGPU wird versucht)':' (CPU, kein WebGPU)'));
+  dlStep=0;busyMark('Laden des Sprachmodells',model,gpu?'webgpu':'wasm');
+  log('info','Lade Sprachmodell '+asrShort(model)+(gpu?' (Grafikkarte/WebGPU wird versucht)':' (CPU)')+' · Rechenwerk-Einstellung: '+asrDevPref()+(IS_IOS?' · iOS erkannt':''));
   const t0=Date.now();asrUI('Lade Spracherkennung …',0);
   try{const r=await wmsg({type:'load',model,gpu});
     let mb=0;for(const k in dlFiles)mb+=dlFiles[k].t;
-    asrState={status:'bereit',model,dev:devName(r.dev),lib:r.lib||'?'};
+    asrState={status:'bereit',model,dev:devName(r.dev),lib:r.lib||'?'};busyClear();
     log('ok',`Sprachmodell bereit: ${asrShort(model)} · ${asrState.dev} · transformers.js ${asrState.lib} · ${((Date.now()-t0)/1000).toFixed(1)} s`+(mb?` · ${(mb/1048576).toFixed(0)} MB geladen`:' · aus Zwischenspeicher'));
-  }catch(x){asrState={status:asrCancel?'nicht geladen':'Fehler',model,dev:'',lib:''};if(!asrCancel)log('error','Sprachmodell konnte nicht geladen werden: '+((x&&x.message)||x));asrStatus();if(asrCancel)throw x;throw new Error('load:'+((x&&x.message)||x))}
+  }catch(x){busyClear();asrState={status:asrCancel?'nicht geladen':'Fehler',model,dev:'',lib:''};if(!asrCancel)log('error','Sprachmodell konnte nicht geladen werden: '+((x&&x.message)||x));asrStatus();if(asrCancel)throw x;throw new Error('load:'+((x&&x.message)||x))}
   asrStatus();return model;
 }
 async function transcribe(file){
@@ -716,7 +738,7 @@ async function transcribe(file){
       const el=(Date.now()-t0)/1000,eta=done>0?` · noch ca. ${Math.max(1,Math.round(el/done*(total-done)/60))} min`:'';
       asrUI(`Schreibe ab … ${mmss(done)} von ${mmss(total)} min${eta}`,done/total);
       const chunk=pcm.slice(a,b);
-      const tb=Date.now(),len=(b-a)/16000;
+      const tb=Date.now(),len=(b-a)/16000;busyMark('Abschrift ('+mmss(a/16000)+'–'+mmss(b/16000)+')',model,asrState.dev.startsWith('WebGPU')?'webgpu':'wasm');
       const r=await wmsg({type:'run',audio:chunk,model},[chunk.buffer]);
       if(r.dev&&devName(r.dev)!==asrState.dev){log('warn','WebGPU-Fehler bei der Erkennung – weiter auf der CPU');asrState.dev=devName(r.dev);asrStatus()}
       log('ok',`Abschnitt ${mmss(a/16000)}–${mmss(b/16000)} abgeschrieben (${((Date.now()-tb)/1000).toFixed(1)} s Rechenzeit, ${(r.text||'').length} Zeichen)`);
@@ -726,7 +748,7 @@ async function transcribe(file){
   }catch(e){
     asrHide();const m=(e&&e.message)||'';if(asrCancel)log('warn','Abschrift vom Nutzer abgebrochen');else if(m!=='decode'&&!m.startsWith('load:'))log('error','Abschrift fehlgeschlagen: '+m);
     toast(asrCancel?'Abschrift abgebrochen – bisheriger Text bleibt erhalten':m==='decode'?'Audiodatei konnte nicht gelesen werden':m.startsWith('load:')?'Spracherkennung konnte nicht geladen werden – Internetverbindung prüfen':'Abschrift fehlgeschlagen'+(m?': '+m.slice(0,80):''));
-  }finally{asrBusy=false;try{wake&&wake.release()}catch(_){}wake=null}
+  }finally{asrBusy=false;busyClear();try{wake&&wake.release()}catch(_){}wake=null}
 }
 $('#asrStop').addEventListener('click',()=>{asrCancel=true;if(asrW){asrW.terminate();asrW=null}asrState={status:'nicht geladen',model:'',dev:'',lib:''};asrStatus();if(asrRej){asrRej(new Error('cancel'));asrRej=null}});
 app.addEventListener('change',e=>{if(e.target.id==='audioIn'){const f=e.target.files[0];e.target.value='';if(f)transcribe(f)}});
@@ -750,7 +772,7 @@ async function renderStatus(){
   const rows=[
     ['App-Version',`v${APP_VERSION} vom ${APP_DATE}`],
     ['Sprachmodell (Audiodateien)',asrTxt],
-    ['WebGPU',navigator.gpu?yes('verfügbar'):esc('nicht verfügbar – Spracherkennung läuft auf der CPU (langsamer)')],
+    ['WebGPU',(navigator.gpu?yes('vorhanden'):esc('nicht vorhanden'))+` · genutzt wird: ${useGPU()?'Grafikkarte':'CPU'} (Einstellung: ${esc(asrDevPref())}${IS_IOS?', iOS':''})`],
     ['Live-Diktat',dict?yes('verfügbar'):no('in diesem Browser nicht verfügbar')],
     ['KI-Funktionen',getKey()?yes('aktiv (API-Schlüssel hinterlegt)'):esc('aus (kein API-Schlüssel)')],
     ['Gespeicherte Protokolle',`${Object.keys(docs).length} · ca. ${(size/1024).toFixed(0)} KB · Speicher ${esc(pers)}`],
@@ -764,7 +786,14 @@ $('#logCopy').addEventListener('click',async()=>{try{await navigator.clipboard.w
 $('#logDl').addEventListener('click',()=>save(`Ablaufprotokoll_${today()}.txt`,logText(),'text/plain'));
 const bClr=$('#logClr');bClr.addEventListener('click',()=>{if(bClr.dataset.sure!=='1'){bClr.dataset.sure='1';bClr.textContent='Wirklich leeren?';setTimeout(()=>{bClr.dataset.sure='';bClr.textContent='Leeren'},3000);return}bClr.dataset.sure='';bClr.textContent='Leeren';LOG=[];try{localStorage.removeItem(LOGLS)}catch(_){}log('info','Ablaufprotokoll geleert');renderLog()});
 $('#bAsrLoad').addEventListener('click',async()=>{if(asrBusy)return toast('Spracherkennung ist gerade beschäftigt');asrBusy=true;asrCancel=false;try{await ensureModel();asrHide();toast('Sprachmodell ist bereit')}catch(x){asrHide();if(!asrCancel)toast('Sprachmodell konnte nicht geladen werden – siehe Ablaufprotokoll')}finally{asrBusy=false;renderStatus()}});
+const devSel=$('#asrDev');devSel.value=asrDevPref();
+devSel.addEventListener('change',()=>{try{localStorage.setItem(DEVLS,devSel.value)}catch(_){}if(asrW&&!asrBusy){asrW.terminate();asrW=null;asrState={status:'nicht geladen',model:'',dev:'',lib:''};asrStatus()}toast('Rechenwerk gespeichert');log('info','Rechenwerk gewählt: '+devSel.value)});
+if(IS_IOS){const o=asrSel.querySelector('option[value*="large"]');if(o){o.disabled=true;o.textContent+=' – nicht auf iPhone/iPad'}if(/large/.test(asrSel.value)){asrSel.value='onnx-community/whisper-base';try{localStorage.setItem(ASRLS,asrSel.value)}catch(_){}}}
 $('#verTag').textContent='v'+APP_VERSION;
+{let b=null;try{b=JSON.parse(localStorage.getItem(BUSYLS)||'null')}catch(_){}
+ if(b){busyClear();log('error',`Die App wurde beim letzten Mal während „${b.what}“ unerwartet beendet (${asrShort(b.model)}, ${b.dev==='webgpu'?'Grafikkarte':'CPU'}) – vermutlich hat der Browser die Seite wegen Speichermangel neu geladen.`);
+  if(b.dev==='webgpu'){try{localStorage.setItem(DEVLS,'wasm')}catch(_){}devSel.value='wasm';log('warn','Rechenwerk automatisch auf „Immer CPU“ umgestellt');}
+  setTimeout(()=>toast('Letzter Vorgang ist abgestürzt – Details im Reiter „Status“'),600)}}
 log('info',`App gestartet · v${APP_VERSION} (${APP_DATE}) · ${Object.keys(docs).length} Protokoll(e) im Browser-Speicher · Diktat ${(window.SpeechRecognition||window.webkitSpeechRecognition)?'verfügbar':'nicht verfügbar'} · WebGPU ${navigator.gpu?'ja':'nein'}`);
 renderAll();
 initCaps();
