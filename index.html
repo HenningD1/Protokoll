@@ -84,8 +84,9 @@ h2{font-size:22px;line-height:1.1;margin:0 0 14px;display:flex;align-items:basel
 .trans .ts{font-size:13px;color:var(--mute);text-decoration:none;font-variant-numeric:tabular-nums;margin-right:4px;cursor:pointer;user-select:none;-webkit-user-select:none}
 .trans.editing{outline:2px dashed var(--ink);outline-offset:-2px;cursor:text}.trans.editing .w{cursor:text}.trans.editing .ts{pointer-events:none}
 @media(hover:hover){.trans:not(.editing) .w:hover{background:var(--plane)}}
-.modesw{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden;margin:4px 0 16px;max-width:560px}.modesw button{flex:1 1 0;min-height:50px;border:0;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer;padding:6px 10px}.modesw button+button{border-left:2px solid var(--ink)}.modesw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.modesw{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden;margin:4px 0 16px;max-width:560px}.modesw button{flex:1 1 0;min-height:50px;line-height:1.2;border:0;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer;padding:6px 10px}.modesw button+button{border-left:2px solid var(--ink)}.modesw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .pastebox{margin-top:12px;padding:12px;border:2px dashed var(--ink);border-radius:8px;background:var(--bg)}
+.kiset{margin:10px 0 4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px}.kiset summary{cursor:pointer;min-height:44px;display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:15px}.kigrid{display:grid;gap:8px;padding-bottom:6px}.kirow{display:flex;gap:6px;flex-wrap:wrap}.kirow input{flex:1 1 200px}
 .dikt{background:var(--plane);padding:18px clamp(14px,3vw,24px);border-radius:8px;border:0;margin:4px 0 10px}.dikt textarea{min-height:150px}.hint{font-size:14px;color:var(--mute);margin:0 0 10px}.has-dict .nomic{display:none}.dikt .tools{margin-top:8px}
 .mic.on{background:var(--warn);color:#fff;border-color:var(--warn)}
 .live{font-size:14px;color:var(--mute);font-style:italic;min-height:0}
@@ -217,7 +218,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.10',APP_DATE='29.11.2026';
+const APP_VERSION='1.11',APP_DATE='29.11.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -235,21 +236,24 @@ const fmtD=s=>{if(!s)return'';const d=new Date(s+'T00:00');return isNaN(d)?s:d.t
 const fmtS=s=>{if(!s)return'';const d=new Date(s+'T00:00');return isNaN(d)?s:d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})};
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const clone=o=>JSON.parse(JSON.stringify(o));
-const TYP={I:'Info',B:'Beschluss',A:'Aufgabe',K:'Kernaussage',D:'Definition',F:'Offene Frage'};
+const TYP={I:'Info',B:'Beschluss',A:'Aufgabe',K:'Kernaussage',D:'Definition',F:'Offene Frage',N:'Norm',S:'Streitstand',R:'Rechtsprechung',T:'Klausurtipp'};
 const MODES={
   meeting:{doc:'Protokoll',lead:'Sitzungsleitung',rec:'Protokoll',ort:'Ort / Kanal',titel:'Titel / Anlass',topSec:'Tagesordnung',topChip:'TOP',topPh:'Thema',verlauf:'Verlauf und Ergebnisse',notiz:'Notizen / Diskussion',typ:{I:'Info',B:'Beschluss',A:'Aufgabe'},ph:{I:'Information',B:'Was wurde beschlossen?',A:'Was ist zu tun?'},tasks:'Aufgaben',tasksSum:'Aufgabenübersicht',taskCol:'Aufgabe',showTn:true,showVt:true,addTop:'+ Tagesordnungspunkt',ext:'Beschlüsse &amp; Aufgaben erkennen',empty:'Noch keine Aufgaben. Unter jedem TOP mit „+ Aufgabe“ anlegen.'},
-  lecture:{doc:'Mitschrift',lead:'Vortragende / Dozent',rec:'Mitschrift von',ort:'Ort / Raum',titel:'Thema / Titel des Vortrags',topSec:'Themen',topChip:'Thema',topPh:'Thema des Abschnitts',verlauf:'Inhalte',notiz:'Inhalt / Notizen',typ:{K:'Kernaussage',D:'Definition',A:'Nacharbeiten',F:'Offene Frage'},ph:{K:'Kernaussage',D:'Begriff: Erklärung',A:'Was ist nachzuarbeiten?',F:'Was ist offen oder unklar?'},tasks:'Nacharbeiten',tasksSum:'Nacharbeiten',taskCol:'Nacharbeiten',showTn:false,showVt:false,addTop:'+ Thema',ext:'Kernaussagen &amp; Begriffe erkennen',empty:'Noch nichts nachzuarbeiten. Unter jedem Thema mit „+ Nacharbeiten“ anlegen.'}};
+  lecture:{doc:'Mitschrift',lead:'Vortragende / Dozent',rec:'Mitschrift von',ort:'Ort / Raum',titel:'Thema / Titel des Vortrags',topSec:'Themen',topChip:'Thema',topPh:'Thema des Abschnitts',verlauf:'Inhalte',notiz:'Inhalt / Notizen',typ:{K:'Kernaussage',D:'Definition',A:'Nacharbeiten',F:'Offene Frage'},ph:{K:'Kernaussage',D:'Begriff: Erklärung',A:'Was ist nachzuarbeiten?',F:'Was ist offen oder unklar?'},tasks:'Nacharbeiten',tasksSum:'Nacharbeiten',taskCol:'Nacharbeiten',showTn:false,showVt:false,addTop:'+ Thema',ext:'Kernaussagen &amp; Begriffe erkennen',empty:'Noch nichts nachzuarbeiten. Unter jedem Thema mit „+ Nacharbeiten“ anlegen.'},
+  legal:{doc:'Mitschrift',lead:'AG-Leitung / Dozent',rec:'Mitschrift von',ort:'Ort / Raum',titel:'Thema / Fall',topSec:'Prüfungspunkte & Themen',topChip:'Punkt',topPh:'Prüfungspunkt oder Thema',verlauf:'Inhalte',notiz:'Inhalt / Lösungsweg',typ:{N:'Norm',D:'Definition',S:'Streitstand',R:'Rechtsprechung',T:'Klausurtipp',A:'Nacharbeiten'},ph:{N:'§ … Abs. … Gesetz – Inhalt',D:'Begriff: Definition',S:'Streitfrage – Ansicht 1 / Ansicht 2 – Ergebnis',R:'Gericht, Datum, Az. – Kernaussage',T:'Merksatz / Klausurhinweis',A:'Was ist nachzuarbeiten?'},tasks:'Nacharbeiten',tasksSum:'Nacharbeiten',taskCol:'Nacharbeiten',showTn:false,showVt:false,addTop:'+ Prüfungspunkt',ext:'Normen, Definitionen &amp; Streitstände erkennen',empty:'Noch nichts nachzuarbeiten. Unter jedem Punkt mit „+ Nacharbeiten“ anlegen.'}};
 /* Sinnvollen Titel aus einem Dateinamen ableiten (nicht bei „Neue Aufnahme 3“ oder reinen Datumsnamen) */
 const fileTitle=n=>{const t=String(n||'').replace(/\.[a-z0-9]{2,4}$/i,'').replace(/_+/g,' ').replace(/\s+/g,' ').trim();
   const bare=t.toLowerCase().replace(/[\d\s._:\-–()]+/g,' ').trim();if(!bare)return'';
   if(/^(neue aufnahme|aufnahme|new recording|recording|audio|audioaufnahme|tonaufnahme|voice|voice memo|sprachmemo|sprachnachricht|memo|rec|record|img|vid|dsc|aud|track|ptt|whatsapp audio|wa)( [a-z]{0,3})?$/.test(bare))return'';
   if(bare.replace(/[^a-zäöüß]/g,'').length<3)return'';return t.slice(0,120)};
 const hdrTitle=txt=>{const m=String(txt||'').match(/\[Abschrift: ([^·\]\n]+?)\s*(?:·|,|\])/);return m?fileTitle(m[1].trim()):''};
-const isLec=p=>/vortrag|vorlesung/i.test((p&&p.art)||'');
-const MO=p=>MODES[isLec(p)?'lecture':'meeting'];
+const modeKey=p=>{const a=(p&&p.art)||'';return/jurist/i.test(a)?'legal':/vortrag|vorlesung/i.test(a)?'lecture':'meeting'};
+const isLec=p=>modeKey(p)!=='meeting';
+const isLegal=p=>modeKey(p)==='legal';
+const MO=p=>MODES[modeKey(p)];
 const TL=(p,k)=>MO(p).typ[k]||TYP[k]||k;
 const legend=p=>Object.entries(MO(p).typ).map(([k,v])=>k+' = '+v).join(' · ');
-const ARTEN=['Besprechung','Projektbesprechung','Jour fixe','Workshop','Teamsitzung','Abstimmung mit Partnern','Vortrag / Vorlesung','Sonstiges'];
+const ARTEN=['Besprechung','Projektbesprechung','Jour fixe','Workshop','Teamsitzung','Abstimmung mit Partnern','Vortrag / Vorlesung','Juristisches Seminar / AG','Sonstiges'];
 const STAT=['anwesend','entschuldigt','abwesend','Gast'];
 let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)};
 
@@ -298,27 +302,28 @@ function renderPick(){
 }
 function renderForm(){
   if(typeof editing!=='undefined'&&editing&&document.getElementById('trans'))saveEdits();
-  const p=cur,an=p.teilnehmer.filter(t=>t.name&&t.status==='anwesend').length,M=MO(p),lec=isLec(p);
+  const p=cur,an=p.teilnehmer.filter(t=>t.name&&t.status==='anwesend').length,M=MO(p),lec=isLec(p),unk=k=>(p.unbekannt||[]).includes(k)?'nicht genannt':'';
   $('#form').innerHTML=`${p.beispiel?'<p class="note">Beispielinhalt. Mit „Neu“ beginnst du ein leeres Protokoll, dieses kannst du löschen.</p>':''}
-  <div class="modesw" role="group" aria-label="Was möchtest du erstellen?"><button data-a="mode" data-m="meeting" aria-pressed="${!lec}">📝 Besprechung</button><button data-a="mode" data-m="lecture" aria-pressed="${lec}">🎓 Vortrag / Vorlesung</button></div>
+  <div class="modesw" role="group" aria-label="Was möchtest du erstellen?"><button data-a="mode" data-m="meeting" aria-pressed="${modeKey(p)==='meeting'}">📝 Besprechung</button><button data-a="mode" data-m="lecture" aria-pressed="${modeKey(p)==='lecture'}">🎓 Vortrag</button><button data-a="mode" data-m="legal" aria-pressed="${modeKey(p)==='legal'}">⚖️ Jur. Seminar</button></div>
   <section class="sec dikt"><h2>Diktat</h2>
     <p class="hint">${lec?'Nimm den Vortrag auf, schreibe eine Audiodatei ab oder füge die Abschrift ein. „Vortrag zusammenfassen“ erstellt daraus Kopfdaten, Themen mit Kernaussagen, Definitionen und Nacharbeiten sowie eine Zusammenfassung.':`Sprich die Besprechung einfach mit – frei oder TOP für TOP, mit Beschlüssen und Aufgaben. „Ins Protokoll übernehmen“ sortiert den Text in Tagesordnungspunkte, Beschlüsse und Aufgaben. Eine Aufnahme (MP3, M4A, WAV) kannst du mit „Audiodatei abschreiben“ in Text umwandeln – sie bleibt danach mit dem Text verknüpft (Wort antippen = Stelle anhören).`}</p>
     <textarea data-p="diktat" rows="6" aria-label="Diktat" placeholder="${lec?'Abschrift oder Stichpunkte zum Vortrag …':'z. B.: Zu TOP 1 Prüfstand: Klimakammer ist geliefert, Inbetriebnahme läuft. Aufgabe für Frau Hoffmann: Thermoelemente bis Freitag nachbestellen. Beschluss: M2 wird um zwei Wochen verschoben …'}">${esc(p.diktat||'')}</textarea>
     <div class="live" id="live-diktat"></div>
     <p class="hint nomic">Dieser Browser bietet keine Spracherkennung (z. B. Firefox). Ins Feld tippen und die Mikrofon-Taste der Tastatur nutzen.</p>
+    ${kiSetHTML(p)}
     <div class="tools"><button class="btn pri mic" data-a="mic" data-t="diktat" data-l0="🎙 Diktat starten">🎙 Diktat starten</button><span class="chip" id="asrChip">${esc(asrChipText())}</span><label class="btn" title="MP3, M4A oder WAV einer Besprechung abschreiben">🎵 Audiodatei abschreiben<input type="file" id="audioIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label>${lec?'':'<button class="btn ki" data-a="kiAll">Ins Protokoll übernehmen</button>'}${lec?'<button class="btn ki" data-a="kiSum" title="Strukturierte Zusammenfassung eines Vortrags oder einer Vorlesung erstellen">📚 Vortrag zusammenfassen</button>':''}<button class="btn sm" data-a="copyD">📋 Text kopieren</button><button class="btn sm" data-a="promptCopy" title="Kompletten KI-Auftrag mit Text kopieren – zum Einfügen in einen Claude-Chat, ohne API-Schlüssel">🤖 KI-Auftrag kopieren</button><button class="btn sm" data-a="pasteRes">📥 KI-Antwort einfügen</button><button class="btn sm" data-a="cleanD" title="Direkt wiederholte Wörter, Sätze und typische Fehltexte der Spracherkennung entfernen">Wiederholungen entfernen</button>${undoClean[p.id]!=null?'<button class="btn sm" data-a="undoClean">Bereinigung rückgängig</button>':''}${undoAll[p.id]?'<button class="btn sm" data-a="undoAll">Übernahme rückgängig</button>':''}</div>
     ${pasteOpen[p.id]?`<div class="pastebox"><label class="f"><span>Antwort von Claude hier einfügen – die JSON-Antwort füllt Kopfdaten, ${lec?'Themen':'Tagesordnung'} und Zusammenfassung; reiner Text wird ${lec?'als Zusammenfassung übernommen':'nicht erkannt'}.</span><textarea id="resIn" rows="8" aria-label="KI-Antwort"></textarea></label><div class="tools" style="margin-top:8px"><button class="btn pri" data-a="resApply">Übernehmen</button><button class="btn sm" data-a="resCancel">Schließen</button></div></div>`:''}
   </section>
-  ${(p.zusammenfassung||'').trim()||lec?`<section class="sec"><h2>Zusammenfassung</h2>
-    <label class="f"><span>Wird im Export (PDF, Word, Markdown) vor dem Verlauf ausgegeben. „## “ = Überschrift, „- “ = Aufzählung.</span><textarea data-p="zusammenfassung" rows="14" aria-label="Zusammenfassung" placeholder="Hier erscheint die Zusammenfassung – oder füge sie selbst ein (z. B. aus einem Claude-Chat).">${esc(p.zusammenfassung)}</textarea></label>
-    <div class="tools" style="margin-top:8px"><button class="btn sm" data-a="sumCopy">📋 Zusammenfassung kopieren</button><button class="btn sm" data-a="sumDel">Zusammenfassung entfernen</button>${undoSum[p.id]!=null?'<button class="btn sm" data-a="sumUndo">Vorherige Fassung wiederherstellen</button>':''}</div>
-  </section>`:''}
   ${typeof recHTML==='function'?recHTML(p):''}
+  ${(p.zusammenfassung||'').trim()||lec?`<section class="sec"><h2>Zusammenfassung</h2>
+    <label class="f"><span>Wird im Export (PDF, Word, Markdown) vor dem Verlauf ausgegeben. „## “ = Überschrift, „- “ = Aufzählung. Der Abschnitt „## Eckdaten“ (Zeilen wie „- Ort: Hörsaal 1“) liefert die Kopfdaten und erscheint nicht im Export.</span><textarea data-p="zusammenfassung" rows="14" aria-label="Zusammenfassung" placeholder="Hier erscheint die Zusammenfassung – oder füge sie selbst ein (z. B. aus einem Claude-Chat).">${esc(p.zusammenfassung)}</textarea></label>
+    <div class="tools" style="margin-top:8px"><button class="btn sm pri" data-a="sumHead">⤴︎ Kopfdaten aus Zusammenfassung übernehmen</button><button class="btn sm" data-a="sumCopy">📋 Zusammenfassung kopieren</button><button class="btn sm" data-a="sumDel">Zusammenfassung entfernen</button>${undoSum[p.id]!=null?'<button class="btn sm" data-a="sumUndo">Vorherige Fassung wiederherstellen</button>':''}</div>
+  </section>`:''}
   <section class="sec"><h2>Kopfdaten</h2><div class="grid">
     ${fld('titel',M.titel,'text','wide',lec?'z. B. Einführung in die Batteriezellfertigung':'z. B. Jour fixe Projektteam')}
     <label class="f"><span>Art</span><select data-p="art">${opts(ARTEN,p.art)}</select></label>
     ${fld('datum','Datum','date')}${fld('beginn','Beginn','time')}${fld('ende','Ende','time')}
-    ${fld('ort',M.ort)}${fld('leitung',M.lead)}${lec?fld('veranstaltung','Veranstaltung / Reihe'):''}${fld('protokoll',M.rec)}
+    ${fld('ort',M.ort,'text','',unk('ort'))}${fld('leitung',M.lead,'text','',unk('leitung'))}${lec?fld('veranstaltung',isLegal(p)?'Veranstaltung / AG / Kurs':'Veranstaltung / Reihe','text','',unk('veranstaltung')):''}${isLegal(p)?fld('rechtsgebiet','Rechtsgebiet','text','',unk('rechtsgebiet')||'z. B. Zivilrecht – Deliktsrecht'):''}${fld('protokoll',M.rec)}
     ${M.showVt?fld('verteiler','Verteiler','text','wide'):''}
   </div></section>
   ${M.showTn?`  <section class="sec"><h2>Teilnehmende <span class="cnt">${an} anwesend</span></h2>
@@ -378,12 +383,12 @@ const para=s=>esc(s).split(/\n{2,}/).map(b=>`<p>${b.replace(/\n/g,'<br>')}</p>`)
 function protoHTML(p){
   const tn=p.teilnehmer.filter(t=>t.name),ts=tasksOf(p),td=today();
   const zeit=[p.beginn,p.ende].filter(Boolean).join(' – ')+(p.beginn?' Uhr':'');
-  const M=MO(p),meta=[['Datum',fmtD(p.datum)],['Zeit',zeit],['Ort',p.ort],[M.lead,p.leitung],['Veranstaltung',isLec(p)?p.veranstaltung:''],[M.rec,p.protokoll],['Verteiler',M.showVt?p.verteiler:'']].filter(r=>r[1]);
+  const M=MO(p),meta=[['Datum',fmtD(p.datum)],['Zeit',zeit],['Ort',p.ort],[M.lead,p.leitung],['Veranstaltung',isLec(p)?p.veranstaltung:''],['Rechtsgebiet',isLegal(p)?p.rechtsgebiet:''],[M.rec,p.protokoll],['Verteiler',M.showVt?p.verteiler:'']].filter(r=>r[1]);
   const nx=p.naechster||{};
   return `<p class="sub">${M.doc}${p.art?' · '+esc(p.art):''}</p><h1>${esc(p.titel||'Ohne Titel')}</h1>
   <table class="meta">${meta.map(r=>`<tr><th>${r[0]}</th><td>${esc(r[1])}</td></tr>`).join('')}</table>
   ${tn.length&&M.showTn?`<h2>Teilnehmende</h2><table class="stack"><thead><tr><th>Name</th><th>Funktion</th><th>Status</th></tr></thead><tbody>${tn.map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.org)}</td><td>${esc(t.status)}</td></tr>`).join('')}</tbody></table>`:''}
-  ${(p.zusammenfassung||'').trim()?`<h2>Zusammenfassung</h2>${mdHTML(p.zusammenfassung)}`:''}
+  ${sumBody(p.zusammenfassung)?`<h2>Zusammenfassung</h2>${mdHTML(sumBody(p.zusammenfassung))}`:''}
   ${hasTops(p)?`<h2>${M.topSec}</h2><ol>${p.tops.map(t=>`<li>${esc(t.titel||'Ohne Titel')}</li>`).join('')}</ol>
   <h2>${M.verlauf}</h2><p class="leg">${esc(legend(p))}</p>`:''}
   ${(hasTops(p)?p.tops:[]).map((t,i)=>`<h3>${M.topChip} ${i+1} · ${esc(t.titel||'Ohne Titel')}</h3>${t.verantw&&!isLec(p)?`<p class="who">Verantwortlich: ${esc(t.verantw)}</p>`:''}${para(t.notiz)}
@@ -396,10 +401,10 @@ function protoMD(p){
   const L=[],ts=tasksOf(p),nx=p.naechster||{},c=s=>String(s||'').replace(/\|/g,'/').replace(/\n/g,' ');
   const M=MO(p);
   L.push(`# ${M.doc}${p.art?' · '+p.art:''}: ${p.titel||'Ohne Titel'}`,'');
-  [['Datum',fmtD(p.datum)],['Zeit',[p.beginn,p.ende].filter(Boolean).join(' – ')],['Ort',p.ort],[M.lead,p.leitung],['Veranstaltung',isLec(p)?p.veranstaltung:''],[M.rec,p.protokoll],['Verteiler',M.showVt?p.verteiler:'']].forEach(r=>r[1]&&L.push(`**${r[0]}:** ${r[1]}  `));
+  [['Datum',fmtD(p.datum)],['Zeit',[p.beginn,p.ende].filter(Boolean).join(' – ')],['Ort',p.ort],[M.lead,p.leitung],['Veranstaltung',isLec(p)?p.veranstaltung:''],['Rechtsgebiet',isLegal(p)?p.rechtsgebiet:''],[M.rec,p.protokoll],['Verteiler',M.showVt?p.verteiler:'']].forEach(r=>r[1]&&L.push(`**${r[0]}:** ${r[1]}  `));
   const tn=p.teilnehmer.filter(t=>t.name);
   if(tn.length&&M.showTn){L.push('','## Teilnehmende','');STAT.forEach(s=>{const g=tn.filter(t=>t.status===s);if(g.length)L.push(`- **${s}:** ${g.map(t=>t.name+(t.org?` (${t.org})`:'')).join(', ')}`)})}
-  if((p.zusammenfassung||'').trim())L.push('','## Zusammenfassung','',p.zusammenfassung.trim().replace(/^#{1,4}\s+/gm,'### '));
+  if(sumBody(p.zusammenfassung))L.push('','## Zusammenfassung','',sumBody(p.zusammenfassung).replace(/^#{1,4}\s+/gm,'### '));
   if(hasTops(p)){L.push('',`## ${M.topSec}`,'');p.tops.forEach((t,i)=>L.push(`${i+1}. ${t.titel||'Ohne Titel'}`))}
   (hasTops(p)?p.tops:[]).forEach((t,i)=>{L.push('',`## ${M.topChip} ${i+1} · ${t.titel||'Ohne Titel'}`,'');if(t.verantw&&!isLec(p))L.push(`*Verantwortlich: ${t.verantw}*`,'');if(t.notiz.trim())L.push(t.notiz.trim(),'');
     t.eintraege.filter(e=>e.text).forEach(e=>L.push(`- **${TL(p,e.typ)}:** ${e.text}${e.typ==='A'?` — ${e.wer||'offen'}${e.bis?', bis '+fmtS(e.bis):''}${e.erledigt?' ✓':''}`:''}`))});
@@ -437,30 +442,96 @@ async function kiForm(i,b){
   catch(e){kiErr(e);setBusy(b,false)}
 }
 async function kiExt(i,b){
-  const t=cur.tops[i];if(!t.notiz.trim())return toast('Erst Notizen eintragen');
+  const t=cur.tops[i],M=MO(cur),lec=isLec(cur);if(!t.notiz.trim())return toast('Erst Notizen eintragen');
+  const ok=lec?Object.keys(M.typ):['A','B'];
   setBusy(b,true,'Analysiere …');
-  try{const v=await ki.json(`Lies die Notizen zu einem Tagesordnungspunkt einer Besprechung und extrahiere ausdrücklich genannte Beschlüsse und Aufgaben. Antworte ausschließlich mit JSON der Form {"eintraege":[{"typ":"B" oder "A","text":"kurzer Satz auf Deutsch","wer":"Name oder leer","bis":"JJJJ-MM-TT oder leer"}]}. Erfinde nichts; wenn nichts zutrifft, gib eine leere Liste zurück. Datum der Sitzung: ${cur.datum}. Teilnehmende: ${cur.teilnehmer.map(x=>x.name).filter(Boolean).join(', ')||'unbekannt'}.\nThema: ${t.titel}\nNotizen:\n${t.notiz}`,{modelTier:'default'});
+  try{const v=await ki.json(lec?`Lies die Notizen zu einem ${isLegal(cur)?'Prüfungspunkt eines juristischen Seminars':'Abschnitt eines Vortrags'} und extrahiere Einträge dieser Typen: ${Object.entries(M.typ).map(([k,x])=>k+' = '+x+(M.ph[k]?' („'+M.ph[k]+'“)':'')).join(', ')}. Antworte ausschließlich mit JSON der Form {"eintraege":[{"typ":"${ok.join('|')}","text":"kurzer Satz auf Deutsch"}]}. Nur was in den Notizen steht, nichts erfinden${isLegal(cur)?'; Normen exakt zitieren, keine Aktenzeichen ergänzen':''}; wenn nichts zutrifft, leere Liste.\nThema: ${t.titel}\nNotizen:\n${t.notiz}`
+      :`Lies die Notizen zu einem Tagesordnungspunkt einer Besprechung und extrahiere ausdrücklich genannte Beschlüsse und Aufgaben. Antworte ausschließlich mit JSON der Form {"eintraege":[{"typ":"B" oder "A","text":"kurzer Satz auf Deutsch","wer":"Name oder leer","bis":"JJJJ-MM-TT oder leer"}]}. Erfinde nichts; wenn nichts zutrifft, gib eine leere Liste zurück. Datum der Sitzung: ${cur.datum}. Teilnehmende: ${cur.teilnehmer.map(x=>x.name).filter(Boolean).join(', ')||'unbekannt'}.\nThema: ${t.titel}\nNotizen:\n${t.notiz}`,{modelTier:'default'});
     const arr=Array.isArray(v)?v:(v&&Array.isArray(v.eintraege)?v.eintraege:[]);const have=new Set(t.eintraege.map(e=>e.text.trim().toLowerCase()));let n=0;
-    arr.forEach(e=>{if(!e||!['A','B'].includes(e.typ)||typeof e.text!=='string'||!e.text.trim()||have.has(e.text.trim().toLowerCase()))return;t.eintraege.push({typ:e.typ,text:e.text.trim().slice(0,400),wer:typeof e.wer==='string'?e.wer.slice(0,80):'',bis:/^\d{4}-\d{2}-\d{2}$/.test(e.bis||'')?e.bis:'',erledigt:false});n++});
-    if(n){changed();renderForm()}else setBusy(b,false);toast(n?`${n} Einträge ergänzt – bitte prüfen`:'Keine neuen Beschlüsse oder Aufgaben gefunden')}
+    arr.forEach(e=>{if(!e||!ok.includes(e.typ)||typeof e.text!=='string'||!e.text.trim()||have.has(e.text.trim().toLowerCase()))return;t.eintraege.push({typ:e.typ,text:e.text.trim().slice(0,400),wer:typeof e.wer==='string'?e.wer.slice(0,80):'',bis:/^\d{4}-\d{2}-\d{2}$/.test(e.bis||'')?e.bis:'',erledigt:false});n++});
+    if(n){changed();renderForm()}else setBusy(b,false);toast(n?`${n} Einträge ergänzt – bitte prüfen`:'Keine neuen Einträge gefunden')}
   catch(e){kiErr(e);setBusy(b,false)}
 }
 const mkE=(e,ok)=>(!e||!ok.includes(e.typ)||typeof e.text!=='string'||!e.text.trim())?null:{typ:e.typ,text:e.text.trim().slice(0,500),wer:typeof e.wer==='string'?e.wer.slice(0,80):'',bis:/^\d{4}-\d{2}-\d{2}$/.test(e.bis||'')?e.bis:'',erledigt:false};
+/* ---------- Rolle & Publikum für die KI ---------- */
+const ROLES=[['wissenschaftliche Hilfskraft, die eine sachliche, vollständige Mitschrift erstellt','Wissenschaftliche Hilfskraft'],['Dozent/in, der/die aus dem Vortrag ein gut verständliches Lernskript schreibt','Dozent/in (Lernskript)'],['Fachjournalist/in, der/die verständlich und kompakt zusammenfasst','Fachjournalist/in'],['Ingenieur/in aus der Batterieforschung mit Fachwissen in Elektrochemie und Produktion','Ingenieur/in Batterieforschung'],['erfahrene Protokollführung für sachliche Ergebnisprotokolle','Protokollführung'],['Volljurist/in mit Erfahrung in der Examens- und Referendarsausbildung','Jurist/in (Ausbildung)']];
+const AUDS=[['eigene Lern- und Arbeitsnotizen: vollständig und gut strukturiert','Eigene Notizen'],['Prüfungsvorbereitung: Definitionen, Schemata und Merksätze vollständig, Wichtiges hervorheben','Prüfungsvorbereitung'],['Kolleginnen und Kollegen, die nicht dabei waren: Fokus auf Ergebnisse und deren Bedeutung','Kollegen, die nicht dabei waren'],['Projektpartner und Fördergeber: formell und ergebnisorientiert','Projektpartner / Fördergeber'],['fachfremde Leser: Fachbegriffe kurz erklären, einfache Sprache','Fachfremde Leser'],['Examensvorbereitung im Referendariat: Prüfungsschemata, Streitstände, Klausurtipps','Examensvorbereitung (Jura)']];
+const AUTO={meeting:['erfahrene Protokollführung für sachliche Ergebnisprotokolle','Teilnehmende und Verteiler: sachliches, knappes Ergebnisprotokoll'],lecture:['wissenschaftliche Hilfskraft, die eine sachliche, vollständige Mitschrift erstellt','eigene Lern- und Arbeitsnotizen: vollständig und gut strukturiert'],legal:['Volljurist/in mit Erfahrung in der Examens- und Referendarsausbildung','Examensvorbereitung im Referendariat: Prüfungsschemata, Streitstände, Klausurtipps']};
+const KSL='protokolle.kiset';
+const kiSetGet=()=>{let o={};try{o=JSON.parse(localStorage.getItem(KSL)||'{}')||{}}catch(_){}return{role:o.role||'auto',aud:o.aud||'auto',roles:Array.isArray(o.roles)?o.roles:[],auds:Array.isArray(o.auds)?o.auds:[]}};
+const kiSetPut=o=>{try{localStorage.setItem(KSL,JSON.stringify(o))}catch(_){}};
+const RA=p=>{const k=kiSetGet(),mk=modeKey(p);return{role:k.role==='auto'?AUTO[mk][0]:k.role,aud:k.aud==='auto'?AUTO[mk][1]:k.aud}};
+let kiSetOpen=false;
+function kiSetHTML(p){
+  const k=kiSetGet(),mk=modeKey(p),lab=(v,list)=>v==='auto'?'Automatisch':((list.find(x=>x[0]===v)||[])[1]||v);
+  const opt=(v,list,cust,auto)=>`<option value="auto"${v==='auto'?' selected':''}>Automatisch – ${esc(auto)}</option><optgroup label="Vorauswahl">${list.map(x=>`<option value="${esc(x[0])}"${x[0]===v?' selected':''}>${esc(x[1])}</option>`).join('')}</optgroup>${cust.length?`<optgroup label="Eigene">${cust.map(x=>`<option value="${esc(x)}"${x===v?' selected':''}>${esc(x.length>60?x.slice(0,58)+'…':x)}</option>`).join('')}</optgroup>`:''}`;
+  const isC=(v,c)=>c.includes(v);
+  return `<details class="kiset" id="kiSet"${kiSetOpen?' open':''}><summary>🎭 KI-Rolle &amp; Publikum: <b>${esc(lab(k.role,ROLES))}</b> · <b>${esc(lab(k.aud,AUDS))}</b></summary>
+    <div class="kigrid">
+      <label class="f"><span>Rolle – aus welcher Sicht schreibt die KI?</span><select id="kiRole">${opt(k.role,ROLES,k.roles,(ROLES.find(x=>x[0]===AUTO[mk][0])||[])[1])}</select></label>
+      <div class="kirow"><input id="kiRoleNew" placeholder="Eigene Rolle, z. B. Doktorand/in Batteriesicherheit" aria-label="Eigene Rolle"><button class="btn sm" data-a="roleAdd">Speichern</button>${isC(k.role,k.roles)?'<button class="btn sm" data-a="roleDel">Ausgewählte löschen</button>':''}</div>
+      <label class="f"><span>Publikum / Zweck – für wen ist das Ergebnis?</span><select id="kiAud">${opt(k.aud,AUDS,k.auds,(AUDS.find(x=>x[0]===AUTO[mk][1])||[])[1]||'passend zur Art')}</select></label>
+      <div class="kirow"><input id="kiAudNew" placeholder="Eigenes Publikum, z. B. Lehrstuhlleitung, max. 1 Seite" aria-label="Eigenes Publikum"><button class="btn sm" data-a="audAdd">Speichern</button>${isC(k.aud,k.auds)?'<button class="btn sm" data-a="audDel">Ausgewähltes löschen</button>':''}</div>
+    </div>
+    <p class="hint">Gilt für „Vortrag zusammenfassen“, „Ins Protokoll übernehmen“ und den kopierten KI-Auftrag. „Automatisch“ wählt je nach Art (Besprechung, Vortrag, juristisches Seminar) eine passende Vorgabe.</p>
+  </details>`;
+}
+function kiSetAction(a){
+  const k=kiSetGet();
+  if(a==='roleAdd'||a==='audAdd'){const inp=$(a==='roleAdd'?'#kiRoleNew':'#kiAudNew'),v=(inp&&inp.value||'').trim().slice(0,300);if(!v)return toast('Erst einen Text eingeben');
+    const arr=a==='roleAdd'?k.roles:k.auds;if(!arr.includes(v))arr.push(v);if(a==='roleAdd')k.role=v;else k.aud=v;kiSetPut(k);kiSetOpen=true;renderForm();toast('Gespeichert und ausgewählt')}
+  if(a==='roleDel'||a==='audDel'){if(a==='roleDel'){k.roles=k.roles.filter(x=>x!==k.role);k.role='auto'}else{k.auds=k.auds.filter(x=>x!==k.aud);k.aud='auto'}kiSetPut(k);kiSetOpen=true;renderForm();toast('Gelöscht – zurück auf „Automatisch“')}
+}
+/* ---------- Eckdaten aus der Zusammenfassung in die Kopfdaten ---------- */
+const UNK=/^(nicht genannt|unbekannt|keine angabe|k\.?\s?a\.?|n\/a|offen|–|-|\?)\.?$/i;
+const sumBody=z=>String(z||'').replace(/(^|\n)#{1,4}\s*Eckdaten[^\n]*\n[\s\S]*?(?=\n#{1,4}\s|$)/i,'$1').trim();
+const MON={januar:1,jänner:1,februar:2,märz:3,maerz:3,april:4,mai:5,juni:6,juli:7,august:8,september:9,oktober:10,november:11,dezember:12};
+function parseDateDE(s){s=String(s||'').trim();let m=s.match(/(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];
+  m=s.match(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{2,4})/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`}
+  m=s.toLowerCase().match(/(\d{1,2})\.\s*([a-zäö]+)\s+(\d{4})/);if(m&&MON[m[2]])return `${m[3]}-${String(MON[m[2]]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;return''}
+const HEADMAP=[[/^(titel|thema|fall)$/,'titel'],[/^(vortragende[r]?|referent(in)?|dozent(in)?|ag-leitung|leitung|sitzungsleitung)$/,'leitung'],[/^(veranstaltung|reihe|kurs|ag)$/,'veranstaltung'],[/^rechtsgebiet$/,'rechtsgebiet'],[/^datum$/,'datum'],[/^(zeit|uhrzeit)$/,'zeit'],[/^beginn$/,'beginn'],[/^ende$/,'ende'],[/^(ort|raum)$/,'ort']];
+const HEADNAME={titel:'Titel',leitung:'Leitung/Vortragende',veranstaltung:'Veranstaltung',rechtsgebiet:'Rechtsgebiet',datum:'Datum',beginn:'Beginn',ende:'Ende',ort:'Ort'};
+function headFromSummary(){
+  const p=cur,z=p.zusammenfassung||'';if(!z.trim())return toast('Keine Zusammenfassung vorhanden');
+  const set={},unk=[];
+  for(const raw of z.split('\n')){const m=raw.match(/^\s*[-*•]?\s*\**([A-Za-zÄÖÜäöü-]+(?:\s[A-Za-zÄÖÜäöü-]+)?)\**\s*:\s*\**(.*?)\**\s*$/);if(!m)continue;
+    const key=m[1].toLowerCase().trim(),val=m[2].trim(),f=(HEADMAP.find(h=>h[0].test(key))||[])[1];if(!f||f in set)continue;
+    if(!val||UNK.test(val)){if(f==='zeit'){unk.push('beginn','ende')}else unk.push(f);set[f]=null;continue}
+    if(f==='datum'){const d=parseDateDE(val);if(d)set.datum=d;else unk.push('datum')}
+    else if(f==='zeit'){const t=[...val.matchAll(/(\d{1,2})[:.](\d{2})/g)].map(x=>x[1].padStart(2,'0')+':'+x[2]);if(t[0])set.beginn=t[0];if(t[1])set.ende=t[1];if(!t.length)unk.push('beginn','ende')}
+    else if(f==='beginn'||f==='ende'){const t=val.match(/(\d{1,2})[:.](\d{2})/);if(t)set[f]=t[1].padStart(2,'0')+':'+t[2]}
+    else set[f]=val.slice(0,200)}
+  const keys=Object.keys(set).filter(k=>set[k]!=null);
+  if(!keys.length&&!unk.length)return toast('Keine Eckdaten gefunden – die Zusammenfassung braucht einen Abschnitt „## Eckdaten“ mit Zeilen wie „- Ort: …“');
+  undoAll[p.id]=clone(Object.fromEntries(Object.entries(p).filter(([k])=>k!=='id'&&k!=='updated')));
+  keys.forEach(k=>{p[k]=set[k];if(k==='titel')p.titelAuto=false});
+  p.unbekannt=[...new Set(unk.filter(k=>!keys.includes(k)))];
+  unk.forEach(k=>{if(['ort','veranstaltung','rechtsgebiet','leitung'].includes(k)&&!keys.includes(k))p[k]=p[k]||''});
+  changed();renderForm();
+  toast(`Übernommen: ${keys.map(k=>HEADNAME[k]||k).join(', ')||'nichts'}${p.unbekannt.length?' · nicht genannt: '+[...new Set(p.unbekannt.map(k=>HEADNAME[k]||k))].join(', '):''}`);log('ok','Kopfdaten aus Zusammenfassung übernommen: '+keys.join(', ')+(p.unbekannt.length?' · nicht genannt: '+p.unbekannt.join(', '):''));
+}
 const kiSrc=p=>{let s=(p.diktat||'').trim();if(!s&&p.audio&&p.audio.segs)s=p.audio.segs.map(x=>x.t).join(' ').trim();return s};
-const sumPrompt=(p,src)=>`Du bist wissenschaftliche Hilfskraft und erstellst aus der automatischen Abschrift eines Vortrags bzw. einer Vorlesung eine strukturierte Mitschrift auf Deutsch. Die Abschrift stammt aus einer Spracherkennung: Fehler, Wiederholungen und fehlende Satzzeichen sind möglich. Eine Kopfzeile in eckigen Klammern wie „[Abschrift: … aufgenommen am …]“ enthält Datei, Dauer und Aufnahmezeit.
+const sumPrompt=(p,src)=>{const R=RA(p),lg=isLegal(p);
+  const eck=`## Eckdaten (genau diese Zeilen in dieser Reihenfolge: „- Titel: …“, „- ${lg?'AG-Leitung':'Vortragende'}: …“, „- Veranstaltung: …“,${lg?' „- Rechtsgebiet: …“,':''} „- Datum: TT.MM.JJJJ“, „- Zeit: HH:MM–HH:MM“, „- Ort: …“; unbekannte Werte immer als „nicht genannt“, nie raten)`;
+  const secs=lg?`${eck}, ## Thema und Kernaussage (2–3 Sätze), ## Sachverhalt / Fall (nur wenn ein Fall besprochen wurde), ## Prüfungsschema (Aufbau als nummerierte Gliederung mit Normen), ## Streitstände (je Streitfrage: Ansichten mit Argumenten und Stellungnahme), ## Wichtige Rechtsprechung (Gericht, Datum, Aktenzeichen nur wenn genannt), ## Klausurtipps`
+                :`${eck}, ## Thema und Kernaussage (2–3 Sätze), ## Wichtigste Punkte (5–10 Zeilen mit „- “), ## Zahlen, Daten und Quellen (nur wenn genannt)`;
+  const typs=lg?'N = Norm (exakt zitiert, z. B. „§ 823 Abs. 1 BGB – Schadensersatzpflicht“), D = Definition („Begriff: Definition“), S = Streitstand („Streitfrage – Ansichten – Ergebnis“), R = Rechtsprechung („Gericht, Datum, Az. – Kernaussage“), T = Klausurtipp/Merksatz, A = Nacharbeiten':'K = Kernaussage, D = Begriff mit Definition („Begriff: Erklärung“), A = Nacharbeiten/Aufgabe/Literaturhinweis, F = offene Frage oder Unklarheit';
+  return `Du bist ${R.role}. Du erstellst aus der automatischen Abschrift ${lg?'eines juristischen Seminars bzw. einer Arbeitsgemeinschaft':'eines Vortrags bzw. einer Vorlesung'} eine strukturierte Mitschrift auf Deutsch.
+Zielgruppe und Zweck: ${R.aud}. Richte Auswahl, Tiefe und Sprache danach aus.
+Die Abschrift stammt aus einer Spracherkennung: Fehler, Wiederholungen und fehlende Satzzeichen sind möglich. Eine Kopfzeile in eckigen Klammern wie „[Abschrift: … aufgenommen am …]“ enthält Datei, Dauer und Aufnahmezeit.
 
 Antworte ausschließlich mit JSON in genau dieser Form:
-{"titel":"Thema des Vortrags (kurz)","vortragende":"Name(n) oder leer","veranstaltung":"Lehrveranstaltung/Reihe/Tagung oder leer","datum":"JJJJ-MM-TT oder leer","beginn":"HH:MM oder leer","ende":"HH:MM oder leer","ort":"oder leer",
-"zusammenfassung":"Markdown mit den Abschnitten ## Thema und Kernaussage (2–3 Sätze), ## Wichtigste Punkte (5–10 Zeilen mit „- “), ## Zahlen, Daten und Quellen (nur wenn genannt)",
-"themen":[{"titel":"Thema des Abschnitts","notiz":"3–6 Sätze: was in diesem Abschnitt erklärt wurde","eintraege":[{"typ":"K|D|A|F","text":"kurzer Satz"}]}]}
+{"titel":"Thema ${lg?'bzw. Fall':'des Vortrags'} (kurz)","vortragende":"Name(n) oder leer","veranstaltung":"${lg?'AG/Kurs/Seminar':'Lehrveranstaltung/Reihe/Tagung'} oder leer",${lg?'"rechtsgebiet":"z. B. Zivilrecht – Deliktsrecht oder leer",':''}"datum":"JJJJ-MM-TT oder leer","beginn":"HH:MM oder leer","ende":"HH:MM oder leer","ort":"Raum/Ort oder leer",
+"zusammenfassung":"Markdown mit den Abschnitten ${secs}",
+"themen":[{"titel":"${lg?'Prüfungspunkt oder Thema':'Thema des Abschnitts'}","notiz":"3–6 Sätze: ${lg?'Inhalt, Definition und Subsumtion bzw. Lösungsweg':'was in diesem Abschnitt erklärt wurde'}","eintraege":[{"typ":"${lg?'N|D|S|R|T|A':'K|D|A|F'}","text":"kurzer Satz"}]}]}
 
-Bedeutung der Eintragstypen: K = Kernaussage, D = Begriff mit Definition („Begriff: Erklärung“), A = Nacharbeiten/Aufgabe/Literaturhinweis, F = offene Frage oder Unklarheit.
-Regeln: Die Themen folgen der Reihenfolge des Vortrags (das ist die Gliederung; wiederhole sie nicht in der Zusammenfassung). Nur Inhalte aus der Abschrift, nichts erfinden. Offensichtliche Erkennungsfehler stillschweigend korrigieren; unsichere Fachbegriffe als „[unsicher: …]“ markieren. Datum und Uhrzeiten aus der Kopfzeile übernehmen, falls vorhanden. Leere Felder als "" lassen.
-Für "titel": den Titel bzw. das Thema des Vortrags, wie er im Vortrag genannt wird, sonst kurz aus dem Inhalt abgeleitet; ein aussagekräftiger Dateiname in der Kopfzeile ist ein Hinweis.
+Bedeutung der Eintragstypen: ${typs}.
+Regeln: Die Themen folgen der Reihenfolge ${lg?'der Veranstaltung bzw. des Prüfungsaufbaus':'des Vortrags'} (das ist die Gliederung; wiederhole sie nicht in der Zusammenfassung). Nur Inhalte aus der Abschrift, nichts erfinden. Offensichtliche Erkennungsfehler stillschweigend korrigieren; unsichere Fachbegriffe als „[unsicher: …]“ markieren.${lg?' Normen immer mit Absatz, Satz und Gesetz zitieren, soweit genannt; Aktenzeichen, Fundstellen und Gerichtsentscheidungen niemals ergänzen oder erfinden; keine eigene Rechtsauffassung hinzufügen.':''} Datum und Uhrzeiten aus der Kopfzeile übernehmen, falls vorhanden. Unbekannte JSON-Felder als "" lassen; in den Eckdaten stattdessen „nicht genannt“.
+Für "titel": den Titel bzw. das Thema, wie es genannt wird, sonst kurz aus dem Inhalt abgeleitet; ein aussagekräftiger Dateiname in der Kopfzeile ist ein Hinweis.
 Bisheriger Titel: ${p.titel||'keiner'}
 
 Abschrift:
-${src}`;
+${src}`};
 function applySum(p,v){
   if(!v||typeof v!=='object')throw{code:'empty'};
   const S=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'';
@@ -468,7 +539,7 @@ function applySum(p,v){
   const sum=S(v.zusammenfassung,20000).replace(/^```[a-z]*\n?|```$/g,'').trim();
   if(!th.length&&!sum)throw{code:'empty'};
   undoAll[p.id]=clone(Object.fromEntries(Object.entries(p).filter(([k])=>k!=='id'&&k!=='updated')));
-  p.art='Vortrag / Vorlesung';
+  if(!isLec(p))p.art='Vortrag / Vorlesung';
   if(S(v.titel,200)&&(!p.titel||p.beispiel||p.titelAuto)){p.titel=S(v.titel,200);p.titelAuto=true}
   if(S(v.vortragende,120)&&!p.leitung)p.leitung=S(v.vortragende,120);
   if(S(v.veranstaltung,200)&&!p.veranstaltung)p.veranstaltung=S(v.veranstaltung,200);
@@ -476,9 +547,11 @@ function applySum(p,v){
   if(/^\d{2}:\d{2}$/.test(v.beginn||'')&&!p.beginn)p.beginn=v.beginn;
   if(/^\d{2}:\d{2}$/.test(v.ende||'')&&!p.ende)p.ende=v.ende;
   if(S(v.ort,120)&&!p.ort)p.ort=S(v.ort,120);
+  if(S(v.rechtsgebiet,120)&&!p.rechtsgebiet)p.rechtsgebiet=S(v.rechtsgebiet,120);
+  p.unbekannt=['ort','veranstaltung','leitung'].concat(isLegal(p)?['rechtsgebiet']:[]).filter(k=>!p[k]);
   p.teilnehmer=[{name:'',org:'',status:'anwesend'}];p.verteiler='';
   if(sum)p.zusammenfassung=sum;
-  if(th.length)p.tops=th.filter(t=>t&&S(t.titel,200)).map(t=>({titel:S(t.titel,200),verantw:'',notiz:S(t.notiz,4000),eintraege:(Array.isArray(t.eintraege)?t.eintraege:[]).map(e=>mkE(e,['K','D','A','F'])).filter(Boolean)}));
+  if(th.length)p.tops=th.filter(t=>t&&S(t.titel,200)).map(t=>({titel:S(t.titel,200),verantw:'',notiz:S(t.notiz,4000),eintraege:(Array.isArray(t.eintraege)?t.eintraege:[]).map(e=>mkE(e,isLegal(p)?['N','D','S','R','T','A']:['K','D','A','F'])).filter(Boolean)}));
   if(!p.tops.length)p.tops=[{titel:'',verantw:'',notiz:'',eintraege:[]}];
   changed();renderForm();
   toast(`Mitschrift erstellt: ${p.tops.length} Themen und Zusammenfassung – „Übernahme rückgängig“ stellt den alten Stand her`);log('ok',`Mitschrift erstellt: ${p.tops.length} Themen, Zusammenfassung ${(p.zusammenfassung||'').length} Zeichen`);
@@ -495,7 +568,8 @@ async function kiSum(b){
 const allPrompt=(p,raw)=>{
   const wd=p.datum?new Date(p.datum+'T00:00').toLocaleDateString('de-DE',{weekday:'long'}):'';
   const ex=p.tops.filter(t=>t.titel).map(t=>`- ${t.titel}`).join('\n')||'keine';
-  return `Du bist erfahrene Protokollführung. Unten steht ein frei diktierter Text aus einer Besprechung (Spracherkennung: Satzzeichen können fehlen, einzelne Wörter falsch erkannt sein). Ordne ihn in ein Ergebnisprotokoll auf Deutsch.
+  const R=RA(p);
+  return `Du bist ${R.role}. Zielgruppe und Zweck: ${R.aud}. Unten steht ein frei diktierter Text aus einer Besprechung (Spracherkennung: Satzzeichen können fehlen, einzelne Wörter falsch erkannt sein). Ordne ihn in ein Ergebnisprotokoll auf Deutsch.
 
 Bereits vorhandene Tagesordnungspunkte:
 ${ex}
@@ -607,12 +681,12 @@ async function makePDF(p){
   const MM=MO(p);text(MM.doc+(p.art?' · '+p.art:''),{f:B,s:10,c:grey,gap:2});
   text(p.titel||'Ohne Titel',{f:B,s:20,lh:1.2,gap:10});
   const zeit=[p.beginn,p.ende].filter(Boolean).join(' – ')+(p.beginn?' Uhr':'');
-  const meta=[['Datum',fmtD(p.datum)],['Zeit',zeit],['Ort',p.ort],[MM.lead,p.leitung],['Veranstaltung',isLec(p)?p.veranstaltung:''],[MM.rec,p.protokoll],['Verteiler',MM.showVt?p.verteiler:'']].filter(r=>r[1]);
+  const meta=[['Datum',fmtD(p.datum)],['Zeit',zeit],['Ort',p.ort],[MM.lead,p.leitung],['Veranstaltung',isLec(p)?p.veranstaltung:''],['Rechtsgebiet',isLegal(p)?p.rechtsgebiet:''],[MM.rec,p.protokoll],['Verteiler',MM.showVt?p.verteiler:'']].filter(r=>r[1]);
   if(meta.length)table([{w:.24},{w:.76}],meta.map(r=>[{t:r[0],b:true,bg:true},r[1]]),false);
   const tn=p.teilnehmer.filter(t=>t.name);
   if(tn.length&&MM.showTn){h2('Teilnehmende');table([{t:'Name',w:.36},{t:'Funktion',w:.42},{t:'Status',w:.22}],tn.map(t=>[t.name,t.org,t.status]))}
-  if((p.zusammenfassung||'').trim()){h2('Zusammenfassung');
-    for(const raw of p.zusammenfassung.split('\n')){const l=raw.trim();if(!l){y-=4;continue}
+  if(sumBody(p.zusammenfassung)){h2('Zusammenfassung');
+    for(const raw of sumBody(p.zusammenfassung).split('\n')){const l=raw.trim();if(!l){y-=4;continue}
       if(/^#{1,4}\s+/.test(l))h3(l.replace(/^#{1,4}\s+/,'').replace(/\*\*/g,''));
       else if(/^[-*•]\s+/.test(l)){const t=l.replace(/^[-*•]\s+/,'').replace(/\*\*/g,'');const lines=wrap(t,F,10.5,CW-16);lines.forEach((ln,k)=>{ensure(10.5*1.38);if(!k)page.drawText('•',{x:M+3,y:y-10.5,size:10.5,font:F,color:ink});page.drawText(ln,{x:M+16,y:y-10.5,size:10.5,font:F,color:ink});y-=10.5*1.38});y-=2}
       else text(l.replace(/\*\*/g,''),{gap:3})}}
@@ -687,13 +761,15 @@ function micUI(){document.querySelectorAll('[data-a=mic]').forEach(b=>{const on=
 const app=$('#app');
 app.addEventListener('input',e=>{
   const el=e.target,p=el.dataset&&el.dataset.p;if(!p)return;
-  const v=el.type==='checkbox'?el.checked:el.value;setP(cur,p,v);if(p==='titel')cur.titelAuto=false;
+  const v=el.type==='checkbox'?el.checked:el.value;setP(cur,p,v);if(p==='titel')cur.titelAuto=false;if(cur.unbekannt&&cur.unbekannt.includes(p))cur.unbekannt=cur.unbekannt.filter(x=>x!==p);
   document.querySelectorAll(`[data-p="${p}"]`).forEach(x=>{if(x!==el){x.type==='checkbox'?x.checked=v:x.value=v}});
   if(p.endsWith('.typ')){el.closest('.ent').className='ent t-'+v}
   if(p==='art'){setTimeout(()=>{renderForm();renderTasks()},0)}
   if(/^teilnehmer\.\d+\.(status|name)$/.test(p)){const c=document.querySelector('#form .sec:nth-of-type(2) .cnt')||[...document.querySelectorAll('#form .cnt')][0];if(c)c.textContent=cur.teilnehmer.filter(t=>t.name&&t.status==='anwesend').length+' anwesend'}
   changed();
 });
+app.addEventListener('change',e=>{const id=e.target.id;if(id==='kiRole'||id==='kiAud'){const k=kiSetGet();k[id==='kiRole'?'role':'aud']=e.target.value;kiSetPut(k);kiSetOpen=true;renderForm();toast('Gespeichert')}});
+app.addEventListener('toggle',e=>{if(e.target.id==='kiSet')kiSetOpen=e.target.open},true);
 app.addEventListener('click',e=>{
   const b=e.target.closest('[data-a],[data-x]');if(!b)return;
   const i=+b.dataset.i,j=+b.dataset.j,a=b.dataset.a,T=cur.tops;
@@ -705,7 +781,9 @@ app.addEventListener('click',e=>{
   if(a==='pasteRes'){pasteOpen[cur.id]=true;renderForm();setTimeout(()=>{const t=$('#resIn');if(t){t.focus();t.scrollIntoView({block:'center'})}},50);return}
   if(a==='resApply')return resApply();
   if(a==='resCancel'){delete pasteOpen[cur.id];renderForm();return}
-  if(a==='mode'){const want=b.dataset.m==='lecture';if(want!==isLec(cur)){cur.art=want?'Vortrag / Vorlesung':'Besprechung';changed();renderForm();renderTasks();toast(want?'Modus: Vortrag / Vorlesung – Felder angepasst':'Modus: Besprechungsprotokoll – Felder angepasst')}return}
+  if(a==='mode'){const m=b.dataset.m;if(m!==modeKey(cur)){cur.art={meeting:'Besprechung',lecture:'Vortrag / Vorlesung',legal:'Juristisches Seminar / AG'}[m];changed();renderForm();renderTasks();toast({meeting:'Modus: Besprechungsprotokoll',lecture:'Modus: Vortrag / Vorlesung',legal:'Modus: Juristisches Seminar / AG'}[m]+' – Felder angepasst')}return}
+  if(['roleAdd','roleDel','audAdd','audDel'].includes(a))return kiSetAction(a);
+  if(a==='sumHead')return headFromSummary();
   if(a==='sumCopy'){navigator.clipboard.writeText(cur.zusammenfassung||'').then(()=>toast('Zusammenfassung kopiert'),()=>toast('Kopieren nicht erlaubt'));return}
   if(a==='sumDel'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich entfernen?';setTimeout(()=>{b.dataset.sure='';b.textContent='Zusammenfassung entfernen'},3000);return}undoSum[cur.id]=cur.zusammenfassung;cur.zusammenfassung='';changed();renderForm();toast('Zusammenfassung entfernt');return}
   if(a==='sumUndo'){const u=undoSum[cur.id];if(u!=null){const now=cur.zusammenfassung;cur.zusammenfassung=u;undoSum[cur.id]=now||null;if(!now)delete undoSum[cur.id];changed();renderForm()}return}
