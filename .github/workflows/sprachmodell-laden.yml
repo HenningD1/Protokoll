@@ -1,0 +1,35 @@
+name: Sprachmodell ins Repo laden
+# Lädt die Whisper-Modelldateien von Hugging Face und legt sie unter models/ ab,
+# damit die Protokoll-App sie von der eigenen Seite lädt (unabhängig von Hugging Face).
+on:
+  workflow_dispatch:
+    inputs:
+      modelle:
+        description: "Modelle (Leerzeichen-getrennt): base, small"
+        required: true
+        default: "base"
+permissions:
+  contents: write
+jobs:
+  laden:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Modelldateien herunterladen
+        run: |
+          set -e
+          for M in ${{ github.event.inputs.modelle }}; do
+            R="onnx-community/whisper-$M"; D="models/$R"; mkdir -p "$D/onnx"
+            for f in config.json generation_config.json preprocessor_config.json tokenizer.json tokenizer_config.json onnx/encoder_model_quantized.onnx onnx/decoder_model_merged_quantized.onnx; do
+              echo "lade $R/$f"
+              curl -fsSL --retry 3 -o "$D/$f" "https://huggingface.co/$R/resolve/main/$f"
+            done
+            du -sh "$D"
+          done
+      - name: Ins Repo übernehmen
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add models
+          git commit -m "Sprachmodell(e) ${{ github.event.inputs.modelle }} hinzugefügt" || echo "Keine Änderungen"
+          git push
