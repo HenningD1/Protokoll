@@ -162,7 +162,7 @@ aside h2{font-size:18px}
 <main id="app">
   <div class="layout" id="vEdit">
     <div id="form"></div>
-    <aside><h2>Aufgaben <span class="cnt" id="tkc"></span></h2><div id="tasks"></div></aside>
+    <aside><h2><span id="tkTitle">Aufgaben</span> <span class="cnt" id="tkc"></span></h2><div id="tasks"></div></aside>
   </div>
   <div id="vLog" hidden>
     <section class="sec"><h2>Status</h2>
@@ -214,7 +214,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.7',APP_DATE='29.11.2026';
+const APP_VERSION='1.8',APP_DATE='29.11.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -232,7 +232,14 @@ const fmtD=s=>{if(!s)return'';const d=new Date(s+'T00:00');return isNaN(d)?s:d.t
 const fmtS=s=>{if(!s)return'';const d=new Date(s+'T00:00');return isNaN(d)?s:d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})};
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const clone=o=>JSON.parse(JSON.stringify(o));
-const TYP={I:'Info',B:'Beschluss',A:'Aufgabe'};
+const TYP={I:'Info',B:'Beschluss',A:'Aufgabe',K:'Kernaussage',D:'Definition',F:'Offene Frage'};
+const MODES={
+  meeting:{doc:'Protokoll',lead:'Sitzungsleitung',rec:'Protokoll',ort:'Ort / Kanal',titel:'Titel / Anlass',topSec:'Tagesordnung',topChip:'TOP',topPh:'Thema',verlauf:'Verlauf und Ergebnisse',notiz:'Notizen / Diskussion',typ:{I:'Info',B:'Beschluss',A:'Aufgabe'},ph:{I:'Information',B:'Was wurde beschlossen?',A:'Was ist zu tun?'},tasks:'Aufgaben',tasksSum:'Aufgabenübersicht',taskCol:'Aufgabe',showTn:true,showVt:true,addTop:'+ Tagesordnungspunkt',ext:'Beschlüsse &amp; Aufgaben erkennen',empty:'Noch keine Aufgaben. Unter jedem TOP mit „+ Aufgabe“ anlegen.'},
+  lecture:{doc:'Mitschrift',lead:'Vortragende / Dozent',rec:'Mitschrift von',ort:'Ort / Raum',titel:'Thema / Titel des Vortrags',topSec:'Themen',topChip:'Thema',topPh:'Thema des Abschnitts',verlauf:'Inhalte',notiz:'Inhalt / Notizen',typ:{K:'Kernaussage',D:'Definition',A:'Nacharbeiten',F:'Offene Frage'},ph:{K:'Kernaussage',D:'Begriff: Erklärung',A:'Was ist nachzuarbeiten?',F:'Was ist offen oder unklar?'},tasks:'Nacharbeiten',tasksSum:'Nacharbeiten',taskCol:'Nacharbeiten',showTn:false,showVt:false,addTop:'+ Thema',ext:'Kernaussagen &amp; Begriffe erkennen',empty:'Noch nichts nachzuarbeiten. Unter jedem Thema mit „+ Nacharbeiten“ anlegen.'}};
+const isLec=p=>/vortrag|vorlesung/i.test((p&&p.art)||'');
+const MO=p=>MODES[isLec(p)?'lecture':'meeting'];
+const TL=(p,k)=>MO(p).typ[k]||TYP[k]||k;
+const legend=p=>Object.entries(MO(p).typ).map(([k,v])=>k+' = '+v).join(' · ');
 const ARTEN=['Besprechung','Projektbesprechung','Jour fixe','Workshop','Teamsitzung','Abstimmung mit Partnern','Vortrag / Vorlesung','Sonstiges'];
 const STAT=['anwesend','entschuldigt','abwesend','Gast'];
 let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)};
@@ -282,7 +289,7 @@ function renderPick(){
 }
 function renderForm(){
   if(typeof editing!=='undefined'&&editing&&document.getElementById('trans'))saveEdits();
-  const p=cur,an=p.teilnehmer.filter(t=>t.name&&t.status==='anwesend').length;
+  const p=cur,an=p.teilnehmer.filter(t=>t.name&&t.status==='anwesend').length,M=MO(p),lec=isLec(p);
   $('#form').innerHTML=`${p.beispiel?'<p class="note">Beispielinhalt. Mit „Neu“ beginnst du ein leeres Protokoll, dieses kannst du löschen.</p>':''}
   <section class="sec dikt"><h2>Diktat</h2>
     <p class="hint">Sprich die Besprechung einfach mit – frei oder TOP für TOP, mit Beschlüssen und Aufgaben. „Ins Protokoll übernehmen“ sortiert den Text in Tagesordnungspunkte, Beschlüsse und Aufgaben. Eine Aufnahme (MP3, M4A, WAV) kannst du mit „Audiodatei abschreiben“ in Text umwandeln – sie bleibt danach mit dem Text verknüpft (Wort antippen = Stelle anhören).</p>
@@ -297,19 +304,19 @@ function renderForm(){
   </section>`:''}
   ${typeof recHTML==='function'?recHTML(p):''}
   <section class="sec"><h2>Kopfdaten</h2><div class="grid">
-    ${fld('titel','Titel / Anlass','text','wide','z. B. Jour fixe Projektteam')}
+    ${fld('titel',M.titel,'text','wide',lec?'z. B. Einführung in die Batteriezellfertigung':'z. B. Jour fixe Projektteam')}
     <label class="f"><span>Art</span><select data-p="art">${opts(ARTEN,p.art)}</select></label>
     ${fld('datum','Datum','date')}${fld('beginn','Beginn','time')}${fld('ende','Ende','time')}
-    ${fld('ort','Ort / Kanal')}${fld('leitung','Sitzungsleitung')}${fld('protokoll','Protokoll')}
-    ${fld('verteiler','Verteiler','text','wide')}
+    ${fld('ort',M.ort)}${fld('leitung',M.lead)}${lec?fld('veranstaltung','Veranstaltung / Reihe'):''}${fld('protokoll',M.rec)}
+    ${M.showVt?fld('verteiler','Verteiler','text','wide'):''}
   </div></section>
-  <section class="sec"><h2>Teilnehmende <span class="cnt">${an} anwesend</span></h2>
+  ${M.showTn?`  <section class="sec"><h2>Teilnehmende <span class="cnt">${an} anwesend</span></h2>
     ${p.teilnehmer.map((t,i)=>`<div class="tn"><input data-p="teilnehmer.${i}.name" value="${esc(t.name)}" placeholder="Name" aria-label="Name"><input class="o" data-p="teilnehmer.${i}.org" value="${esc(t.org)}" placeholder="Funktion / Organisation" aria-label="Funktion"><select data-p="teilnehmer.${i}.status" aria-label="Status">${opts(STAT,t.status)}</select><button class="btn ico" data-a="delTn" data-i="${i}" aria-label="Person entfernen">✕</button></div>`).join('')}
     <button class="btn sm" data-a="addTn">+ Person</button>
-  </section>
-  <section class="sec"><h2>Tagesordnung</h2>
+  </section>`:''}
+  <section class="sec"><h2>${M.topSec}</h2>
     ${p.tops.map(topHTML).join('')}
-    <button class="btn pri" data-a="addTop">+ Tagesordnungspunkt</button>
+    <button class="btn pri" data-a="addTop">${M.addTop}</button>
   </section>
   <section class="sec"><h2>Nächster Termin</h2><div class="grid">
     ${fld('naechster.datum','Datum','date')}${fld('naechster.zeit','Uhrzeit','time')}${fld('naechster.ort','Ort / Kanal')}
@@ -318,33 +325,33 @@ function renderForm(){
 }
 const undo={},undoAll={},undoClean={},undoSum={};
 function topHTML(t,i){
-  const n=cur.tops.length;
-  return `<article class="top"><div class="th"><span class="tnum">TOP ${i+1}</span><input class="tt" data-p="tops.${i}.titel" value="${esc(t.titel)}" placeholder="Thema" aria-label="Thema TOP ${i+1}">
-   <div class="ctl"><button class="btn ico" data-a="up" data-i="${i}" ${i?'':'disabled'} aria-label="Nach oben">↑</button><button class="btn ico" data-a="down" data-i="${i}" ${i<n-1?'':'disabled'} aria-label="Nach unten">↓</button><button class="btn ico" data-a="delTop" data-i="${i}" aria-label="TOP entfernen">✕</button></div></div>
+  const n=cur.tops.length,M=MO(cur),lec=isLec(cur),types=Object.assign({},M.typ);t.eintraege.forEach(e=>{if(!types[e.typ])types[e.typ]=TYP[e.typ]||e.typ});
+  return `<article class="top"><div class="th"><span class="tnum">${M.topChip} ${i+1}</span><input class="tt" data-p="tops.${i}.titel" value="${esc(t.titel)}" placeholder="${M.topPh}" aria-label="${M.topChip} ${i+1}">
+   <div class="ctl"><button class="btn ico" data-a="up" data-i="${i}" ${i?'':'disabled'} aria-label="Nach oben">↑</button><button class="btn ico" data-a="down" data-i="${i}" ${i<n-1?'':'disabled'} aria-label="Nach unten">↓</button><button class="btn ico" data-a="delTop" data-i="${i}" aria-label="${M.topChip} entfernen">✕</button></div></div>
    <div class="stackf">
-    <label class="f"><span>Verantwortlich / Vortragende</span><input data-p="tops.${i}.verantw" value="${esc(t.verantw)}"></label>
-    <label class="f"><span>Notizen / Diskussion</span><textarea data-p="tops.${i}.notiz" rows="4" placeholder="Stichpunkte mitschreiben …">${esc(t.notiz)}</textarea></label>
+    ${lec?'':`<label class="f"><span>Verantwortlich / Vortragende</span><input data-p="tops.${i}.verantw" value="${esc(t.verantw)}"></label>`}
+    <label class="f"><span>${M.notiz}</span><textarea data-p="tops.${i}.notiz" rows="4" placeholder="Stichpunkte mitschreiben …">${esc(t.notiz)}</textarea></label>
     <div class="live" id="live-tops-${i}-notiz"></div>
     <div class="tools">
       <button class="btn sm mic" data-a="mic" data-t="tops.${i}.notiz" data-l0="🎙 Diktieren">🎙 Diktieren</button>
       <button class="btn sm ki" data-a="kiForm" data-i="${i}">Ausformulieren</button>
-      <button class="btn sm ki" data-a="kiExt" data-i="${i}">Beschlüsse &amp; Aufgaben erkennen</button>
+      <button class="btn sm ki" data-a="kiExt" data-i="${i}">${M.ext}</button>
       ${undo[cur.id+i]!=null?`<button class="btn sm" data-a="undo" data-i="${i}">Rückgängig</button>`:''}
     </div>
     <div class="ents">${t.eintraege.map((e,j)=>`<div class="ent t-${e.typ}">
-      <select data-p="tops.${i}.eintraege.${j}.typ" aria-label="Art">${Object.entries(TYP).map(([k,v])=>`<option value="${k}"${k===e.typ?' selected':''}>${v}</option>`).join('')}</select>
-      <input class="txt" data-p="tops.${i}.eintraege.${j}.text" value="${esc(e.text)}" placeholder="${e.typ==='B'?'Was wurde beschlossen?':e.typ==='A'?'Was ist zu tun?':'Information'}" aria-label="Inhalt">
+      <select data-p="tops.${i}.eintraege.${j}.typ" aria-label="Art">${Object.entries(types).map(([k,v])=>`<option value="${k}"${k===e.typ?' selected':''}>${v}</option>`).join('')}</select>
+      <input class="txt" data-p="tops.${i}.eintraege.${j}.text" value="${esc(e.text)}" placeholder="${M.ph[e.typ]||TL(cur,e.typ)}" aria-label="Inhalt">
       <button class="btn ico" data-a="delE" data-i="${i}" data-j="${j}" aria-label="Eintrag entfernen">✕</button>
       <div class="ex"><input data-p="tops.${i}.eintraege.${j}.wer" value="${esc(e.wer)}" placeholder="Wer?" aria-label="Verantwortlich"><input type="date" data-p="tops.${i}.eintraege.${j}.bis" value="${esc(e.bis)}" aria-label="Termin"><label class="chk"><input type="checkbox" data-p="tops.${i}.eintraege.${j}.erledigt"${e.erledigt?' checked':''}>erledigt</label></div>
     </div>`).join('')}</div>
-    <div class="adds"><button class="btn sm" data-a="addE" data-i="${i}" data-t="I">+ Info</button><button class="btn sm" data-a="addE" data-i="${i}" data-t="B">+ Beschluss</button><button class="btn sm" data-a="addE" data-i="${i}" data-t="A">+ Aufgabe</button></div>
+    <div class="adds">${Object.entries(M.typ).map(([k,v])=>`<button class="btn sm" data-a="addE" data-i="${i}" data-t="${k}">+ ${v}</button>`).join('')}</div>
    </div></article>`;
 }
 const tasksOf=p=>p.tops.flatMap((t,i)=>t.eintraege.map((e,j)=>({...e,i,j,nr:`${i+1}.${j+1}`}))).filter(e=>e.typ==='A'&&e.text);
 function renderTasks(){
   const ts=tasksOf(cur),open=ts.filter(t=>!t.erledigt).length,td=today();
-  $('#tkc').textContent=ts.length?`${open} offen`:'';
-  $('#tasks').innerHTML=ts.length?ts.map(t=>{const late=!t.erledigt&&t.bis&&t.bis<td;return `<label class="tk${late?' late':''}${t.erledigt?' done':''}"><input type="checkbox" data-p="tops.${t.i}.eintraege.${t.j}.erledigt"${t.erledigt?' checked':''}><span><b>${esc(t.text)}</b><small>${esc(t.wer||'offen')} · ${t.bis?esc(fmtS(t.bis)):'ohne Termin'}${late?' · überfällig':''}</small></span></label>`}).join(''):'<p class="empty">Noch keine Aufgaben. Unter jedem TOP mit „+ Aufgabe“ anlegen.</p>';
+  $('#tkc').textContent=ts.length?`${open} offen`:'';$('#tkTitle').textContent=MO(cur).tasks;
+  $('#tasks').innerHTML=ts.length?ts.map(t=>{const late=!t.erledigt&&t.bis&&t.bis<td;return `<label class="tk${late?' late':''}${t.erledigt?' done':''}"><input type="checkbox" data-p="tops.${t.i}.eintraege.${t.j}.erledigt"${t.erledigt?' checked':''}><span><b>${esc(t.text)}</b><small>${esc(t.wer||'offen')} · ${t.bis?esc(fmtS(t.bis)):'ohne Termin'}${late?' · überfällig':''}</small></span></label>`}).join(''):`<p class="empty">${MO(cur).empty}</p>`;
 }
 
 /* ---------- Ausgabe ---------- */
@@ -360,31 +367,32 @@ const para=s=>esc(s).split(/\n{2,}/).map(b=>`<p>${b.replace(/\n/g,'<br>')}</p>`)
 function protoHTML(p){
   const tn=p.teilnehmer.filter(t=>t.name),ts=tasksOf(p),td=today();
   const zeit=[p.beginn,p.ende].filter(Boolean).join(' – ')+(p.beginn?' Uhr':'');
-  const meta=[['Datum',fmtD(p.datum)],['Zeit',zeit],['Ort',p.ort],['Sitzungsleitung',p.leitung],['Protokoll',p.protokoll],['Verteiler',p.verteiler]].filter(r=>r[1]);
+  const M=MO(p),meta=[['Datum',fmtD(p.datum)],['Zeit',zeit],['Ort',p.ort],[M.lead,p.leitung],['Veranstaltung',isLec(p)?p.veranstaltung:''],[M.rec,p.protokoll],['Verteiler',M.showVt?p.verteiler:'']].filter(r=>r[1]);
   const nx=p.naechster||{};
-  return `<p class="sub">Protokoll${p.art?' · '+esc(p.art):''}</p><h1>${esc(p.titel||'Ohne Titel')}</h1>
+  return `<p class="sub">${M.doc}${p.art?' · '+esc(p.art):''}</p><h1>${esc(p.titel||'Ohne Titel')}</h1>
   <table class="meta">${meta.map(r=>`<tr><th>${r[0]}</th><td>${esc(r[1])}</td></tr>`).join('')}</table>
-  ${tn.length?`<h2>Teilnehmende</h2><table class="stack"><thead><tr><th>Name</th><th>Funktion</th><th>Status</th></tr></thead><tbody>${tn.map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.org)}</td><td>${esc(t.status)}</td></tr>`).join('')}</tbody></table>`:''}
+  ${tn.length&&M.showTn?`<h2>Teilnehmende</h2><table class="stack"><thead><tr><th>Name</th><th>Funktion</th><th>Status</th></tr></thead><tbody>${tn.map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.org)}</td><td>${esc(t.status)}</td></tr>`).join('')}</tbody></table>`:''}
   ${(p.zusammenfassung||'').trim()?`<h2>Zusammenfassung</h2>${mdHTML(p.zusammenfassung)}`:''}
-  ${hasTops(p)?`<h2>Tagesordnung</h2><ol>${p.tops.map(t=>`<li>${esc(t.titel||'Ohne Titel')}</li>`).join('')}</ol>
-  <h2>Verlauf und Ergebnisse</h2><p class="leg">I = Information · B = Beschluss · A = Aufgabe</p>`:''}
-  ${(hasTops(p)?p.tops:[]).map((t,i)=>`<h3>TOP ${i+1} · ${esc(t.titel||'Ohne Titel')}</h3>${t.verantw?`<p class="who">Verantwortlich: ${esc(t.verantw)}</p>`:''}${para(t.notiz)}
+  ${hasTops(p)?`<h2>${M.topSec}</h2><ol>${p.tops.map(t=>`<li>${esc(t.titel||'Ohne Titel')}</li>`).join('')}</ol>
+  <h2>${M.verlauf}</h2><p class="leg">${esc(legend(p))}</p>`:''}
+  ${(hasTops(p)?p.tops:[]).map((t,i)=>`<h3>${M.topChip} ${i+1} · ${esc(t.titel||'Ohne Titel')}</h3>${t.verantw&&!isLec(p)?`<p class="who">Verantwortlich: ${esc(t.verantw)}</p>`:''}${para(t.notiz)}
    ${t.eintraege.filter(e=>e.text).length?`<table class="stack"><thead><tr><th>Art</th><th>Inhalt</th><th>Wer</th><th>Bis</th></tr></thead><tbody>${t.eintraege.filter(e=>e.text).map(e=>`<tr><td class="k">${e.typ}</td><td>${esc(e.text)}</td><td>${e.typ==='A'?esc(e.wer):''}</td><td class="nw">${e.typ==='A'?esc(fmtS(e.bis)):''}</td></tr>`).join('')}</tbody></table>`:''}`).join('')}
-  ${ts.length?`<h2>Aufgabenübersicht</h2><table class="stack"><thead><tr><th>Nr.</th><th>Aufgabe</th><th>Wer</th><th>Bis</th><th>Status</th></tr></thead><tbody>${ts.map(t=>{const late=!t.erledigt&&t.bis&&t.bis<td;return `<tr><td class="nw">${t.nr}</td><td>${esc(t.text)}</td><td>${esc(t.wer)}</td><td class="nw">${esc(fmtS(t.bis))}</td><td class="${late?'late':''}">${t.erledigt?'erledigt':late?'überfällig':'offen'}</td></tr>`}).join('')}</tbody></table>`:''}
+  ${ts.length?`<h2>${M.tasksSum}</h2><table class="stack"><thead><tr><th>Nr.</th><th>${M.taskCol}</th><th>Wer</th><th>Bis</th><th>Status</th></tr></thead><tbody>${ts.map(t=>{const late=!t.erledigt&&t.bis&&t.bis<td;return `<tr><td class="nw">${t.nr}</td><td>${esc(t.text)}</td><td>${esc(t.wer)}</td><td class="nw">${esc(fmtS(t.bis))}</td><td class="${late?'late':''}">${t.erledigt?'erledigt':late?'überfällig':'offen'}</td></tr>`}).join('')}</tbody></table>`:''}
   ${nx.datum?`<h2>Nächster Termin</h2><p>${esc(fmtD(nx.datum))}${nx.zeit?', '+esc(nx.zeit)+' Uhr':''}${nx.ort?', '+esc(nx.ort):''}</p>`:''}
-  <p class="foot" style="margin-top:28px">Protokoll: ${esc(p.protokoll||'–')} · erstellt am ${esc(fmtS(today()))}</p>`;
+  <p class="foot" style="margin-top:28px">${M.rec}: ${esc(p.protokoll||'–')} · erstellt am ${esc(fmtS(today()))}</p>`;
 }
 function protoMD(p){
   const L=[],ts=tasksOf(p),nx=p.naechster||{},c=s=>String(s||'').replace(/\|/g,'/').replace(/\n/g,' ');
-  L.push(`# Protokoll${p.art?' · '+p.art:''}: ${p.titel||'Ohne Titel'}`,'');
-  [['Datum',fmtD(p.datum)],['Zeit',[p.beginn,p.ende].filter(Boolean).join(' – ')],['Ort',p.ort],['Sitzungsleitung',p.leitung],['Protokoll',p.protokoll],['Verteiler',p.verteiler]].forEach(r=>r[1]&&L.push(`**${r[0]}:** ${r[1]}  `));
+  const M=MO(p);
+  L.push(`# ${M.doc}${p.art?' · '+p.art:''}: ${p.titel||'Ohne Titel'}`,'');
+  [['Datum',fmtD(p.datum)],['Zeit',[p.beginn,p.ende].filter(Boolean).join(' – ')],['Ort',p.ort],[M.lead,p.leitung],['Veranstaltung',isLec(p)?p.veranstaltung:''],[M.rec,p.protokoll],['Verteiler',M.showVt?p.verteiler:'']].forEach(r=>r[1]&&L.push(`**${r[0]}:** ${r[1]}  `));
   const tn=p.teilnehmer.filter(t=>t.name);
-  if(tn.length){L.push('','## Teilnehmende','');STAT.forEach(s=>{const g=tn.filter(t=>t.status===s);if(g.length)L.push(`- **${s}:** ${g.map(t=>t.name+(t.org?` (${t.org})`:'')).join(', ')}`)})}
+  if(tn.length&&M.showTn){L.push('','## Teilnehmende','');STAT.forEach(s=>{const g=tn.filter(t=>t.status===s);if(g.length)L.push(`- **${s}:** ${g.map(t=>t.name+(t.org?` (${t.org})`:'')).join(', ')}`)})}
   if((p.zusammenfassung||'').trim())L.push('','## Zusammenfassung','',p.zusammenfassung.trim().replace(/^#{1,4}\s+/gm,'### '));
-  if(hasTops(p)){L.push('','## Tagesordnung','');p.tops.forEach((t,i)=>L.push(`${i+1}. ${t.titel||'Ohne Titel'}`))}
-  (hasTops(p)?p.tops:[]).forEach((t,i)=>{L.push('',`## TOP ${i+1} · ${t.titel||'Ohne Titel'}`,'');if(t.verantw)L.push(`*Verantwortlich: ${t.verantw}*`,'');if(t.notiz.trim())L.push(t.notiz.trim(),'');
-    t.eintraege.filter(e=>e.text).forEach(e=>L.push(`- **${TYP[e.typ]}:** ${e.text}${e.typ==='A'?` — ${e.wer||'offen'}${e.bis?', bis '+fmtS(e.bis):''}${e.erledigt?' ✓':''}`:''}`))});
-  if(ts.length){L.push('','## Aufgabenübersicht','','| Nr. | Aufgabe | Wer | Bis | Status |','|---|---|---|---|---|');ts.forEach(t=>L.push(`| ${t.nr} | ${c(t.text)} | ${c(t.wer)} | ${fmtS(t.bis)} | ${t.erledigt?'erledigt':'offen'} |`))}
+  if(hasTops(p)){L.push('',`## ${M.topSec}`,'');p.tops.forEach((t,i)=>L.push(`${i+1}. ${t.titel||'Ohne Titel'}`))}
+  (hasTops(p)?p.tops:[]).forEach((t,i)=>{L.push('',`## ${M.topChip} ${i+1} · ${t.titel||'Ohne Titel'}`,'');if(t.verantw&&!isLec(p))L.push(`*Verantwortlich: ${t.verantw}*`,'');if(t.notiz.trim())L.push(t.notiz.trim(),'');
+    t.eintraege.filter(e=>e.text).forEach(e=>L.push(`- **${TL(p,e.typ)}:** ${e.text}${e.typ==='A'?` — ${e.wer||'offen'}${e.bis?', bis '+fmtS(e.bis):''}${e.erledigt?' ✓':''}`:''}`))});
+  if(ts.length){L.push('',`## ${M.tasksSum}`,'',`| Nr. | ${M.taskCol} | Wer | Bis | Status |`,'|---|---|---|---|---|');ts.forEach(t=>L.push(`| ${t.nr} | ${c(t.text)} | ${c(t.wer)} | ${fmtS(t.bis)} | ${t.erledigt?'erledigt':'offen'} |`))}
   if(nx.datum)L.push('','## Nächster Termin','',`${fmtD(nx.datum)}${nx.zeit?', '+nx.zeit+' Uhr':''}${nx.ort?', '+nx.ort:''}`);
   return L.join('\n')+'\n';
 }
@@ -432,31 +440,41 @@ async function kiSum(b){
   if(!src&&p.audio&&p.audio.segs)src=p.audio.segs.map(x=>x.t).join(' ').trim();
   if(!src)return toast('Erst Text diktieren, abschreiben oder einfügen');
   if(listening){try{await dict.stop()}catch(_){}}
-  setBusy(b,true,'Fasse zusammen …');log('info',`Zusammenfassung angefordert (${src.length} Zeichen)`);
+  setBusy(b,true,'Fasse zusammen …');log('info',`Mitschrift angefordert (${src.length} Zeichen)`);
   try{
-    const r=await ki(`Du bist wissenschaftliche Hilfskraft und erstellst eine Zusammenfassung eines Vortrags bzw. einer Vorlesung. Unten steht eine automatische Abschrift (Spracherkennung: kann Fehler, Wiederholungen und fehlende Satzzeichen enthalten).
-Schreibe auf Deutsch eine strukturierte Zusammenfassung in einfachem Markdown mit diesen Abschnitten:
-## Thema und Kernaussage
-(2–3 Sätze)
-## Wichtigste Punkte
-(5–10 Aufzählungspunkte, jeweils mit „- “ beginnend)
-## Gliederung des Vortrags
-(in der Reihenfolge des Vortrags, je eine Zeile „- Abschnitt: Inhalt in einem Satz“)
-## Begriffe und Definitionen
-(„- Begriff: Erklärung“, nur wenn im Vortrag erklärt)
-## Zahlen, Daten und Quellen
-(nur wenn genannt)
-## Offene Fragen und Hinweise zum Nacharbeiten
-Regeln: Nur Inhalte aus der Abschrift verwenden, nichts erfinden. Offensichtliche Erkennungsfehler stillschweigend korrigieren; unsichere Fachbegriffe als „[unsicher: …]“ markieren. Abschnitte ohne Inhalt weglassen. Keine Einleitung, kein Schlusssatz, keine Codeblöcke.
-Titel / Anlass: ${p.titel||'unbekannt'}
+    const v=await ki.json(`Du bist wissenschaftliche Hilfskraft und erstellst aus der automatischen Abschrift eines Vortrags bzw. einer Vorlesung eine strukturierte Mitschrift auf Deutsch. Die Abschrift stammt aus einer Spracherkennung: Fehler, Wiederholungen und fehlende Satzzeichen sind möglich. Eine Kopfzeile in eckigen Klammern wie „[Abschrift: … aufgenommen am …]“ enthält Datei, Dauer und Aufnahmezeit.
+
+Antworte ausschließlich mit JSON in genau dieser Form:
+{"titel":"Thema des Vortrags (kurz)","vortragende":"Name(n) oder leer","veranstaltung":"Lehrveranstaltung/Reihe/Tagung oder leer","datum":"JJJJ-MM-TT oder leer","beginn":"HH:MM oder leer","ende":"HH:MM oder leer","ort":"oder leer",
+"zusammenfassung":"Markdown mit den Abschnitten ## Thema und Kernaussage (2–3 Sätze), ## Wichtigste Punkte (5–10 Zeilen mit „- “), ## Zahlen, Daten und Quellen (nur wenn genannt)",
+"themen":[{"titel":"Thema des Abschnitts","notiz":"3–6 Sätze: was in diesem Abschnitt erklärt wurde","eintraege":[{"typ":"K|D|A|F","text":"kurzer Satz"}]}]}
+
+Bedeutung der Eintragstypen: K = Kernaussage, D = Begriff mit Definition („Begriff: Erklärung“), A = Nacharbeiten/Aufgabe/Literaturhinweis, F = offene Frage oder Unklarheit.
+Regeln: Die Themen folgen der Reihenfolge des Vortrags (das ist die Gliederung; wiederhole sie nicht in der Zusammenfassung). Nur Inhalte aus der Abschrift, nichts erfinden. Offensichtliche Erkennungsfehler stillschweigend korrigieren; unsichere Fachbegriffe als „[unsicher: …]“ markieren. Datum und Uhrzeiten aus der Kopfzeile übernehmen, falls vorhanden. Leere Felder als "" lassen.
+Bisheriger Titel: ${p.titel||'keiner'}
 
 Abschrift:
 ${src}`,{modelTier:'default'});
-    const t=((r&&r.text)||'').trim().replace(/^```[a-z]*\n?|```$/g,'').trim();if(!t)throw{code:'empty'};
-    if((p.zusammenfassung||'').trim())undoSum[p.id]=p.zusammenfassung;
-    p.zusammenfassung=t;if(!p.titel)p.art='Vortrag / Vorlesung';changed();renderForm();
-    toast('Zusammenfassung erstellt – sie steht unter dem Diktat und im Export');log('ok',`Zusammenfassung erstellt (${t.length} Zeichen)`);
-    setTimeout(()=>{const ta=document.querySelector('[data-p="zusammenfassung"]');if(ta)ta.closest('section').scrollIntoView({behavior:'smooth',block:'start'})},100);
+    if(!v||typeof v!=='object')throw{code:'empty'};
+    const S=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'';
+    const th=Array.isArray(v.themen)?v.themen:[];
+    const sum=S(v.zusammenfassung,20000).replace(/^```[a-z]*\n?|```$/g,'').trim();
+    if(!th.length&&!sum)throw{code:'empty'};
+    undoAll[p.id]=clone(Object.fromEntries(Object.entries(p).filter(([k])=>k!=='id'&&k!=='updated')));
+    p.art='Vortrag / Vorlesung';
+    if(S(v.titel,200)&&(!p.titel||p.beispiel))p.titel=S(v.titel,200);
+    if(S(v.vortragende,120)&&!p.leitung)p.leitung=S(v.vortragende,120);
+    if(S(v.veranstaltung,200)&&!p.veranstaltung)p.veranstaltung=S(v.veranstaltung,200);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(v.datum||''))p.datum=v.datum;
+    if(/^\d{2}:\d{2}$/.test(v.beginn||'')&&!p.beginn)p.beginn=v.beginn;
+    if(/^\d{2}:\d{2}$/.test(v.ende||'')&&!p.ende)p.ende=v.ende;
+    if(S(v.ort,120)&&!p.ort)p.ort=S(v.ort,120);
+    p.teilnehmer=[{name:'',org:'',status:'anwesend'}];p.verteiler='';
+    if(sum)p.zusammenfassung=sum;
+    if(th.length)p.tops=th.filter(t=>t&&S(t.titel,200)).map(t=>({titel:S(t.titel,200),verantw:'',notiz:S(t.notiz,4000),eintraege:(Array.isArray(t.eintraege)?t.eintraege:[]).map(e=>mkE(e,['K','D','A','F'])).filter(Boolean)}));
+    if(!p.tops.length)p.tops=[{titel:'',verantw:'',notiz:'',eintraege:[]}];
+    changed();renderForm();
+    toast(`Mitschrift erstellt: ${p.tops.length} Themen und Zusammenfassung – „Übernahme rückgängig“ stellt den alten Stand her`);log('ok',`Mitschrift erstellt: ${p.tops.length} Themen, Zusammenfassung ${sum.length} Zeichen`);
   }catch(e){if(e&&e.code==='empty'){toast('Keine Zusammenfassung erhalten');setBusy(b,false)}else{kiErr(e);setBusy(b,false)}}
 }
 async function kiAll(b){
@@ -473,16 +491,25 @@ ${ex}
 Passt ein Inhalt zu einem davon, verwende exakt denselben Titel. Sonst lege einen neuen, kurzen TOP-Titel an. Behalte die Reihenfolge des Diktats bei.
 
 Antworte ausschließlich mit JSON in dieser Form:
-{"tops":[{"titel":"…","verantw":"Name oder leer","notiz":"sachlicher Protokolltext: knapp, Präsens, dritte Person, keine wörtliche Rede","eintraege":[{"typ":"I|B|A","text":"kurzer Satz","wer":"Name oder leer","bis":"JJJJ-MM-TT oder leer"}]}],"naechster":{"datum":"JJJJ-MM-TT oder leer","zeit":"HH:MM oder leer","ort":"oder leer"}}
+{"kopf":{"titel":"kurzer Titel der Besprechung oder leer","datum":"JJJJ-MM-TT oder leer","beginn":"HH:MM oder leer","ende":"HH:MM oder leer","ort":"oder leer","leitung":"Name oder leer","teilnehmende":["Namen der erkennbar Anwesenden"]},"tops":[{"titel":"…","verantw":"Name oder leer","notiz":"sachlicher Protokolltext: knapp, Präsens, dritte Person, keine wörtliche Rede","eintraege":[{"typ":"I|B|A","text":"kurzer Satz","wer":"Name oder leer","bis":"JJJJ-MM-TT oder leer"}]}],"naechster":{"datum":"JJJJ-MM-TT oder leer","zeit":"HH:MM oder leer","ort":"oder leer"}}
 
-Regeln: Erfinde nichts und lass nichts Inhaltliches weg. Korrigiere offensichtliche Erkennungsfehler. Beschlüsse sind typ B, Aufgaben (wer macht was bis wann) typ A, wichtige Sachstände typ I nur dann, wenn sie nicht schon in notiz stehen. Rechne relative Termine („bis Freitag“, „nächste Woche“, „Ende des Monats“) ausgehend vom Sitzungsdatum ${cur.datum||'unbekannt'} (${wd}) in Daten um. Namen so schreiben, wie sie in der Teilnehmerliste stehen, wenn eindeutig.
+Regeln: Erfinde nichts und lass nichts Inhaltliches weg. Korrigiere offensichtliche Erkennungsfehler. Beschlüsse sind typ B, Aufgaben (wer macht was bis wann) typ A, wichtige Sachstände typ I nur dann, wenn sie nicht schon in notiz stehen. Rechne relative Termine („bis Freitag“, „nächste Woche“, „Ende des Monats“) ausgehend vom Sitzungsdatum ${cur.datum||'unbekannt'} (${wd}) in Daten um. Namen so schreiben, wie sie in der Teilnehmerliste stehen, wenn eindeutig. Datum und Uhrzeiten der Sitzung aus einer Kopfzeile wie „[Abschrift: … aufgenommen am …]“ übernehmen, falls vorhanden.
 Teilnehmende: ${cur.teilnehmer.map(x=>x.name).filter(Boolean).join(', ')||'unbekannt'}
 
 Diktat:
 ${raw}`,{modelTier:'default'});
     const tops=v&&Array.isArray(v.tops)?v.tops:[];
     if(!tops.length)throw {code:'empty'};
-    undoAll[cur.id]=clone({tops:cur.tops,diktat:cur.diktat,naechster:cur.naechster});
+    undoAll[cur.id]=clone(Object.fromEntries(Object.entries(cur).filter(([k])=>k!=='id'&&k!=='updated')));
+    {const k=v.kopf||{},S=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'';
+     if(S(k.titel,200)&&!cur.titel)cur.titel=S(k.titel,200);
+     if(/^\d{4}-\d{2}-\d{2}$/.test(k.datum||''))cur.datum=k.datum;
+     if(/^\d{2}:\d{2}$/.test(k.beginn||'')&&!cur.beginn)cur.beginn=k.beginn;
+     if(/^\d{2}:\d{2}$/.test(k.ende||'')&&!cur.ende)cur.ende=k.ende;
+     if(S(k.ort,120)&&!cur.ort)cur.ort=S(k.ort,120);
+     if(S(k.leitung,120)&&!cur.leitung)cur.leitung=S(k.leitung,120);
+     if(Array.isArray(k.teilnehmende)&&!cur.teilnehmer.some(t=>t.name)){const ns=k.teilnehmende.map(x=>S(x,80)).filter(Boolean).slice(0,60);if(ns.length)cur.teilnehmer=ns.map(name=>({name,org:'',status:'anwesend'}))}
+     if(isLec(cur))cur.art='Besprechung'}
     cur.tops=cur.tops.filter(t=>t.titel||t.notiz||t.eintraege.length);
     let n=0;
     tops.forEach(rt=>{
@@ -538,31 +565,31 @@ async function makePDF(p){
     rows.forEach(r=>draw(prep(r),false));y-=8;
   };
   const td=today(),ts=tasksOf(p),nx=p.naechster||{};
-  text('Protokoll'+(p.art?' · '+p.art:''),{f:B,s:10,c:grey,gap:2});
+  const MM=MO(p);text(MM.doc+(p.art?' · '+p.art:''),{f:B,s:10,c:grey,gap:2});
   text(p.titel||'Ohne Titel',{f:B,s:20,lh:1.2,gap:10});
   const zeit=[p.beginn,p.ende].filter(Boolean).join(' – ')+(p.beginn?' Uhr':'');
-  const meta=[['Datum',fmtD(p.datum)],['Zeit',zeit],['Ort',p.ort],['Sitzungsleitung',p.leitung],['Protokoll',p.protokoll],['Verteiler',p.verteiler]].filter(r=>r[1]);
+  const meta=[['Datum',fmtD(p.datum)],['Zeit',zeit],['Ort',p.ort],[MM.lead,p.leitung],['Veranstaltung',isLec(p)?p.veranstaltung:''],[MM.rec,p.protokoll],['Verteiler',MM.showVt?p.verteiler:'']].filter(r=>r[1]);
   if(meta.length)table([{w:.24},{w:.76}],meta.map(r=>[{t:r[0],b:true,bg:true},r[1]]),false);
   const tn=p.teilnehmer.filter(t=>t.name);
-  if(tn.length){h2('Teilnehmende');table([{t:'Name',w:.36},{t:'Funktion',w:.42},{t:'Status',w:.22}],tn.map(t=>[t.name,t.org,t.status]))}
+  if(tn.length&&MM.showTn){h2('Teilnehmende');table([{t:'Name',w:.36},{t:'Funktion',w:.42},{t:'Status',w:.22}],tn.map(t=>[t.name,t.org,t.status]))}
   if((p.zusammenfassung||'').trim()){h2('Zusammenfassung');
     for(const raw of p.zusammenfassung.split('\n')){const l=raw.trim();if(!l){y-=4;continue}
       if(/^#{1,4}\s+/.test(l))h3(l.replace(/^#{1,4}\s+/,'').replace(/\*\*/g,''));
       else if(/^[-*•]\s+/.test(l)){const t=l.replace(/^[-*•]\s+/,'').replace(/\*\*/g,'');const lines=wrap(t,F,10.5,CW-16);lines.forEach((ln,k)=>{ensure(10.5*1.38);if(!k)page.drawText('•',{x:M+3,y:y-10.5,size:10.5,font:F,color:ink});page.drawText(ln,{x:M+16,y:y-10.5,size:10.5,font:F,color:ink});y-=10.5*1.38});y-=2}
       else text(l.replace(/\*\*/g,''),{gap:3})}}
-  if(hasTops(p)){h2('Tagesordnung');p.tops.forEach((t,i)=>text(`${i+1}.  ${t.titel||'Ohne Titel'}`,{x:M+6,gap:1}));
-  h2('Verlauf und Ergebnisse');text('I = Information · B = Beschluss · A = Aufgabe',{s:9,c:grey,gap:2})}
+  if(hasTops(p)){h2(MM.topSec);p.tops.forEach((t,i)=>text(`${i+1}.  ${t.titel||'Ohne Titel'}`,{x:M+6,gap:1}));
+  h2(MM.verlauf);text(legend(p),{s:9,c:grey,gap:2})}
   (hasTops(p)?p.tops:[]).forEach((t,i)=>{
-    h3(`TOP ${i+1} · ${t.titel||'Ohne Titel'}`);
-    if(t.verantw)text('Verantwortlich: '+t.verantw,{s:9.5,c:grey,gap:3});
+    h3(`${MM.topChip} ${i+1} · ${t.titel||'Ohne Titel'}`);
+    if(t.verantw&&!isLec(p))text('Verantwortlich: '+t.verantw,{s:9.5,c:grey,gap:3});
     t.notiz.trim().split(/\n{2,}/).filter(Boolean).forEach(pa=>text(pa,{gap:5}));
     const es=t.eintraege.filter(e=>e.text);
     if(es.length){y-=2;table([{t:'Art',w:.08,c:true},{t:'Inhalt',w:.56},{t:'Wer',w:.2},{t:'Bis',w:.16}],es.map(e=>[{t:e.typ,b:true},e.text,e.typ==='A'?e.wer:'',e.typ==='A'?fmtS(e.bis):'']))}
   });
-  if(ts.length){h2('Aufgabenübersicht');table([{t:'Nr.',w:.08},{t:'Aufgabe',w:.46},{t:'Wer',w:.19},{t:'Bis',w:.12},{t:'Status',w:.15}],ts.map(t=>{const late=!t.erledigt&&t.bis&&t.bis<td;return[t.nr,t.text,t.wer,fmtS(t.bis),{t:t.erledigt?'erledigt':late?'überfällig':'offen',b:!!late,col:late?red:ink}]}))}
+  if(ts.length){h2(MM.tasksSum);table([{t:'Nr.',w:.08},{t:MM.taskCol,w:.46},{t:'Wer',w:.19},{t:'Bis',w:.12},{t:'Status',w:.15}],ts.map(t=>{const late=!t.erledigt&&t.bis&&t.bis<td;return[t.nr,t.text,t.wer,fmtS(t.bis),{t:t.erledigt?'erledigt':late?'überfällig':'offen',b:!!late,col:late?red:ink}]}))}
   if(nx.datum){h2('Nächster Termin');text(`${fmtD(nx.datum)}${nx.zeit?', '+nx.zeit+' Uhr':''}${nx.ort?', '+nx.ort:''}`)}
-  y-=18;text(`Protokoll: ${p.protokoll||'–'} · erstellt am ${fmtS(td)}`,{s:9,c:grey});
-  const pages=doc.getPages(),foot=san(`Protokoll ${p.titel||''} · ${fmtS(p.datum)}`);
+  y-=18;text(`${MM.rec}: ${p.protokoll||'–'} · erstellt am ${fmtS(td)}`,{s:9,c:grey});
+  const pages=doc.getPages(),foot=san(`${MM.doc} ${p.titel||''} · ${fmtS(p.datum)}`);
   pages.forEach((pg,i)=>{const r=san(`Seite ${i+1} von ${pages.length}`);pg.drawLine({start:{x:M,y:44},end:{x:W-M,y:44},thickness:.5,color:lineC});pg.drawText(wrap(foot,F,8,CW-90)[0],{x:M,y:32,size:8,font:F,color:grey});pg.drawText(r,{x:W-M-F.widthOfTextAtSize(r,8),y:32,size:8,font:F,color:grey})});
   return doc.save();
 }
@@ -624,6 +651,7 @@ app.addEventListener('input',e=>{
   const v=el.type==='checkbox'?el.checked:el.value;setP(cur,p,v);
   document.querySelectorAll(`[data-p="${p}"]`).forEach(x=>{if(x!==el){x.type==='checkbox'?x.checked=v:x.value=v}});
   if(p.endsWith('.typ')){el.closest('.ent').className='ent t-'+v}
+  if(p==='art'){setTimeout(()=>{renderForm();renderTasks()},0)}
   if(/^teilnehmer\.\d+\.(status|name)$/.test(p)){const c=document.querySelector('#form .sec:nth-of-type(2) .cnt')||[...document.querySelectorAll('#form .cnt')][0];if(c)c.textContent=cur.teilnehmer.filter(t=>t.name&&t.status==='anwesend').length+' anwesend'}
   changed();
 });
@@ -844,6 +872,20 @@ async function ensureModel(){
   }catch(x){busyClear();asrState={status:asrCancel?'nicht geladen':'Fehler',model,dev:'',lib:''};if(!asrCancel)log('error','Sprachmodell konnte nicht geladen werden: '+((x&&x.message)||x));asrStatus();if(asrCancel)throw x;throw new Error('load:'+((x&&x.message)||x))}
   asrStatus();return model;
 }
+/* Aufnahmezeit aus der Datei lesen: MP4/M4A „mvhd“-Box, MP3 ID3 „TDRC“, sonst Änderungsdatum */
+async function recInfo(file,dur){
+  const out={start:null,src:''},MB2=2*1048576;
+  const bytes=async b=>new Uint8Array(await b.arrayBuffer());
+  const mv=b=>{if(!b)return null;for(let i=4;i<b.length-16;i++){if(b[i]===0x6d&&b[i+1]===0x76&&b[i+2]===0x68&&b[i+3]===0x64){const dv=new DataView(b.buffer,b.byteOffset+i+4,12);const ver=dv.getUint8(0);const ct=ver===1?dv.getUint32(4)*4294967296+dv.getUint32(8):dv.getUint32(4);const d=new Date((ct-2082844800)*1000);if(d.getFullYear()>2000&&d.getFullYear()<2100)return d}}return null};
+  const id3=b=>{if(!b||b[0]!==0x49||b[1]!==0x44||b[2]!==0x33)return null;const lim=Math.min(b.length,300000);for(let i=10;i<lim-12;i++){if(b[i]===0x54&&b[i+1]===0x44&&b[i+2]===0x52&&b[i+3]===0x43){const sz=(b[i+4]<<24)|(b[i+5]<<16)|(b[i+6]<<8)|b[i+7];const t=new TextDecoder('latin1').decode(b.slice(i+11,i+10+Math.min(Math.max(sz,1),40))).replace(/\0/g,'').trim();const d=new Date(t.length<=10?t+'T00:00':t);if(!isNaN(d)&&d.getFullYear()>2000)return d}}return null};
+  try{const head=await bytes(file.slice(0,Math.min(file.size,MB2)));const tail=file.size>MB2?await bytes(file.slice(file.size-MB2)):null;
+    let d=mv(head)||mv(tail);if(d){out.start=d;out.src='Aufnahmedatum aus der Datei'}else{d=id3(head);if(d){out.start=d;out.src='Datum aus den MP3-Tags'}}}catch(_){}
+  const lm=file.lastModified?new Date(file.lastModified):null;
+  if(out.start&&lm&&dur>120&&Math.abs(lm-out.start)<120000){out.start=new Date(+out.start-dur*1000);out.src+=', als Endzeit gespeichert'}
+  if(!out.start&&lm&&lm.getFullYear()>2000&&+lm<=Date.now()+60000){out.start=new Date(+lm-dur*1000);out.src='geschätzt aus dem Änderungsdatum der Datei'}
+  return out;
+}
+const hhmm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 async function transcribe(file){
   if(asrBusy)return toast('Es läuft bereits eine Abschrift');
   if(!window.Worker||!window.OfflineAudioContext)return toast('Dieser Browser kann keine Audiodateien abschreiben');
@@ -863,8 +905,13 @@ async function transcribe(file){
     let aid=nid();
     try{await IDB.put(aid,file.slice(0,file.size,file.type));log('ok','Audiodatei im Browser gespeichert (für die Verknüpfung mit dem Text)')}
     catch(x){log('warn','Audiodatei konnte nicht gespeichert werden – Wiedergabe erst nach erneutem Verknüpfen: '+((x&&x.message)||x))}
-    {const P=docs[pid];if(P){if(P.audio&&P.audio.id){IDB.del(P.audio.id).catch(()=>{});log('info','Bisherige Aufnahme dieses Protokolls ersetzt')}P.audio={id:aid,name:file.name,dur:+total.toFixed(2),segs:[]};if(cur.id===pid){editing=false;audId=null}}}
-    appendD(pid,`[Abschrift: ${file.name}, ${mmss(total)} min]`);
+    const ri=await recInfo(file,total),endD=ri.start?new Date(+ri.start+total*1000):null;
+    const hdr=`[Abschrift: ${file.name} · ${mmss(total)} min${ri.start?` · aufgenommen am ${fmtD(iso(ri.start))}, ${hhmm(ri.start)}–${hhmm(endD)} Uhr (${ri.src})`:' · Aufnahmezeit unbekannt'}]`;
+    log(ri.start?'ok':'warn',ri.start?`Aufnahmezeit erkannt: ${fmtD(iso(ri.start))} ${hhmm(ri.start)}–${hhmm(endD)} (${ri.src})`:'Keine Aufnahmezeit in der Datei gefunden');
+    {const P=docs[pid];if(P){if(P.audio&&P.audio.id){IDB.del(P.audio.id).catch(()=>{});log('info','Bisherige Aufnahme dieses Protokolls ersetzt')}P.audio={id:aid,name:file.name,dur:+total.toFixed(2),segs:[],hdr,rec:ri.start?+ri.start:null};
+      if(ri.start&&!P.beginn){P.datum=iso(ri.start);P.beginn=hhmm(ri.start);P.ende=hhmm(endD);log('info','Datum, Beginn und Ende aus der Aufnahme übernommen')}
+      if(cur.id===pid){editing=false;audId=null;renderForm()}}}
+    appendD(pid,hdr);
     const parts=cuts(pcm),t0=Date.now();let done=0;
     for(const [a,b] of parts){
       if(asrCancel)break;
@@ -1044,7 +1091,7 @@ app.addEventListener('click',e=>{
     const t=wEl?+wEl.dataset.t:sg&&cur.audio.segs[+sg.dataset.i]?cur.audio.segs[+sg.dataset.i].s:null;if(t==null)return toast('Erst in den Text tippen');seekPlay(t)}
   else if(a==='segClean')cleanSegs(cur.id,false);
   else if(a==='segUndo'){const u=undoSeg[cur.id];if(u){cur.audio.segs=u;delete undoSeg[cur.id];changed();renderForm();toast('Rückgängig gemacht')}}
-  else if(a==='segToD'){if(editing){saveEdits();editing=false}const t=cur.audio.segs.map(g=>g.t).join(' ').replace(/\s+/g,' ').trim();undoClean[cur.id]=cur.diktat||'';cur.diktat=`[Abschrift: ${cur.audio.name}, ${tsf(cur.audio.dur)} min]\n${t}`;changed();renderForm();toast('Transkript ins Diktat-Feld übernommen – „Bereinigung rückgängig“ stellt den alten Text her');log('info','Transkript ins Diktat-Feld übernommen')}
+  else if(a==='segToD'){if(editing){saveEdits();editing=false}const t=cur.audio.segs.map(g=>g.t).join(' ').replace(/\s+/g,' ').trim();undoClean[cur.id]=cur.diktat||'';cur.diktat=`${cur.audio.hdr||`[Abschrift: ${cur.audio.name} · ${tsf(cur.audio.dur)} min]`}\n${t}`;changed();renderForm();toast('Transkript ins Diktat-Feld übernommen – „Bereinigung rückgängig“ stellt den alten Text her');log('info','Transkript ins Diktat-Feld übernommen')}
   else if(a==='recDel'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich entfernen?';setTimeout(()=>{b.dataset.sure='';b.textContent='Aufnahme entfernen'},3000);return}
     const id=cur.audio.id;aud.pause();IDB.del(id).catch(()=>{});delete cur.audio;audId=null;changed();renderForm();toast('Aufnahme entfernt (der Diktat-Text bleibt)');log('info','Aufnahme entfernt')}
 });
