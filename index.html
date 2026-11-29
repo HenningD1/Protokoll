@@ -155,7 +155,7 @@ aside h2{font-size:18px}
       <option value="webgpu">Grafikkarte (WebGPU) bevorzugen</option>
     </select></label>
     <label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:15px"><input type="checkbox" id="autoClean"> Nach jeder Audio-Abschrift Wiederholungen automatisch entfernen</label>
-    <label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:15px"><input type="checkbox" id="preload"> Sprachmodell beim Start im Hintergrund vorladen (nur wenn schon gespeichert)</label>
+    <label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:15px"><input type="checkbox" id="preload"> Sprachmodell beim Start im Hintergrund vorladen (nur wenn schon gespeichert; auf iPhone/iPad nur „base“)</label>
     <p class="hint">Das Modell wird beim ersten Mal aus dem Internet geladen und danach im Browser zwischengespeichert. Die Aufnahme selbst verlässt das Gerät nicht.</p>
   </div>
   <div class="tabs" role="tablist">
@@ -219,7 +219,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.12',APP_DATE='29.11.2026';
+const APP_VERSION='1.13',APP_DATE='29.11.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -1129,7 +1129,7 @@ async function transcribe(file){
 $('#asrStop').addEventListener('click',()=>{asrCancel=true;if(asrW){asrW.terminate();asrW=null}asrState={status:'nicht geladen',model:'',dev:'',lib:''};asrStatus();if(asrRej){asrRej(new Error('cancel'));asrRej=null}});
 app.addEventListener('change',e=>{if(e.target.id==='audioIn'){const f=e.target.files[0];e.target.value='';if(f)transcribe(f)}});
 const asrSel=$('#asrModel');try{asrSel.value=asrModel()}catch(_){}
-asrSel.addEventListener('change',()=>{try{localStorage.setItem(ASRLS,asrSel.value)}catch(_){}if(asrW&&!asrBusy){asrW.terminate();asrW=null;asrState={status:'nicht geladen',model:'',dev:'',lib:''};asrStatus()}toast('Modell gespeichert');log('info','Sprachmodell gewählt: '+asrShort(asrSel.value))});
+asrSel.addEventListener('change',()=>{if(IS_IOS&&/small/.test(asrSel.value))setTimeout(()=>toast('Hinweis: „small“ kann auf iPhone/iPad wegen Speichermangel abstürzen – „base“ ist dort stabiler'),300);try{localStorage.setItem(ASRLS,asrSel.value)}catch(_){}if(asrW&&!asrBusy){asrW.terminate();asrW=null;asrState={status:'nicht geladen',model:'',dev:'',lib:''};asrStatus()}toast('Modell gespeichert');log('info','Sprachmodell gewählt: '+asrShort(asrSel.value))});
 /* ---------- Status & Ablaufprotokoll ---------- */
 const pad=n=>String(n).padStart(2,'0');
 const fmtT=t=>{const d=new Date(t),td=new Date();const hm=pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());return d.toDateString()===td.toDateString()?hm:pad(d.getDate())+'.'+pad(d.getMonth()+1)+'. '+hm};
@@ -1172,6 +1172,9 @@ $('#verTag').textContent='v'+APP_VERSION;
 {let b=null;try{b=JSON.parse(localStorage.getItem(BUSYLS)||'null')}catch(_){}
  if(b){busyClear();log('error',`Die App wurde beim letzten Mal während „${b.what}“ unerwartet beendet (Modell ${asrShort(b.model)}${b.dev?', '+(b.dev==='webgpu'?'Grafikkarte':'CPU'):''}) – vermutlich hat der Browser die Seite wegen Speichermangel neu geladen.`);
   if(/Dekodieren/.test(b.what))log('warn','Tipp: Lange Aufnahmen auf dem iPhone in kürzere Teile schneiden oder am Mac abschreiben.');
+  if(/Modell|Sprachmodell/.test(b.what)){
+    try{if(localStorage.getItem('protokolle.preload')!=='0'){localStorage.setItem('protokolle.preload','0');log('warn','Vorladen beim Start automatisch ausgeschaltet, damit die App nicht in eine Absturzschleife gerät')}}catch(_){}
+    if(IS_IOS&&!/base/.test(b.model||'')){try{localStorage.setItem(ASRLS,'onnx-community/whisper-base')}catch(_){}asrSel.value='onnx-community/whisper-base';log('warn','Auf iPhone/iPad wird jetzt das Modell „base“ verwendet – „'+asrShort(b.model)+'“ braucht dort zu viel Arbeitsspeicher')}}
   if(b.dev==='webgpu'){try{localStorage.setItem(DEVLS,'wasm')}catch(_){}devSel.value='wasm';log('warn','Rechenwerk automatisch auf „Immer CPU“ umgestellt');}
   setTimeout(()=>toast('Letzter Vorgang ist abgestürzt – Details im Reiter „Status“'),600)}}
 log('info',`App gestartet · v${APP_VERSION} (${APP_DATE}) · ${Object.keys(docs).length} Protokoll(e) im Browser-Speicher · Diktat ${(window.SpeechRecognition||window.webkitSpeechRecognition)?'verfügbar':'nicht verfügbar'} · WebGPU ${navigator.gpu?'ja':'nein'}`);
@@ -1297,6 +1300,7 @@ const PRELS='protokolle.preload';const preloadOn=()=>{try{const v=localStorage.g
 setTimeout(async()=>{
   if(!preloadOn()||asrBusy||asrW)return;
   let model=asrModel();if(/large/.test(model)&&(IS_IOS||!useGPU()))model='onnx-community/whisper-small';
+  if(IS_IOS&&!/base/.test(model)){log('info','Kein Vorladen: auf iPhone/iPad wird nur „base“ im Hintergrund vorgeladen (Speichergrenze)');return}
   const ci=await modelCache(),k=model.split('/')[1];
   if(!ci[k]||!ci[k].onnx){log('info','Kein Vorladen: '+asrShort(model)+' ist in diesem Browser noch nicht gespeichert');return}
   log('info','Lade Sprachmodell '+asrShort(model)+' im Hintergrund vor');quietLoad=true;
