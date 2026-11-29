@@ -89,6 +89,7 @@ h2{font-size:22px;line-height:1.1;margin:0 0 14px;display:flex;align-items:basel
 .pastebox{margin-top:12px;padding:12px;border:2px dashed var(--ink);border-radius:8px;background:var(--bg)}
 .kiset{margin:10px 0 4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px}.kiset summary{cursor:pointer;min-height:44px;display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:15px}.kigrid{display:grid;gap:8px;padding-bottom:6px}.kirow{display:flex;gap:6px;flex-wrap:wrap}.kirow input{flex:1 1 200px}
 .korrlist{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.kchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:2px 2px 2px 10px;font-size:14px;background:var(--field)}.kchip s{color:var(--mute)}.kchip .btn.ico{width:30px;min-height:30px;border:0}
+.omods{display:grid;gap:6px}.omod{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.omod small{color:var(--mute)}
 .dikt{background:var(--plane);padding:18px clamp(14px,3vw,24px);border-radius:8px;border:0;margin:4px 0 10px}.dikt textarea{min-height:150px}.hint{font-size:14px;color:var(--mute);margin:0 0 10px}.has-dict .nomic{display:none}.dikt .tools{margin-top:8px}
 .mic.on{background:var(--warn);color:#fff;border-color:var(--warn)}
 .live{font-size:14px;color:var(--mute);font-style:italic;min-height:0}
@@ -220,7 +221,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.14',APP_DATE='29.11.2026';
+const APP_VERSION='1.15',APP_DATE='29.11.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -1053,11 +1054,12 @@ const DEVLS='protokolle.asrdev',BUSYLS='protokolle.busy';
 const asrDevPref=()=>{try{return localStorage.getItem(DEVLS)||'auto'}catch(_){return'auto'}};
 const useGPU=()=>{const p=asrDevPref();if(!navigator.gpu||p==='wasm')return false;if(p==='webgpu')return true;return!IS_IOS};
 function busyMark(what,model,dev){try{localStorage.setItem(BUSYLS,JSON.stringify({what,model:model||'',dev:dev||'',t:Date.now()}))}catch(_){}}
+window.addEventListener('pagehide',()=>{try{localStorage.removeItem('protokolle.busy')}catch(_){}});
 function busyClear(){try{localStorage.removeItem(BUSYLS)}catch(_){}}
 const devName=d=>d==='webgpu'?'WebGPU (Grafikkarte)':'CPU (WebAssembly)';
 function asrStatus(){const c=document.getElementById('asrChip');if(c)c.textContent=asrChipText();const v=document.getElementById('vLog');if(v&&!v.hidden)renderStatus()}
-async function ensureModel(){
-  let model=asrModel();const gpu=useGPU();
+async function ensureModel(mo){
+  let model=mo||asrModel();const gpu=useGPU();
   if(/large/.test(model)&&(IS_IOS||!gpu)){model='onnx-community/whisper-small';toast('„large“ ist hier zu groß – es wird „small“ verwendet');log('warn','large-v3-turbo '+(IS_IOS?'auf iPhone/iPad nicht möglich':'ohne Grafikkarte zu langsam')+' – es wird small verwendet')}
   if(asrW&&asrState.status==='bereit'&&asrState.model===model)return model;
   if(!asrW)asrW=await makeWorker();
@@ -1163,6 +1165,7 @@ async function renderStatus(){
     ['App-Version',`v${APP_VERSION} vom ${APP_DATE}`],
     ['Sprachmodell (Audiodateien)',asrTxt],
     ['Offline-Modus',await offlineStatusHTML()],
+    ['Modelle für offline',await offlineModelsHTML()],
     ['Im Browser gespeicherte Modelle',await (async()=>{const ci=await modelCache(),ks=Object.keys(ci).filter(k=>ci[k].onnx);return ks.length?ks.map(k=>`${esc(k.replace('whisper-',''))} (${ci[k].bytes?(ci[k].bytes/1048576).toFixed(0)+' MB':ci[k].files+' Dateien'})`).join(', ')+' – werden ohne erneuten Download geladen':esc('keine – das erste Laden lädt das Modell herunter')})()],
     ['WebGPU',(navigator.gpu?yes('vorhanden'):esc('nicht vorhanden'))+` · genutzt wird: ${useGPU()?'Grafikkarte':'CPU'} (Einstellung: ${esc(asrDevPref())}${IS_IOS?', iOS':''})`],
     ['Live-Diktat',dict?yes('verfügbar'):no('in diesem Browser nicht verfügbar')],
@@ -1319,8 +1322,37 @@ async function offlineInfo(){
   try{if(window.caches){const c=await caches.open('protokoll-offline-v1');const ks=(await c.keys()).map(r=>r.url);
     o.shell=ks.some(u=>{const x=new URL(u);return x.origin===location.origin&&/\/(index\.html)?$/.test(x.pathname)})&&ks.some(u=>/asr-worker\.js$/.test(u));
     o.lib=ks.some(u=>/jsdelivr/.test(u)&&/transformers@[\d.]+/.test(u));o.wasm=ks.some(u=>/\.wasm(\?|$)/.test(u));}
-    let m=asrModel();if(/large/.test(m)&&(IS_IOS||!useGPU()))m='onnx-community/whisper-small';const ci=await modelCache(),k=m.split('/')[1];o.model=!!(ci[k]&&ci[k].onnx);o.modelName=asrShort(m)}catch(_){}
+    let m=asrModel();if(/large/.test(m)&&(IS_IOS||!useGPU()))m='onnx-community/whisper-small';const ci=await modelCache();o.model=modelOffline(ci,m);o.modelName=asrShort(m)}catch(_){}
   o.ready=o.shell&&o.lib&&o.wasm&&o.model;return o}
+const OMODELS=['onnx-community/whisper-base','onnx-community/whisper-small','onnx-community/whisper-large-v3-turbo'];
+const devFor=m=>(useGPU()&&!IS_IOS)?'webgpu':'wasm';
+const Q8=['config.json','generation_config.json','preprocessor_config.json','tokenizer.json','tokenizer_config.json','onnx/encoder_model_quantized.onnx','onnx/decoder_model_merged_quantized.onnx'];
+function modelOffline(ci,m){const o=ci[m.split('/')[1]];if(!o)return false;const n=o.names||[];
+  return devFor(m)==='webgpu'?n.some(x=>/^decoder_model_merged_q4/.test(x))&&n.some(x=>/^encoder_model(_fp16)?\.onnx$/.test(x)):n.includes('encoder_model_quantized.onnx')&&n.includes('decoder_model_merged_quantized.onnx')}
+function modelAllowed(m){if(/large/.test(m))return!IS_IOS&&useGPU();return true}
+async function offlineModelsHTML(){
+  if(!ONLINE_APP)return'';const ci=await modelCache();
+  return '<div class="omods">'+OMODELS.filter(modelAllowed).map(m=>{const k=m.split('/')[1],ok=modelOffline(ci,m),mb=ci[k]&&ci[k].bytes?Math.round(ci[k].bytes/1048576)+' MB':'';
+    const warn=IS_IOS&&!/base/.test(m)?' <small>(auf dem iPhone nur speichern – Nutzung kann wegen Speichermangel abstürzen)</small>':'';
+    return `<div class="omod"><span>${ok?'<span class="ok">✓</span>':'<span class="bad">✗</span>'} <b>${esc(asrShort(m))}</b> ${ok?esc('offline verfügbar'+(mb?' · '+mb:'')):esc('noch nicht offline')}${warn}</span>${ok?'':`<button class="btn sm" data-om="${esc(m)}">Für offline laden</button>`}</div>`}).join('')+'</div>'}
+async function dlOnly(model){ // nur Dateien speichern (ohne Modell zu starten) – sicher auch auf dem iPhone
+  const cache=await caches.open('transformers-cache'),base=await localBase(model);let done=0,total=Q8.length;
+  for(const f of Q8){const key=`https://huggingface.co/${model}/resolve/main/${f}`;
+    if(await cache.match(key)){done++;continue}
+    asrUI(`Speichere ${asrShort(model)} für offline … Datei ${done+1} von ${total} (${f.split('/').pop()})`,done/total);
+    const res=await fetch(base?base+model+'/'+f:key);if(!res.ok)throw new Error(f+': HTTP '+res.status);
+    await cache.put(key,res);done++;log('ok',`Offline gespeichert: ${asrShort(model)}/${f}`)}
+}
+async function prepareModelOffline(m){
+  if(!navigator.onLine)return toast('Dafür einmal mit Internet verbinden');
+  if(asrBusy)return toast('Spracherkennung ist gerade beschäftigt');
+  asrBusy=true;asrCancel=false;log('info','Bereite Modell '+asrShort(m)+' für offline vor ('+devFor(m)+')');
+  try{if(devFor(m)==='wasm'){await dlOnly(m)}else{if(preloadP){quietLoad=false;try{await preloadP}catch(_){}}await ensureModel(m)}
+    asrHide();toast('„'+asrShort(m)+'“ ist jetzt offline verfügbar');log('ok','Modell '+asrShort(m)+' offline verfügbar')}
+  catch(x){asrHide();toast('Laden fehlgeschlagen – siehe Ablaufprotokoll');log('error','Offline-Laden von '+asrShort(m)+' fehlgeschlagen: '+((x&&x.message)||x))}
+  finally{asrBusy=false;renderStatus()}
+}
+$('#statTab').addEventListener('click',e=>{const b=e.target.closest('[data-om]');if(b)prepareModelOffline(b.dataset.om)});
 async function offlineStatusHTML(){
   if(!ONLINE_APP)return esc('nur in der online geöffneten App (GitHub Pages) verfügbar');
   const o=await offlineInfo(),y=t=>`<span class="ok">✓ ${esc(t)}</span>`,n=t=>`<span class="bad">✗ ${esc(t)}</span>`;
@@ -1339,7 +1371,7 @@ $('#bOffline').addEventListener('click',async()=>{
   finally{asrBusy=false;renderStatus()}
 });
 window.addEventListener('online',()=>log('info','Wieder online'));window.addEventListener('offline',()=>log('info','Offline – KI-Funktionen per API sind jetzt nicht verfügbar, alles andere läuft weiter'));
-async function modelCache(){const out={};try{if(!window.caches)return out;for(const n of await caches.keys()){const c=await caches.open(n);for(const req of await c.keys()){const m=req.url.match(/onnx-community\/(whisper-[\w.-]+?)\//);if(!m)continue;const res=await c.match(req);const len=+(res&&res.headers.get('content-length'))||0;const o=out[m[1]]||(out[m[1]]={files:0,bytes:0,onnx:0});o.files++;o.bytes+=len;if(/\.onnx/.test(req.url))o.onnx++}}}catch(_){}return out}
+async function modelCache(){const out={};try{if(!window.caches)return out;for(const n of await caches.keys()){const c=await caches.open(n);for(const req of await c.keys()){const m=req.url.match(/onnx-community\/(whisper-[\w.-]+?)\//);if(!m)continue;const res=await c.match(req);const len=+(res&&res.headers.get('content-length'))||0;const o=out[m[1]]||(out[m[1]]={files:0,bytes:0,onnx:0,names:[]});o.files++;o.bytes+=len;if(/\.onnx/.test(req.url))o.onnx++;o.names.push(req.url.split('/').pop())}}}catch(_){}return out}
 const PRELS='protokolle.preload';const preloadOn=()=>{try{const v=localStorage.getItem(PRELS);return v==null?!IS_IOS:v==='1'}catch(_){return false}};
 {const pb=$('#preload');pb.checked=preloadOn();pb.addEventListener('change',()=>{try{localStorage.setItem(PRELS,pb.checked?'1':'0')}catch(_){}log('info','Vorladen beim Start '+(pb.checked?'an':'aus'))})}
 setTimeout(async()=>{
