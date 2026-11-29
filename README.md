@@ -11,6 +11,9 @@ Protokoll-Editor für Besprechungen – läuft komplett im Browser (GitHub Pages
 - Folgeprotokoll mit offenen Aufgaben
 - Export als PDF, Word (.doc), HTML, Markdown; formatiert kopieren
 - Speicherung im Browser, Sicherung/Wiederherstellung als JSON
+- Aufnahme und Text verknüpft: Wort antippen = Stelle anhören, beim Abspielen läuft der Text mit (Audio wird lokal im Browser gespeichert)
+- Zusammenfassung von Vorträgen und Vorlesungen (KI, mit API-Schlüssel)
+- Wiederholungsfilter für Whisper-Schleifen
 - Status-Reiter: App-Version, Zustand des Sprachmodells, Ablaufprotokoll (Fehler und Ereignisse, exportierbar)
 - Optional: KI-Funktionen mit eigenem Claude-API-Schlüssel (nur lokal gespeichert)
 
