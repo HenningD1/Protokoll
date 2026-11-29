@@ -85,6 +85,7 @@ h2{font-size:22px;line-height:1.1;margin:0 0 14px;display:flex;align-items:basel
 .trans.editing{outline:2px dashed var(--ink);outline-offset:-2px;cursor:text}.trans.editing .w{cursor:text}.trans.editing .ts{pointer-events:none}
 @media(hover:hover){.trans:not(.editing) .w:hover{background:var(--plane)}}
 .modesw{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden;margin:4px 0 16px;max-width:560px}.modesw button{flex:1 1 0;min-height:50px;border:0;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer;padding:6px 10px}.modesw button+button{border-left:2px solid var(--ink)}.modesw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pastebox{margin-top:12px;padding:12px;border:2px dashed var(--ink);border-radius:8px;background:var(--bg)}
 .dikt{background:var(--plane);padding:18px clamp(14px,3vw,24px);border-radius:8px;border:0;margin:4px 0 10px}.dikt textarea{min-height:150px}.hint{font-size:14px;color:var(--mute);margin:0 0 10px}.has-dict .nomic{display:none}.dikt .tools{margin-top:8px}
 .mic.on{background:var(--warn);color:#fff;border-color:var(--warn)}
 .live{font-size:14px;color:var(--mute);font-style:italic;min-height:0}
@@ -216,7 +217,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.9',APP_DATE='29.11.2026';
+const APP_VERSION='1.10',APP_DATE='29.11.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -305,10 +306,11 @@ function renderForm(){
     <textarea data-p="diktat" rows="6" aria-label="Diktat" placeholder="${lec?'Abschrift oder Stichpunkte zum Vortrag …':'z. B.: Zu TOP 1 Prüfstand: Klimakammer ist geliefert, Inbetriebnahme läuft. Aufgabe für Frau Hoffmann: Thermoelemente bis Freitag nachbestellen. Beschluss: M2 wird um zwei Wochen verschoben …'}">${esc(p.diktat||'')}</textarea>
     <div class="live" id="live-diktat"></div>
     <p class="hint nomic">Dieser Browser bietet keine Spracherkennung (z. B. Firefox). Ins Feld tippen und die Mikrofon-Taste der Tastatur nutzen.</p>
-    <div class="tools"><button class="btn pri mic" data-a="mic" data-t="diktat" data-l0="🎙 Diktat starten">🎙 Diktat starten</button><span class="chip" id="asrChip">${esc(asrChipText())}</span><label class="btn" title="MP3, M4A oder WAV einer Besprechung abschreiben">🎵 Audiodatei abschreiben<input type="file" id="audioIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label>${lec?'':'<button class="btn ki" data-a="kiAll">Ins Protokoll übernehmen</button>'}${lec?'<button class="btn ki" data-a="kiSum" title="Strukturierte Zusammenfassung eines Vortrags oder einer Vorlesung erstellen">📚 Vortrag zusammenfassen</button>':''}<button class="btn sm" data-a="copyD">📋 Text kopieren</button><button class="btn sm" data-a="cleanD" title="Direkt wiederholte Wörter, Sätze und typische Fehltexte der Spracherkennung entfernen">Wiederholungen entfernen</button>${undoClean[p.id]!=null?'<button class="btn sm" data-a="undoClean">Bereinigung rückgängig</button>':''}${undoAll[p.id]?'<button class="btn sm" data-a="undoAll">Übernahme rückgängig</button>':''}</div>
+    <div class="tools"><button class="btn pri mic" data-a="mic" data-t="diktat" data-l0="🎙 Diktat starten">🎙 Diktat starten</button><span class="chip" id="asrChip">${esc(asrChipText())}</span><label class="btn" title="MP3, M4A oder WAV einer Besprechung abschreiben">🎵 Audiodatei abschreiben<input type="file" id="audioIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label>${lec?'':'<button class="btn ki" data-a="kiAll">Ins Protokoll übernehmen</button>'}${lec?'<button class="btn ki" data-a="kiSum" title="Strukturierte Zusammenfassung eines Vortrags oder einer Vorlesung erstellen">📚 Vortrag zusammenfassen</button>':''}<button class="btn sm" data-a="copyD">📋 Text kopieren</button><button class="btn sm" data-a="promptCopy" title="Kompletten KI-Auftrag mit Text kopieren – zum Einfügen in einen Claude-Chat, ohne API-Schlüssel">🤖 KI-Auftrag kopieren</button><button class="btn sm" data-a="pasteRes">📥 KI-Antwort einfügen</button><button class="btn sm" data-a="cleanD" title="Direkt wiederholte Wörter, Sätze und typische Fehltexte der Spracherkennung entfernen">Wiederholungen entfernen</button>${undoClean[p.id]!=null?'<button class="btn sm" data-a="undoClean">Bereinigung rückgängig</button>':''}${undoAll[p.id]?'<button class="btn sm" data-a="undoAll">Übernahme rückgängig</button>':''}</div>
+    ${pasteOpen[p.id]?`<div class="pastebox"><label class="f"><span>Antwort von Claude hier einfügen – die JSON-Antwort füllt Kopfdaten, ${lec?'Themen':'Tagesordnung'} und Zusammenfassung; reiner Text wird ${lec?'als Zusammenfassung übernommen':'nicht erkannt'}.</span><textarea id="resIn" rows="8" aria-label="KI-Antwort"></textarea></label><div class="tools" style="margin-top:8px"><button class="btn pri" data-a="resApply">Übernehmen</button><button class="btn sm" data-a="resCancel">Schließen</button></div></div>`:''}
   </section>
-  ${(p.zusammenfassung||'').trim()?`<section class="sec"><h2>Zusammenfassung</h2>
-    <label class="f"><span>Wird im Export (PDF, Word, Markdown) vor dem Verlauf ausgegeben. „## “ = Überschrift, „- “ = Aufzählung.</span><textarea data-p="zusammenfassung" rows="14" aria-label="Zusammenfassung">${esc(p.zusammenfassung)}</textarea></label>
+  ${(p.zusammenfassung||'').trim()||lec?`<section class="sec"><h2>Zusammenfassung</h2>
+    <label class="f"><span>Wird im Export (PDF, Word, Markdown) vor dem Verlauf ausgegeben. „## “ = Überschrift, „- “ = Aufzählung.</span><textarea data-p="zusammenfassung" rows="14" aria-label="Zusammenfassung" placeholder="Hier erscheint die Zusammenfassung – oder füge sie selbst ein (z. B. aus einem Claude-Chat).">${esc(p.zusammenfassung)}</textarea></label>
     <div class="tools" style="margin-top:8px"><button class="btn sm" data-a="sumCopy">📋 Zusammenfassung kopieren</button><button class="btn sm" data-a="sumDel">Zusammenfassung entfernen</button>${undoSum[p.id]!=null?'<button class="btn sm" data-a="sumUndo">Vorherige Fassung wiederherstellen</button>':''}</div>
   </section>`:''}
   ${typeof recHTML==='function'?recHTML(p):''}
@@ -444,15 +446,8 @@ async function kiExt(i,b){
   catch(e){kiErr(e);setBusy(b,false)}
 }
 const mkE=(e,ok)=>(!e||!ok.includes(e.typ)||typeof e.text!=='string'||!e.text.trim())?null:{typ:e.typ,text:e.text.trim().slice(0,500),wer:typeof e.wer==='string'?e.wer.slice(0,80):'',bis:/^\d{4}-\d{2}-\d{2}$/.test(e.bis||'')?e.bis:'',erledigt:false};
-async function kiSum(b){
-  const p=cur;let src=(p.diktat||'').trim();
-  if(!src&&p.audio&&p.audio.segs)src=p.audio.segs.map(x=>x.t).join(' ').trim();
-  if(!src)return toast('Erst Text diktieren, abschreiben oder einfügen');
-  if(listening){try{await dict.stop()}catch(_){}}
-  if(!p.titel){const ft=hdrTitle(src);if(ft){p.titel=ft;p.titelAuto=true}}
-  setBusy(b,true,'Fasse zusammen …');log('info',`Mitschrift angefordert (${src.length} Zeichen)`);
-  try{
-    const v=await ki.json(`Du bist wissenschaftliche Hilfskraft und erstellst aus der automatischen Abschrift eines Vortrags bzw. einer Vorlesung eine strukturierte Mitschrift auf Deutsch. Die Abschrift stammt aus einer Spracherkennung: Fehler, Wiederholungen und fehlende Satzzeichen sind möglich. Eine Kopfzeile in eckigen Klammern wie „[Abschrift: … aufgenommen am …]“ enthält Datei, Dauer und Aufnahmezeit.
+const kiSrc=p=>{let s=(p.diktat||'').trim();if(!s&&p.audio&&p.audio.segs)s=p.audio.segs.map(x=>x.t).join(' ').trim();return s};
+const sumPrompt=(p,src)=>`Du bist wissenschaftliche Hilfskraft und erstellst aus der automatischen Abschrift eines Vortrags bzw. einer Vorlesung eine strukturierte Mitschrift auf Deutsch. Die Abschrift stammt aus einer Spracherkennung: Fehler, Wiederholungen und fehlende Satzzeichen sind möglich. Eine Kopfzeile in eckigen Klammern wie „[Abschrift: … aufgenommen am …]“ enthält Datei, Dauer und Aufnahmezeit.
 
 Antworte ausschließlich mit JSON in genau dieser Form:
 {"titel":"Thema des Vortrags (kurz)","vortragende":"Name(n) oder leer","veranstaltung":"Lehrveranstaltung/Reihe/Tagung oder leer","datum":"JJJJ-MM-TT oder leer","beginn":"HH:MM oder leer","ende":"HH:MM oder leer","ort":"oder leer",
@@ -465,38 +460,42 @@ Für "titel": den Titel bzw. das Thema des Vortrags, wie er im Vortrag genannt w
 Bisheriger Titel: ${p.titel||'keiner'}
 
 Abschrift:
-${src}`,{modelTier:'default'});
-    if(!v||typeof v!=='object')throw{code:'empty'};
-    const S=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'';
-    const th=Array.isArray(v.themen)?v.themen:[];
-    const sum=S(v.zusammenfassung,20000).replace(/^```[a-z]*\n?|```$/g,'').trim();
-    if(!th.length&&!sum)throw{code:'empty'};
-    undoAll[p.id]=clone(Object.fromEntries(Object.entries(p).filter(([k])=>k!=='id'&&k!=='updated')));
-    p.art='Vortrag / Vorlesung';
-    if(S(v.titel,200)&&(!p.titel||p.beispiel||p.titelAuto)){p.titel=S(v.titel,200);p.titelAuto=true}
-    if(S(v.vortragende,120)&&!p.leitung)p.leitung=S(v.vortragende,120);
-    if(S(v.veranstaltung,200)&&!p.veranstaltung)p.veranstaltung=S(v.veranstaltung,200);
-    if(/^\d{4}-\d{2}-\d{2}$/.test(v.datum||''))p.datum=v.datum;
-    if(/^\d{2}:\d{2}$/.test(v.beginn||'')&&!p.beginn)p.beginn=v.beginn;
-    if(/^\d{2}:\d{2}$/.test(v.ende||'')&&!p.ende)p.ende=v.ende;
-    if(S(v.ort,120)&&!p.ort)p.ort=S(v.ort,120);
-    p.teilnehmer=[{name:'',org:'',status:'anwesend'}];p.verteiler='';
-    if(sum)p.zusammenfassung=sum;
-    if(th.length)p.tops=th.filter(t=>t&&S(t.titel,200)).map(t=>({titel:S(t.titel,200),verantw:'',notiz:S(t.notiz,4000),eintraege:(Array.isArray(t.eintraege)?t.eintraege:[]).map(e=>mkE(e,['K','D','A','F'])).filter(Boolean)}));
-    if(!p.tops.length)p.tops=[{titel:'',verantw:'',notiz:'',eintraege:[]}];
-    changed();renderForm();
-    toast(`Mitschrift erstellt: ${p.tops.length} Themen und Zusammenfassung – „Übernahme rückgängig“ stellt den alten Stand her`);log('ok',`Mitschrift erstellt: ${p.tops.length} Themen, Zusammenfassung ${sum.length} Zeichen`);
-  }catch(e){if(e&&e.code==='empty'){toast('Keine Zusammenfassung erhalten');setBusy(b,false)}else{kiErr(e);setBusy(b,false)}}
+${src}`;
+function applySum(p,v){
+  if(!v||typeof v!=='object')throw{code:'empty'};
+  const S=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'';
+  const th=Array.isArray(v.themen)?v.themen:[];
+  const sum=S(v.zusammenfassung,20000).replace(/^```[a-z]*\n?|```$/g,'').trim();
+  if(!th.length&&!sum)throw{code:'empty'};
+  undoAll[p.id]=clone(Object.fromEntries(Object.entries(p).filter(([k])=>k!=='id'&&k!=='updated')));
+  p.art='Vortrag / Vorlesung';
+  if(S(v.titel,200)&&(!p.titel||p.beispiel||p.titelAuto)){p.titel=S(v.titel,200);p.titelAuto=true}
+  if(S(v.vortragende,120)&&!p.leitung)p.leitung=S(v.vortragende,120);
+  if(S(v.veranstaltung,200)&&!p.veranstaltung)p.veranstaltung=S(v.veranstaltung,200);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(v.datum||''))p.datum=v.datum;
+  if(/^\d{2}:\d{2}$/.test(v.beginn||'')&&!p.beginn)p.beginn=v.beginn;
+  if(/^\d{2}:\d{2}$/.test(v.ende||'')&&!p.ende)p.ende=v.ende;
+  if(S(v.ort,120)&&!p.ort)p.ort=S(v.ort,120);
+  p.teilnehmer=[{name:'',org:'',status:'anwesend'}];p.verteiler='';
+  if(sum)p.zusammenfassung=sum;
+  if(th.length)p.tops=th.filter(t=>t&&S(t.titel,200)).map(t=>({titel:S(t.titel,200),verantw:'',notiz:S(t.notiz,4000),eintraege:(Array.isArray(t.eintraege)?t.eintraege:[]).map(e=>mkE(e,['K','D','A','F'])).filter(Boolean)}));
+  if(!p.tops.length)p.tops=[{titel:'',verantw:'',notiz:'',eintraege:[]}];
+  changed();renderForm();
+  toast(`Mitschrift erstellt: ${p.tops.length} Themen und Zusammenfassung – „Übernahme rückgängig“ stellt den alten Stand her`);log('ok',`Mitschrift erstellt: ${p.tops.length} Themen, Zusammenfassung ${(p.zusammenfassung||'').length} Zeichen`);
 }
-async function kiAll(b){
-  const raw=(cur.diktat||'').trim();if(!raw)return toast('Erst etwas diktieren oder eintippen');
+async function kiSum(b){
+  const p=cur,src=kiSrc(p);
+  if(!src)return toast('Erst Text diktieren, abschreiben oder einfügen');
   if(listening){try{await dict.stop()}catch(_){}}
-  if(!cur.titel){const ft=hdrTitle(raw);if(ft){cur.titel=ft;cur.titelAuto=true}}
-  setBusy(b,true,'Sortiere ins Protokoll …');
-  const wd=cur.datum?new Date(cur.datum+'T00:00').toLocaleDateString('de-DE',{weekday:'long'}):'';
-  const ex=cur.tops.filter(t=>t.titel).map((t,i)=>`- ${t.titel}`).join('\n')||'keine';
-  try{
-    const v=await ki.json(`Du bist erfahrene Protokollführung. Unten steht ein frei diktierter Text aus einer Besprechung (Spracherkennung: Satzzeichen können fehlen, einzelne Wörter falsch erkannt sein). Ordne ihn in ein Ergebnisprotokoll auf Deutsch.
+  if(!p.titel){const ft=hdrTitle(src);if(ft){p.titel=ft;p.titelAuto=true}}
+  setBusy(b,true,'Fasse zusammen …');log('info',`Mitschrift angefordert (${src.length} Zeichen)`);
+  try{applySum(p,await ki.json(sumPrompt(p,src),{modelTier:'default'}))}
+  catch(e){if(e&&e.code==='empty'){toast('Keine Zusammenfassung erhalten');setBusy(b,false)}else{kiErr(e);setBusy(b,false)}}
+}
+const allPrompt=(p,raw)=>{
+  const wd=p.datum?new Date(p.datum+'T00:00').toLocaleDateString('de-DE',{weekday:'long'}):'';
+  const ex=p.tops.filter(t=>t.titel).map(t=>`- ${t.titel}`).join('\n')||'keine';
+  return `Du bist erfahrene Protokollführung. Unten steht ein frei diktierter Text aus einer Besprechung (Spracherkennung: Satzzeichen können fehlen, einzelne Wörter falsch erkannt sein). Ordne ihn in ein Ergebnisprotokoll auf Deutsch.
 
 Bereits vorhandene Tagesordnungspunkte:
 ${ex}
@@ -505,40 +504,68 @@ Passt ein Inhalt zu einem davon, verwende exakt denselben Titel. Sonst lege eine
 Antworte ausschließlich mit JSON in dieser Form:
 {"kopf":{"titel":"kurzer Titel der Besprechung (aus dem Inhalt oder einem aussagekräftigen Dateinamen) oder leer","datum":"JJJJ-MM-TT oder leer","beginn":"HH:MM oder leer","ende":"HH:MM oder leer","ort":"oder leer","leitung":"Name oder leer","teilnehmende":["Namen der erkennbar Anwesenden"]},"tops":[{"titel":"…","verantw":"Name oder leer","notiz":"sachlicher Protokolltext: knapp, Präsens, dritte Person, keine wörtliche Rede","eintraege":[{"typ":"I|B|A","text":"kurzer Satz","wer":"Name oder leer","bis":"JJJJ-MM-TT oder leer"}]}],"naechster":{"datum":"JJJJ-MM-TT oder leer","zeit":"HH:MM oder leer","ort":"oder leer"}}
 
-Regeln: Erfinde nichts und lass nichts Inhaltliches weg. Korrigiere offensichtliche Erkennungsfehler. Beschlüsse sind typ B, Aufgaben (wer macht was bis wann) typ A, wichtige Sachstände typ I nur dann, wenn sie nicht schon in notiz stehen. Rechne relative Termine („bis Freitag“, „nächste Woche“, „Ende des Monats“) ausgehend vom Sitzungsdatum ${cur.datum||'unbekannt'} (${wd}) in Daten um. Namen so schreiben, wie sie in der Teilnehmerliste stehen, wenn eindeutig. Datum und Uhrzeiten der Sitzung aus einer Kopfzeile wie „[Abschrift: … aufgenommen am …]“ übernehmen, falls vorhanden.
-Teilnehmende: ${cur.teilnehmer.map(x=>x.name).filter(Boolean).join(', ')||'unbekannt'}
+Regeln: Erfinde nichts und lass nichts Inhaltliches weg. Korrigiere offensichtliche Erkennungsfehler. Beschlüsse sind typ B, Aufgaben (wer macht was bis wann) typ A, wichtige Sachstände typ I nur dann, wenn sie nicht schon in notiz stehen. Rechne relative Termine („bis Freitag“, „nächste Woche“, „Ende des Monats“) ausgehend vom Sitzungsdatum ${p.datum||'unbekannt'} (${wd}) in Daten um. Namen so schreiben, wie sie in der Teilnehmerliste stehen, wenn eindeutig. Datum und Uhrzeiten der Sitzung aus einer Kopfzeile wie „[Abschrift: … aufgenommen am …]“ übernehmen, falls vorhanden.
+Teilnehmende: ${p.teilnehmer.map(x=>x.name).filter(Boolean).join(', ')||'unbekannt'}
 
 Diktat:
-${raw}`,{modelTier:'default'});
-    const tops=v&&Array.isArray(v.tops)?v.tops:[];
-    if(!tops.length)throw {code:'empty'};
-    undoAll[cur.id]=clone(Object.fromEntries(Object.entries(cur).filter(([k])=>k!=='id'&&k!=='updated')));
-    {const k=v.kopf||{},S=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'';
-     if(S(k.titel,200)&&(!cur.titel||cur.titelAuto)){cur.titel=S(k.titel,200);cur.titelAuto=true}
-     if(/^\d{4}-\d{2}-\d{2}$/.test(k.datum||''))cur.datum=k.datum;
-     if(/^\d{2}:\d{2}$/.test(k.beginn||'')&&!cur.beginn)cur.beginn=k.beginn;
-     if(/^\d{2}:\d{2}$/.test(k.ende||'')&&!cur.ende)cur.ende=k.ende;
-     if(S(k.ort,120)&&!cur.ort)cur.ort=S(k.ort,120);
-     if(S(k.leitung,120)&&!cur.leitung)cur.leitung=S(k.leitung,120);
-     if(Array.isArray(k.teilnehmende)&&!cur.teilnehmer.some(t=>t.name)){const ns=k.teilnehmende.map(x=>S(x,80)).filter(Boolean).slice(0,60);if(ns.length)cur.teilnehmer=ns.map(name=>({name,org:'',status:'anwesend'}))}
-     if(isLec(cur))cur.art='Besprechung'}
-    cur.tops=cur.tops.filter(t=>t.titel||t.notiz||t.eintraege.length);
-    let n=0;
-    tops.forEach(rt=>{
-      if(!rt||typeof rt.titel!=='string')return;
-      const ti=rt.titel.trim().slice(0,200)||'Ohne Titel';
-      let t=cur.tops.find(x=>x.titel.trim().toLowerCase()===ti.toLowerCase());
-      if(!t){t={titel:ti,verantw:'',notiz:'',eintraege:[]};cur.tops.push(t)}
-      if(!t.verantw&&typeof rt.verantw==='string')t.verantw=rt.verantw.slice(0,80);
-      if(typeof rt.notiz==='string'&&rt.notiz.trim())t.notiz=(t.notiz.trim()?t.notiz.trim()+'\n\n':'')+rt.notiz.trim();
-      (Array.isArray(rt.eintraege)?rt.eintraege:[]).forEach(e=>{const x=mkE(e,['I','B','A']);if(x&&!t.eintraege.some(y=>y.text.toLowerCase()===x.text.toLowerCase()))t.eintraege.push(x)});
-      n++;
-    });
-    const nx=v.naechster||{};cur.naechster=cur.naechster||{datum:'',zeit:'',ort:''};
-    if(!cur.naechster.datum&&/^\d{4}-\d{2}-\d{2}$/.test(nx.datum||'')){cur.naechster.datum=nx.datum;if(/^\d{2}:\d{2}$/.test(nx.zeit||''))cur.naechster.zeit=nx.zeit;if(typeof nx.ort==='string')cur.naechster.ort=nx.ort.slice(0,120)}
-    if(!cur.tops.length)cur.tops.push({titel:'',verantw:'',notiz:'',eintraege:[]});
-    cur.diktat='';changed();renderForm();toast(`${n} Tagesordnungspunkt(e) befüllt – bitte prüfen`);log('ok',`Diktat ins Protokoll übernommen: ${n} TOP(s)`);
-  }catch(e){if(e&&e.code==='empty'){toast('Konnte keine Inhalte erkennen');setBusy(b,false)}else{kiErr(e);setBusy(b,false)}}
+${raw}`};
+function applyAll(p,v){
+  const tops=v&&Array.isArray(v.tops)?v.tops:[];
+  if(!tops.length)throw {code:'empty'};
+  undoAll[p.id]=clone(Object.fromEntries(Object.entries(p).filter(([k])=>k!=='id'&&k!=='updated')));
+  {const k=v.kopf||{},S=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'';
+   if(S(k.titel,200)&&(!p.titel||p.titelAuto)){p.titel=S(k.titel,200);p.titelAuto=true}
+   if(/^\d{4}-\d{2}-\d{2}$/.test(k.datum||''))p.datum=k.datum;
+   if(/^\d{2}:\d{2}$/.test(k.beginn||'')&&!p.beginn)p.beginn=k.beginn;
+   if(/^\d{2}:\d{2}$/.test(k.ende||'')&&!p.ende)p.ende=k.ende;
+   if(S(k.ort,120)&&!p.ort)p.ort=S(k.ort,120);
+   if(S(k.leitung,120)&&!p.leitung)p.leitung=S(k.leitung,120);
+   if(Array.isArray(k.teilnehmende)&&!p.teilnehmer.some(t=>t.name)){const ns=k.teilnehmende.map(x=>S(x,80)).filter(Boolean).slice(0,60);if(ns.length)p.teilnehmer=ns.map(name=>({name,org:'',status:'anwesend'}))}
+   if(isLec(p))p.art='Besprechung'}
+  p.tops=p.tops.filter(t=>t.titel||t.notiz||t.eintraege.length);
+  let n=0;
+  tops.forEach(rt=>{
+    if(!rt||typeof rt.titel!=='string')return;
+    const ti=rt.titel.trim().slice(0,200)||'Ohne Titel';
+    let t=p.tops.find(x=>x.titel.trim().toLowerCase()===ti.toLowerCase());
+    if(!t){t={titel:ti,verantw:'',notiz:'',eintraege:[]};p.tops.push(t)}
+    if(!t.verantw&&typeof rt.verantw==='string')t.verantw=rt.verantw.slice(0,80);
+    if(typeof rt.notiz==='string'&&rt.notiz.trim())t.notiz=(t.notiz.trim()?t.notiz.trim()+'\n\n':'')+rt.notiz.trim();
+    (Array.isArray(rt.eintraege)?rt.eintraege:[]).forEach(e=>{const x=mkE(e,['I','B','A']);if(x&&!t.eintraege.some(y=>y.text.toLowerCase()===x.text.toLowerCase()))t.eintraege.push(x)});
+    n++;
+  });
+  const nx=v.naechster||{};p.naechster=p.naechster||{datum:'',zeit:'',ort:''};
+  if(!p.naechster.datum&&/^\d{4}-\d{2}-\d{2}$/.test(nx.datum||'')){p.naechster.datum=nx.datum;if(/^\d{2}:\d{2}$/.test(nx.zeit||''))p.naechster.zeit=nx.zeit;if(typeof nx.ort==='string')p.naechster.ort=nx.ort.slice(0,120)}
+  if(!p.tops.length)p.tops.push({titel:'',verantw:'',notiz:'',eintraege:[]});
+  changed();renderForm();toast(`${n} Tagesordnungspunkt(e) befüllt – bitte prüfen. Der Diktat-Text bleibt erhalten.`);log('ok',`Diktat ins Protokoll übernommen: ${n} TOP(s)`);
+}
+async function kiAll(b){
+  const raw=(cur.diktat||'').trim();if(!raw)return toast('Erst etwas diktieren oder eintippen');
+  if(listening){try{await dict.stop()}catch(_){}}
+  if(!cur.titel){const ft=hdrTitle(raw);if(ft){cur.titel=ft;cur.titelAuto=true}}
+  setBusy(b,true,'Sortiere ins Protokoll …');
+  try{applyAll(cur,await ki.json(allPrompt(cur,raw),{modelTier:'default'}))}
+  catch(e){if(e&&e.code==='empty'){toast('Konnte keine Inhalte erkennen');setBusy(b,false)}else{kiErr(e);setBusy(b,false)}}
+}
+/* KI ohne API-Schlüssel: Auftrag kopieren → in Claude einfügen → Antwort hier einfügen */
+const pasteOpen={};
+async function promptCopy(){
+  const p=cur,src=isLec(p)?kiSrc(p):(p.diktat||'').trim();if(!src)return toast('Erst Text diktieren, abschreiben oder einfügen');
+  if(!p.titel){const ft=hdrTitle(src);if(ft){p.titel=ft;p.titelAuto=true;changed()}}
+  const t=(isLec(p)?sumPrompt(p,src):allPrompt(p,src))+'\n\nGib nur das JSON aus.';
+  try{await navigator.clipboard.writeText(t);pasteOpen[p.id]=true;renderForm();toast('KI-Auftrag kopiert – in Claude einfügen, die Antwort kopieren und unten einfügen');log('info',`KI-Auftrag kopiert (${t.length} Zeichen)`);}
+  catch(_){pasteOpen[p.id]=true;renderForm();const ta=$('#resIn');if(ta){ta.value=t;ta.focus();ta.select()}toast('Automatisches Kopieren nicht erlaubt – Auftrag steht markiert im Feld, bitte kopieren')}
+}
+function resApply(){
+  const txt=(($('#resIn')||{}).value||'').trim();if(!txt)return toast('Erst die Antwort einfügen');
+  let v=null;const m=txt.match(/\{[\s\S]*\}/);if(m){try{v=JSON.parse(m[0])}catch(_){}}
+  try{
+    if(v&&(Array.isArray(v.themen)||typeof v.zusammenfassung==='string')){applySum(cur,v)}
+    else if(v&&Array.isArray(v.tops)){applyAll(cur,v)}
+    else if(isLec(cur)){undoSum[cur.id]=cur.zusammenfassung||'';cur.zusammenfassung=txt.replace(/^```[a-z]*\n?|```$/g,'').trim();changed();toast('Text als Zusammenfassung übernommen')}
+    else return toast('Keine passende Antwort erkannt – bitte die komplette JSON-Antwort einfügen');
+    delete pasteOpen[cur.id];renderForm();
+  }catch(e){toast('Antwort enthielt keine verwertbaren Inhalte')}
 }
 
 /* ---------- PDF (pdf-lib, liegt neben der Seite) ---------- */
@@ -674,6 +701,10 @@ app.addEventListener('click',e=>{
   if(a==='kiAll'&&ki)return kiAll(b);
   if(a==='copyD')return copyDiktat();
   if(a==='kiSum'&&ki)return kiSum(b);
+  if(a==='promptCopy')return promptCopy();
+  if(a==='pasteRes'){pasteOpen[cur.id]=true;renderForm();setTimeout(()=>{const t=$('#resIn');if(t){t.focus();t.scrollIntoView({block:'center'})}},50);return}
+  if(a==='resApply')return resApply();
+  if(a==='resCancel'){delete pasteOpen[cur.id];renderForm();return}
   if(a==='mode'){const want=b.dataset.m==='lecture';if(want!==isLec(cur)){cur.art=want?'Vortrag / Vorlesung':'Besprechung';changed();renderForm();renderTasks();toast(want?'Modus: Vortrag / Vorlesung – Felder angepasst':'Modus: Besprechungsprotokoll – Felder angepasst')}return}
   if(a==='sumCopy'){navigator.clipboard.writeText(cur.zusammenfassung||'').then(()=>toast('Zusammenfassung kopiert'),()=>toast('Kopieren nicht erlaubt'));return}
   if(a==='sumDel'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich entfernen?';setTimeout(()=>{b.dataset.sure='';b.textContent='Zusammenfassung entfernen'},3000);return}undoSum[cur.id]=cur.zusammenfassung;cur.zusammenfassung='';changed();renderForm();toast('Zusammenfassung entfernt');return}
