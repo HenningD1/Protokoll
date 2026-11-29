@@ -152,6 +152,7 @@ aside h2{font-size:18px}
       <option value="webgpu">Grafikkarte (WebGPU) bevorzugen</option>
     </select></label>
     <label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:15px"><input type="checkbox" id="autoClean"> Nach jeder Audio-Abschrift Wiederholungen automatisch entfernen</label>
+    <label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:15px"><input type="checkbox" id="preload"> Sprachmodell beim Start im Hintergrund vorladen (nur wenn schon gespeichert)</label>
     <p class="hint">Das Modell wird beim ersten Mal aus dem Internet geladen und danach im Browser zwischengespeichert. Die Aufnahme selbst verlässt das Gerät nicht.</p>
   </div>
   <div class="tabs" role="tablist">
@@ -215,7 +216,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.8.1',APP_DATE='29.11.2026';
+const APP_VERSION='1.9',APP_DATE='29.11.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -237,6 +238,12 @@ const TYP={I:'Info',B:'Beschluss',A:'Aufgabe',K:'Kernaussage',D:'Definition',F:'
 const MODES={
   meeting:{doc:'Protokoll',lead:'Sitzungsleitung',rec:'Protokoll',ort:'Ort / Kanal',titel:'Titel / Anlass',topSec:'Tagesordnung',topChip:'TOP',topPh:'Thema',verlauf:'Verlauf und Ergebnisse',notiz:'Notizen / Diskussion',typ:{I:'Info',B:'Beschluss',A:'Aufgabe'},ph:{I:'Information',B:'Was wurde beschlossen?',A:'Was ist zu tun?'},tasks:'Aufgaben',tasksSum:'Aufgabenübersicht',taskCol:'Aufgabe',showTn:true,showVt:true,addTop:'+ Tagesordnungspunkt',ext:'Beschlüsse &amp; Aufgaben erkennen',empty:'Noch keine Aufgaben. Unter jedem TOP mit „+ Aufgabe“ anlegen.'},
   lecture:{doc:'Mitschrift',lead:'Vortragende / Dozent',rec:'Mitschrift von',ort:'Ort / Raum',titel:'Thema / Titel des Vortrags',topSec:'Themen',topChip:'Thema',topPh:'Thema des Abschnitts',verlauf:'Inhalte',notiz:'Inhalt / Notizen',typ:{K:'Kernaussage',D:'Definition',A:'Nacharbeiten',F:'Offene Frage'},ph:{K:'Kernaussage',D:'Begriff: Erklärung',A:'Was ist nachzuarbeiten?',F:'Was ist offen oder unklar?'},tasks:'Nacharbeiten',tasksSum:'Nacharbeiten',taskCol:'Nacharbeiten',showTn:false,showVt:false,addTop:'+ Thema',ext:'Kernaussagen &amp; Begriffe erkennen',empty:'Noch nichts nachzuarbeiten. Unter jedem Thema mit „+ Nacharbeiten“ anlegen.'}};
+/* Sinnvollen Titel aus einem Dateinamen ableiten (nicht bei „Neue Aufnahme 3“ oder reinen Datumsnamen) */
+const fileTitle=n=>{const t=String(n||'').replace(/\.[a-z0-9]{2,4}$/i,'').replace(/_+/g,' ').replace(/\s+/g,' ').trim();
+  const bare=t.toLowerCase().replace(/[\d\s._:\-–()]+/g,' ').trim();if(!bare)return'';
+  if(/^(neue aufnahme|aufnahme|new recording|recording|audio|audioaufnahme|tonaufnahme|voice|voice memo|sprachmemo|sprachnachricht|memo|rec|record|img|vid|dsc|aud|track|ptt|whatsapp audio|wa)( [a-z]{0,3})?$/.test(bare))return'';
+  if(bare.replace(/[^a-zäöüß]/g,'').length<3)return'';return t.slice(0,120)};
+const hdrTitle=txt=>{const m=String(txt||'').match(/\[Abschrift: ([^·\]\n]+?)\s*(?:·|,|\])/);return m?fileTitle(m[1].trim()):''};
 const isLec=p=>/vortrag|vorlesung/i.test((p&&p.art)||'');
 const MO=p=>MODES[isLec(p)?'lecture':'meeting'];
 const TL=(p,k)=>MO(p).typ[k]||TYP[k]||k;
@@ -442,6 +449,7 @@ async function kiSum(b){
   if(!src&&p.audio&&p.audio.segs)src=p.audio.segs.map(x=>x.t).join(' ').trim();
   if(!src)return toast('Erst Text diktieren, abschreiben oder einfügen');
   if(listening){try{await dict.stop()}catch(_){}}
+  if(!p.titel){const ft=hdrTitle(src);if(ft){p.titel=ft;p.titelAuto=true}}
   setBusy(b,true,'Fasse zusammen …');log('info',`Mitschrift angefordert (${src.length} Zeichen)`);
   try{
     const v=await ki.json(`Du bist wissenschaftliche Hilfskraft und erstellst aus der automatischen Abschrift eines Vortrags bzw. einer Vorlesung eine strukturierte Mitschrift auf Deutsch. Die Abschrift stammt aus einer Spracherkennung: Fehler, Wiederholungen und fehlende Satzzeichen sind möglich. Eine Kopfzeile in eckigen Klammern wie „[Abschrift: … aufgenommen am …]“ enthält Datei, Dauer und Aufnahmezeit.
@@ -453,6 +461,7 @@ Antworte ausschließlich mit JSON in genau dieser Form:
 
 Bedeutung der Eintragstypen: K = Kernaussage, D = Begriff mit Definition („Begriff: Erklärung“), A = Nacharbeiten/Aufgabe/Literaturhinweis, F = offene Frage oder Unklarheit.
 Regeln: Die Themen folgen der Reihenfolge des Vortrags (das ist die Gliederung; wiederhole sie nicht in der Zusammenfassung). Nur Inhalte aus der Abschrift, nichts erfinden. Offensichtliche Erkennungsfehler stillschweigend korrigieren; unsichere Fachbegriffe als „[unsicher: …]“ markieren. Datum und Uhrzeiten aus der Kopfzeile übernehmen, falls vorhanden. Leere Felder als "" lassen.
+Für "titel": den Titel bzw. das Thema des Vortrags, wie er im Vortrag genannt wird, sonst kurz aus dem Inhalt abgeleitet; ein aussagekräftiger Dateiname in der Kopfzeile ist ein Hinweis.
 Bisheriger Titel: ${p.titel||'keiner'}
 
 Abschrift:
@@ -464,7 +473,7 @@ ${src}`,{modelTier:'default'});
     if(!th.length&&!sum)throw{code:'empty'};
     undoAll[p.id]=clone(Object.fromEntries(Object.entries(p).filter(([k])=>k!=='id'&&k!=='updated')));
     p.art='Vortrag / Vorlesung';
-    if(S(v.titel,200)&&(!p.titel||p.beispiel))p.titel=S(v.titel,200);
+    if(S(v.titel,200)&&(!p.titel||p.beispiel||p.titelAuto)){p.titel=S(v.titel,200);p.titelAuto=true}
     if(S(v.vortragende,120)&&!p.leitung)p.leitung=S(v.vortragende,120);
     if(S(v.veranstaltung,200)&&!p.veranstaltung)p.veranstaltung=S(v.veranstaltung,200);
     if(/^\d{4}-\d{2}-\d{2}$/.test(v.datum||''))p.datum=v.datum;
@@ -482,6 +491,7 @@ ${src}`,{modelTier:'default'});
 async function kiAll(b){
   const raw=(cur.diktat||'').trim();if(!raw)return toast('Erst etwas diktieren oder eintippen');
   if(listening){try{await dict.stop()}catch(_){}}
+  if(!cur.titel){const ft=hdrTitle(raw);if(ft){cur.titel=ft;cur.titelAuto=true}}
   setBusy(b,true,'Sortiere ins Protokoll …');
   const wd=cur.datum?new Date(cur.datum+'T00:00').toLocaleDateString('de-DE',{weekday:'long'}):'';
   const ex=cur.tops.filter(t=>t.titel).map((t,i)=>`- ${t.titel}`).join('\n')||'keine';
@@ -493,7 +503,7 @@ ${ex}
 Passt ein Inhalt zu einem davon, verwende exakt denselben Titel. Sonst lege einen neuen, kurzen TOP-Titel an. Behalte die Reihenfolge des Diktats bei.
 
 Antworte ausschließlich mit JSON in dieser Form:
-{"kopf":{"titel":"kurzer Titel der Besprechung oder leer","datum":"JJJJ-MM-TT oder leer","beginn":"HH:MM oder leer","ende":"HH:MM oder leer","ort":"oder leer","leitung":"Name oder leer","teilnehmende":["Namen der erkennbar Anwesenden"]},"tops":[{"titel":"…","verantw":"Name oder leer","notiz":"sachlicher Protokolltext: knapp, Präsens, dritte Person, keine wörtliche Rede","eintraege":[{"typ":"I|B|A","text":"kurzer Satz","wer":"Name oder leer","bis":"JJJJ-MM-TT oder leer"}]}],"naechster":{"datum":"JJJJ-MM-TT oder leer","zeit":"HH:MM oder leer","ort":"oder leer"}}
+{"kopf":{"titel":"kurzer Titel der Besprechung (aus dem Inhalt oder einem aussagekräftigen Dateinamen) oder leer","datum":"JJJJ-MM-TT oder leer","beginn":"HH:MM oder leer","ende":"HH:MM oder leer","ort":"oder leer","leitung":"Name oder leer","teilnehmende":["Namen der erkennbar Anwesenden"]},"tops":[{"titel":"…","verantw":"Name oder leer","notiz":"sachlicher Protokolltext: knapp, Präsens, dritte Person, keine wörtliche Rede","eintraege":[{"typ":"I|B|A","text":"kurzer Satz","wer":"Name oder leer","bis":"JJJJ-MM-TT oder leer"}]}],"naechster":{"datum":"JJJJ-MM-TT oder leer","zeit":"HH:MM oder leer","ort":"oder leer"}}
 
 Regeln: Erfinde nichts und lass nichts Inhaltliches weg. Korrigiere offensichtliche Erkennungsfehler. Beschlüsse sind typ B, Aufgaben (wer macht was bis wann) typ A, wichtige Sachstände typ I nur dann, wenn sie nicht schon in notiz stehen. Rechne relative Termine („bis Freitag“, „nächste Woche“, „Ende des Monats“) ausgehend vom Sitzungsdatum ${cur.datum||'unbekannt'} (${wd}) in Daten um. Namen so schreiben, wie sie in der Teilnehmerliste stehen, wenn eindeutig. Datum und Uhrzeiten der Sitzung aus einer Kopfzeile wie „[Abschrift: … aufgenommen am …]“ übernehmen, falls vorhanden.
 Teilnehmende: ${cur.teilnehmer.map(x=>x.name).filter(Boolean).join(', ')||'unbekannt'}
@@ -504,7 +514,7 @@ ${raw}`,{modelTier:'default'});
     if(!tops.length)throw {code:'empty'};
     undoAll[cur.id]=clone(Object.fromEntries(Object.entries(cur).filter(([k])=>k!=='id'&&k!=='updated')));
     {const k=v.kopf||{},S=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'';
-     if(S(k.titel,200)&&!cur.titel)cur.titel=S(k.titel,200);
+     if(S(k.titel,200)&&(!cur.titel||cur.titelAuto)){cur.titel=S(k.titel,200);cur.titelAuto=true}
      if(/^\d{4}-\d{2}-\d{2}$/.test(k.datum||''))cur.datum=k.datum;
      if(/^\d{2}:\d{2}$/.test(k.beginn||'')&&!cur.beginn)cur.beginn=k.beginn;
      if(/^\d{2}:\d{2}$/.test(k.ende||'')&&!cur.ende)cur.ende=k.ende;
@@ -650,7 +660,7 @@ function micUI(){document.querySelectorAll('[data-a=mic]').forEach(b=>{const on=
 const app=$('#app');
 app.addEventListener('input',e=>{
   const el=e.target,p=el.dataset&&el.dataset.p;if(!p)return;
-  const v=el.type==='checkbox'?el.checked:el.value;setP(cur,p,v);
+  const v=el.type==='checkbox'?el.checked:el.value;setP(cur,p,v);if(p==='titel')cur.titelAuto=false;
   document.querySelectorAll(`[data-p="${p}"]`).forEach(x=>{if(x!==el){x.type==='checkbox'?x.checked=v:x.value=v}});
   if(p.endsWith('.typ')){el.closest('.ent').className='ent t-'+v}
   if(p==='art'){setTimeout(()=>{renderForm();renderTasks()},0)}
@@ -811,7 +821,8 @@ onmessage=async e=>{const m=e.data;try{
 }catch(x){postMessage({type:'error',msg:String((x&&x.message)||x)})}};`;
 let asrW=null,asrBusy=false,asrCancel=false,asrRej=null,wake=null,dlFiles={};
 const asrBox=$('#asrBox');
-function asrUI(t,f){asrBox.hidden=false;document.body.classList.add('asr-on');$('#asrT').textContent=t;$('#asrBar').style.width=Math.max(0,Math.min(100,(f||0)*100)).toFixed(1)+'%'}
+let quietLoad=false,preloadP=null;
+function asrUI(t,f){if(quietLoad)return;asrBox.hidden=false;document.body.classList.add('asr-on');$('#asrT').textContent=t;$('#asrBar').style.width=Math.max(0,Math.min(100,(f||0)*100)).toFixed(1)+'%'}
 function asrHide(){asrBox.hidden=true;document.body.classList.remove('asr-on')}
 let dlStep=0;
 function dlProg(d){
@@ -866,6 +877,7 @@ async function ensureModel(){
   if(!asrW)asrW=new Worker(URL.createObjectURL(new Blob([workerSrc],{type:'text/javascript'})),{type:'module'});
   asrState={status:'wird geladen',model,dev:'',lib:''};asrStatus();dlFiles={};
   dlStep=0;busyMark('Laden des Sprachmodells',model,gpu?'webgpu':'wasm');
+  {const ci=await modelCache(),k=model.split('/')[1];log('info',ci[k]&&ci[k].onnx?`Modelldateien von ${asrShort(model)} sind im Browser gespeichert (${ci[k].files} Dateien${ci[k].bytes?', '+(ci[k].bytes/1048576).toFixed(0)+' MB':''}) – kein Download nötig`:`${asrShort(model)} ist in diesem Browser noch nicht gespeichert – einmaliger Download`)}
   log('info','Lade Sprachmodell '+asrShort(model)+(gpu?' (Grafikkarte/WebGPU wird versucht)':' (CPU)')+' · Rechenwerk-Einstellung: '+asrDevPref()+(IS_IOS?' · iOS erkannt':''));
   const t0=Date.now();asrUI('Lade Spracherkennung …',0);
   try{const r=await wmsg({type:'load',model,gpu});
@@ -904,6 +916,7 @@ async function transcribe(file){
     busyClear();
     const total=pcm.length/16000;
     log('info',`Audiodatei gelesen: ${file.name} · ${mmss(total)} min · ${(file.size/1048576).toFixed(1)} MB`);
+    if(preloadP){quietLoad=false;asrUI('Sprachmodell wird gerade vorgeladen …',0);try{await preloadP}catch(_){}}
     const model=await ensureModel();
     let aid=nid();
     try{await IDB.put(aid,file.slice(0,file.size,file.type));log('ok','Audiodatei im Browser gespeichert (für die Verknüpfung mit dem Text)')}
@@ -912,6 +925,7 @@ async function transcribe(file){
     const hdr=`[Abschrift: ${file.name} · ${mmss(total)} min${ri.start?` · aufgenommen am ${fmtD(iso(ri.start))}, ${hhmm(ri.start)}–${hhmm(endD)} Uhr (${ri.src})`:' · Aufnahmezeit unbekannt'}]`;
     log(ri.start?'ok':'warn',ri.start?`Aufnahmezeit erkannt: ${fmtD(iso(ri.start))} ${hhmm(ri.start)}–${hhmm(endD)} (${ri.src})`:'Keine Aufnahmezeit in der Datei gefunden');
     {const P=docs[pid];if(P){if(P.audio&&P.audio.id){IDB.del(P.audio.id).catch(()=>{});log('info','Bisherige Aufnahme dieses Protokolls ersetzt')}P.audio={id:aid,name:file.name,dur:+total.toFixed(2),segs:[],hdr,rec:ri.start?+ri.start:null};
+      if(!P.titel||P.titelAuto){const ft=fileTitle(file.name);if(ft){P.titel=ft;P.titelAuto=true;log('info','Titel aus dem Dateinamen übernommen: '+ft)}}
       if(ri.start&&!P.beginn){P.datum=iso(ri.start);P.beginn=hhmm(ri.start);P.ende=hhmm(endD);log('info','Datum, Beginn und Ende aus der Aufnahme übernommen')}
       if(cur.id===pid){editing=false;audId=null;renderForm()}}}
     appendD(pid,hdr);
@@ -962,6 +976,7 @@ async function renderStatus(){
   const rows=[
     ['App-Version',`v${APP_VERSION} vom ${APP_DATE}`],
     ['Sprachmodell (Audiodateien)',asrTxt],
+    ['Im Browser gespeicherte Modelle',await (async()=>{const ci=await modelCache(),ks=Object.keys(ci).filter(k=>ci[k].onnx);return ks.length?ks.map(k=>`${esc(k.replace('whisper-',''))} (${ci[k].bytes?(ci[k].bytes/1048576).toFixed(0)+' MB':ci[k].files+' Dateien'})`).join(', ')+' – werden ohne erneuten Download geladen':esc('keine – das erste Laden lädt das Modell herunter')})()],
     ['WebGPU',(navigator.gpu?yes('vorhanden'):esc('nicht vorhanden'))+` · genutzt wird: ${useGPU()?'Grafikkarte':'CPU'} (Einstellung: ${esc(asrDevPref())}${IS_IOS?', iOS':''})`],
     ['Live-Diktat',dict?yes('verfügbar'):no('in diesem Browser nicht verfügbar')],
     ['KI-Funktionen',getKey()?yes('aktiv (API-Schlüssel hinterlegt)'):esc('aus (kein API-Schlüssel)')],
@@ -975,7 +990,7 @@ $('#bStatRef').addEventListener('click',()=>{renderStatus();renderLog()});
 $('#logCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(logText());toast('Ablaufprotokoll kopiert')}catch(_){toast('Kopieren nicht möglich')}});
 $('#logDl').addEventListener('click',()=>save(`Ablaufprotokoll_${today()}.txt`,logText(),'text/plain'));
 const bClr=$('#logClr');bClr.addEventListener('click',()=>{if(bClr.dataset.sure!=='1'){bClr.dataset.sure='1';bClr.textContent='Wirklich leeren?';setTimeout(()=>{bClr.dataset.sure='';bClr.textContent='Leeren'},3000);return}bClr.dataset.sure='';bClr.textContent='Leeren';LOG=[];try{localStorage.removeItem(LOGLS)}catch(_){}log('info','Ablaufprotokoll geleert');renderLog()});
-$('#bAsrLoad').addEventListener('click',async()=>{if(asrBusy)return toast('Spracherkennung ist gerade beschäftigt');asrBusy=true;asrCancel=false;try{await ensureModel();asrHide();toast('Sprachmodell ist bereit')}catch(x){asrHide();if(!asrCancel)toast('Sprachmodell konnte nicht geladen werden – siehe Ablaufprotokoll')}finally{asrBusy=false;renderStatus()}});
+$('#bAsrLoad').addEventListener('click',async()=>{if(asrBusy)return toast('Spracherkennung ist gerade beschäftigt');asrBusy=true;asrCancel=false;try{if(preloadP){quietLoad=false;try{await preloadP}catch(_){}}await ensureModel();asrHide();toast('Sprachmodell ist bereit')}catch(x){asrHide();if(!asrCancel)toast('Sprachmodell konnte nicht geladen werden – siehe Ablaufprotokoll')}finally{asrBusy=false;renderStatus()}});
 const ACLS='protokolle.autoclean';const autoCleanOn=()=>{try{return localStorage.getItem(ACLS)!=='0'}catch(_){return true}};
 const acBox=$('#autoClean');acBox.checked=autoCleanOn();acBox.addEventListener('change',()=>{try{localStorage.setItem(ACLS,acBox.checked?'1':'0')}catch(_){}log('info','Automatischer Wiederholungsfilter '+(acBox.checked?'an':'aus'))});
 const devSel=$('#asrDev');devSel.value=asrDevPref();
@@ -1104,6 +1119,17 @@ app.addEventListener('change',e=>{
   if(e.target.id==='relinkIn'){const f=e.target.files[0];e.target.value='';if(f)relink(f)}
 });
 ['wheel','touchmove'].forEach(ev=>app.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('#trans'))lastUserScroll=Date.now()},{passive:true}));
+async function modelCache(){const out={};try{if(!window.caches)return out;for(const n of await caches.keys()){const c=await caches.open(n);for(const req of await c.keys()){const m=req.url.match(/onnx-community\/(whisper-[\w.-]+?)\//);if(!m)continue;const res=await c.match(req);const len=+(res&&res.headers.get('content-length'))||0;const o=out[m[1]]||(out[m[1]]={files:0,bytes:0,onnx:0});o.files++;o.bytes+=len;if(/\.onnx/.test(req.url))o.onnx++}}}catch(_){}return out}
+const PRELS='protokolle.preload';const preloadOn=()=>{try{const v=localStorage.getItem(PRELS);return v==null?!IS_IOS:v==='1'}catch(_){return false}};
+{const pb=$('#preload');pb.checked=preloadOn();pb.addEventListener('change',()=>{try{localStorage.setItem(PRELS,pb.checked?'1':'0')}catch(_){}log('info','Vorladen beim Start '+(pb.checked?'an':'aus'))})}
+setTimeout(async()=>{
+  if(!preloadOn()||asrBusy||asrW)return;
+  let model=asrModel();if(/large/.test(model)&&(IS_IOS||!useGPU()))model='onnx-community/whisper-small';
+  const ci=await modelCache(),k=model.split('/')[1];
+  if(!ci[k]||!ci[k].onnx){log('info','Kein Vorladen: '+asrShort(model)+' ist in diesem Browser noch nicht gespeichert');return}
+  log('info','Lade Sprachmodell '+asrShort(model)+' im Hintergrund vor');quietLoad=true;
+  preloadP=ensureModel().catch(x=>{log('warn','Vorladen fehlgeschlagen: '+((x&&x.message)||x))}).finally(()=>{quietLoad=false;preloadP=null;if(!asrBusy)asrHide()});
+},1500);
 renderAll();
 initCaps();
 }
