@@ -14,7 +14,15 @@ async function load(model,dev){
   pipe=await t.pipeline('automatic-speech-recognition',model,{device:dev,dtype,progress_callback:p=>{if(p&&p.file&&(p.status==='progress'||p.status==='done'))postMessage({type:'dl',file:p.file,loaded:p.loaded||0,total:p.total||0,status:p.status})}});
   key=model+'|'+dev;
 }
-async function run(audio,ts){const o=await pipe(audio,Object.assign({language:'german',task:'transcribe',chunk_length_s:30,stride_length_s:5},ts?{return_timestamps:true}:{}));return{text:((o&&o.text)||'').trim(),chunks:ts&&o&&Array.isArray(o.chunks)?o.chunks.map(c=>({s:c.timestamp?c.timestamp[0]:null,e:c.timestamp?c.timestamp[1]:null,t:c.text})):null}}
+const LANGS={de:'german',en:'english',fr:'french',es:'spanish',it:'italian',nl:'dutch'};
+async function detect(audio){const t=await lib();const inp=await pipe.processor(audio);const tk=pipe.tokenizer,id=x=>{const v=tk.model&&tk.model.tokens_to_ids&&tk.model.tokens_to_ids.get(x);return v==null?null:Number(v)};
+  const sot=id('<|startoftranscript|>');if(sot==null)throw new Error('Starttoken fehlt');
+  const out=await pipe.model({input_features:inp.input_features,decoder_input_ids:new t.Tensor('int64',BigInt64Array.from([BigInt(sot)]),[1,1])});
+  const L=out.logits,V=L.dims[L.dims.length-1],d=L.data,o=d.length-V;let best=null,bv=-Infinity;const sc={};
+  for(const c in LANGS){const i=id('<|'+c+'|>');if(i==null)continue;const v=Number(d[o+i]);sc[c]=+v.toFixed(2);if(v>bv){bv=v;best=c}}
+  return{lang:best,scores:sc}}
+let LANG='de';
+async function run(audio,ts){const o=await pipe(audio,Object.assign({language:LANGS[LANG]||'german',task:'transcribe',chunk_length_s:30,stride_length_s:5},ts?{return_timestamps:true}:{}));return{text:((o&&o.text)||'').trim(),chunks:ts&&o&&Array.isArray(o.chunks)?o.chunks.map(c=>({s:c.timestamp?c.timestamp[0]:null,e:c.timestamp?c.timestamp[1]:null,t:c.text})):null}}
 let tsOk=true;
 async function runTS(audio){if(tsOk){try{return await run(audio,true)}catch(x){tsOk=false;note('warn','Zeitmarken nicht verfügbar – Abschrift ohne Verknüpfung: '+String((x&&x.message)||x).slice(0,150))}}return await run(audio,false)}
 let dev='';
@@ -25,7 +33,9 @@ onmessage=async e=>{const m=e.data;try{
       try{await load(m.model,d);dev=d;postMessage({type:'ready',dev:d,lib:VER});return}catch(x){err=x;pipe=null;key='';note('warn','Laden mit '+d+' fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}}
     throw err;
   }
+  if(m.type==='detect'){let r={lang:null,scores:null};try{r=await detect(m.audio)}catch(x){note('warn','Automatische Spracherkennung fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}postMessage({type:'lang',lang:r.lang,scores:r.scores});return}
   if(m.type==='run'){
+    if(m.lang)LANG=m.lang;
     let r;
     try{r=await runTS(m.audio)}
     catch(x){if(dev!=='webgpu')throw x;await load(m.model,'wasm');dev='wasm';r=await runTS(m.audio)}

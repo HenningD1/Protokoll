@@ -85,6 +85,7 @@ h2{font-size:22px;line-height:1.1;margin:0 0 14px;display:flex;align-items:basel
 .trans .ts{font-size:13px;color:var(--mute);text-decoration:none;font-variant-numeric:tabular-nums;margin-right:4px;cursor:pointer;user-select:none;-webkit-user-select:none}
 .trans.editing{outline:2px dashed var(--ink);outline-offset:-2px;cursor:text}.trans.editing .w{cursor:text}.trans.editing .ts{pointer-events:none}
 @media(hover:hover){.trans:not(.editing) .w:hover{background:var(--plane)}}
+.langsw{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 8px;font-size:15px}.langsw span{font-weight:700;margin-right:2px}.langsw button{min-height:40px;padding:4px 14px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.langsw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .modesw{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden;margin:4px 0 16px;max-width:560px}.modesw button{flex:1 1 0;min-height:50px;line-height:1.2;border:0;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer;padding:6px 10px}.modesw button+button{border-left:2px solid var(--ink)}.modesw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .pastebox{margin-top:12px;padding:12px;border:2px dashed var(--ink);border-radius:8px;background:var(--bg)}
 .kiset{margin:10px 0 4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px}.kiset summary{cursor:pointer;min-height:44px;display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:15px}.kigrid{display:grid;gap:8px;padding-bottom:6px}.kirow{display:flex;gap:6px;flex-wrap:wrap}.kirow input{flex:1 1 200px}
@@ -221,7 +222,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.17',APP_DATE='30.11.2026';
+const APP_VERSION='1.18',APP_DATE='30.11.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -315,6 +316,7 @@ function renderForm(){
     <p class="hint nomic">Dieser Browser bietet keine Spracherkennung (z. B. Firefox). Ins Feld tippen und die Mikrofon-Taste der Tastatur nutzen.</p>
     ${kiSetHTML(p)}
     ${korrHTML(p)}
+    ${langHTML()}
     <div class="tools"><button class="btn pri mic" data-a="mic" data-t="diktat" data-l0="🎙 Diktat starten">🎙 Diktat starten</button><span class="chip" id="asrChip">${esc(asrChipText())}</span><label class="btn" title="MP3, M4A oder WAV einer Besprechung abschreiben">🎵 Audiodatei abschreiben<input type="file" id="audioIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label>${lec?'':'<button class="btn ki" data-a="kiAll">Ins Protokoll übernehmen</button>'}${lec?'<button class="btn ki" data-a="kiSum" title="Strukturierte Zusammenfassung eines Vortrags oder einer Vorlesung erstellen">📚 Vortrag zusammenfassen</button>':''}<button class="btn sm" data-a="copyD">📋 Text kopieren</button><button class="btn sm" data-a="promptCopy" title="Kompletten KI-Auftrag mit Text kopieren – zum Einfügen in einen Claude-Chat, ohne API-Schlüssel">🤖 KI-Auftrag kopieren</button><button class="btn sm" data-a="pasteRes">📥 KI-Antwort einfügen</button><button class="btn sm" data-a="cleanD" title="Direkt wiederholte Wörter, Sätze und typische Fehltexte der Spracherkennung entfernen">Wiederholungen entfernen</button>${undoClean[p.id]!=null?'<button class="btn sm" data-a="undoClean">Bereinigung rückgängig</button>':''}${undoAll[p.id]?'<button class="btn sm" data-a="undoAll">Übernahme rückgängig</button>':''}</div>
     ${pasteOpen[p.id]?`<div class="pastebox"><label class="f"><span>Antwort von Claude hier einfügen – die JSON-Antwort füllt Kopfdaten, ${lec?'Themen':'Tagesordnung'} und Zusammenfassung; reiner Text wird ${lec?'als Zusammenfassung übernommen':'nicht erkannt'}.</span><textarea id="resIn" rows="8" aria-label="KI-Antwort"></textarea></label><div class="tools" style="margin-top:8px"><button class="btn pri" data-a="resApply">Übernehmen</button><button class="btn sm" data-a="resCancel">Schließen</button></div></div>`:''}
   </section>
@@ -577,6 +579,7 @@ const sumPrompt=(p,src)=>{const R=RA(p),lg=isLegal(p);
 Zielgruppe und Zweck: ${R.aud}. Richte Auswahl, Tiefe und Sprache danach aus.${ctx?`
 Fachlicher Kontext: ${ctx}. Nutze ihn, um falsch erkannte Fachbegriffe zu korrigieren.`:''}
 Die Abschrift stammt aus einer Spracherkennung: Fachbegriffe werden oft lautähnlich falsch erkannt (z. B. „Wixel“ statt „VCSEL“), Wiederholungen und fehlende Satzzeichen sind möglich. Sie kann mitten im Satz beginnen oder enden – fasse nur zusammen, was enthalten ist, und ergänze nichts. Zwischenfragen und Antworten aus dem Publikum gehören zum Inhalt.
+Die Abschrift kann ganz oder teilweise englisch (oder in einer anderen Sprache) sein: Schreibe trotzdem auf Deutsch. Fachbegriffe, Eigennamen, Titel und wörtliche Zitate bleiben in der Originalsprache, wenn das üblich ist.
 Eine Kopfzeile in eckigen Klammern wie „[Abschrift: … aufgenommen am …]“ enthält Dateiname, Dauer und Dateidatum. Das Dateidatum kann bei geschnittenen oder exportierten Dateien vom Veranstaltungstag abweichen: Nenne die Abschrift selbst ein Datum, hat dieses Vorrang; sonst das Dateidatum übernehmen.
 
 Antworte ausschließlich mit JSON in genau dieser Form:
@@ -630,7 +633,7 @@ const allPrompt=(p,raw)=>{
   const wd=p.datum?new Date(p.datum+'T00:00').toLocaleDateString('de-DE',{weekday:'long'}):'';
   const ex=p.tops.filter(t=>t.titel).map(t=>`- ${t.titel}`).join('\n')||'keine';
   const R=RA(p);
-  return `Du bist ${R.role}. Zielgruppe und Zweck: ${R.aud}. Unten steht ein frei diktierter Text aus einer Besprechung (Spracherkennung: Satzzeichen können fehlen, einzelne Wörter falsch erkannt sein). Ordne ihn in ein Ergebnisprotokoll auf Deutsch.
+  return `Du bist ${R.role}. Zielgruppe und Zweck: ${R.aud}. Unten steht ein frei diktierter Text aus einer Besprechung (Spracherkennung: Satzzeichen können fehlen, einzelne Wörter falsch erkannt sein). Ordne ihn in ein Ergebnisprotokoll auf Deutsch. Ist das Diktat ganz oder teilweise englisch, schreibe das Protokoll trotzdem auf Deutsch; Fachbegriffe und Eigennamen bleiben im Original.
 
 Bereits vorhandene Tagesordnungspunkte:
 ${ex}
@@ -778,7 +781,7 @@ async function pdf(b){
   catch(e){b&&setBusy(b,false);toast('PDF konnte nicht erzeugt werden');log('error','PDF-Erzeugung fehlgeschlagen: '+((e&&e.message)||e))}
 }
 /* ---------- Wiederholungen und typische Whisper-Fehltexte entfernen ---------- */
-const HALLU=[/untertitel (?:der|von|im auftrag|durch|erstellt)[^.\n!?]*[.!?]?/gi,/amara\.org[^.\n!?]*[.!?]?/gi,/vielen dank f(?:ü|u)r(?:s|'s| das) zu(?:schauen|sehen|hören)[.!?]?/gi,/(?:©|copyright)[^.\n]{0,60}(?:wdr|zdf|swr|ndr|br|mdr|ard)[^.\n]*[.!?]?/gi];
+const HALLU=[/untertitel (?:der|von|im auftrag|durch|erstellt)[^.\n!?]*[.!?]?/gi,/amara\.org[^.\n!?]*[.!?]?/gi,/vielen dank f(?:ü|u)r(?:s|'s| das) zu(?:schauen|sehen|hören)[.!?]?/gi,/(?:thanks|thank you) (?:so much )?for watching[.!?]?/gi,/please (?:like and )?subscribe[^.\n!?]{0,40}[.!?]?/gi,/subtitles (?:by|created by|provided by)[^.\n!?]*[.!?]?/gi,/(?:©|copyright)[^.\n]{0,60}(?:wdr|zdf|swr|ndr|br|mdr|ard)[^.\n]*[.!?]?/gi];
 const normS=x=>x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 function cleanOnce(t,st){
   for(const re of HALLU)t=t.replace(re,()=>{st.hallu++;return''});
@@ -845,6 +848,7 @@ app.addEventListener('click',e=>{
   if(a==='pasteRes'){pasteOpen[cur.id]=true;renderForm();setTimeout(()=>{const t=$('#resIn');if(t){t.focus();t.scrollIntoView({block:'center'})}},50);return}
   if(a==='resApply')return resApply();
   if(a==='resCancel'){delete pasteOpen[cur.id];renderForm();return}
+  if(a==='lang'){const l=b.dataset.l;if(l!==getLang()){setLang(l);renderForm();const t={de:'Deutsch',en:'Englisch',auto:'Automatisch'}[l];toast('Sprache: '+t+(listening?' – gilt fürs Live-Diktat ab dem nächsten Start':''));log('info','Sprache umgestellt auf '+t+' (Live-Diktat: '+dictLang()+')')}return}
   if(a==='mode'){const m=b.dataset.m;if(m!==modeKey(cur)){cur.art={meeting:'Besprechung',lecture:'Vortrag / Vorlesung',legal:'Juristisches Seminar / AG'}[m];changed();renderForm();renderTasks();toast({meeting:'Modus: Besprechungsprotokoll',lecture:'Modus: Vortrag / Vorlesung',legal:'Modus: Juristisches Seminar / AG'}[m]+' – Felder angepasst')}return}
   if(['roleAdd','roleDel','audAdd','audDel'].includes(a))return kiSetAction(a);
   if(a==='sumHead')return headFromSummary();
@@ -922,12 +926,20 @@ function makeKI(){
   f.json=async prompt=>{const {text}=await call(prompt+'\n\nAntworte nur mit dem JSON, ohne Erklärung und ohne Code-Block.',16000);const pr=parseKI(text);if(!pr.v)throw{code:'empty'};if(pr.truncated)log('warn','KI-Antwort war abgeschnitten – nur der vollständige Teil wurde übernommen');return pr.v};
   return f;
 }
+/* ---------- Sprache (Diktat + Audiodateien) ---------- */
+const LANGK='protokolle.lang',LN={de:'Deutsch',en:'Englisch',fr:'Französisch',es:'Spanisch',it:'Italienisch',nl:'Niederländisch'};
+const getLang=()=>{try{const v=localStorage.getItem(LANGK);return['de','en','auto'].includes(v)?v:'de'}catch(_){return'de'}};
+const setLang=v=>{try{localStorage.setItem(LANGK,v)}catch(_){}};
+const devLang=()=>/^en/i.test(navigator.language||'')?'en':'de';
+const dictLang=()=>{const l=getLang(),x=l==='auto'?devLang():l;return x==='en'?((navigator.language||'').match(/^en-(GB|IE|AU|NZ)/i)?navigator.language:'en-US'):'de-DE'};
+function langHTML(){const l=getLang(),B=(k,t)=>`<button data-a="lang" data-l="${k}" aria-pressed="${l===k}">${t}</button>`;
+  return `<div class="langsw" role="group" aria-label="Sprache von Diktat und Audiodatei"><span>Sprache:</span>${B('de','Deutsch')}${B('en','Englisch')}${B('auto','Auto')}</div>${l==='auto'?`<p class="hint" style="margin:0 0 8px">Auto: Bei Audiodateien erkennt Whisper die Sprache selbst (Deutsch, Englisch, Französisch, Spanisch, Italienisch, Niederländisch). Das Live-Diktat kann das nicht und nutzt die Gerätesprache (${LN[devLang()]}).</p>`:''}`}
 function makeDictation(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
   let rec=null,want=false,pending='',onP=()=>{},onF=()=>{},onS=()=>{},startRes=null,startRej=null;
   const flush=()=>{if(pending.trim()){onF({text:pending.trim()})}pending='';onP({text:''})};
   const build=()=>{
-    rec=new SR();rec.lang='de-DE';rec.continuous=true;rec.interimResults=true;
+    rec=new SR();rec.lang=dictLang();rec.continuous=true;rec.interimResults=true;
     rec.onstart=()=>{onS({state:'listening'});if(startRes){startRes();startRes=startRej=null}};
     rec.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal){pending='';onF({text:t.trim()})}else interim+=t}pending=interim;onP({text:interim})};
     rec.onerror=e=>{log(e.error==='no-speech'||e.error==='aborted'?'info':'warn','Diktat-Spracherkennung meldet: '+e.error);if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;if(startRej){startRej({code:'not_granted'});startRes=startRej=null}}};
@@ -976,7 +988,15 @@ async function load(model,dev){
   pipe=await t.pipeline('automatic-speech-recognition',model,{device:dev,dtype,progress_callback:p=>{if(p&&p.file&&(p.status==='progress'||p.status==='done'))postMessage({type:'dl',file:p.file,loaded:p.loaded||0,total:p.total||0,status:p.status})}});
   key=model+'|'+dev;
 }
-async function run(audio,ts){const o=await pipe(audio,Object.assign({language:'german',task:'transcribe',chunk_length_s:30,stride_length_s:5},ts?{return_timestamps:true}:{}));return{text:((o&&o.text)||'').trim(),chunks:ts&&o&&Array.isArray(o.chunks)?o.chunks.map(c=>({s:c.timestamp?c.timestamp[0]:null,e:c.timestamp?c.timestamp[1]:null,t:c.text})):null}}
+const LANGS={de:'german',en:'english',fr:'french',es:'spanish',it:'italian',nl:'dutch'};
+async function detect(audio){const t=await lib();const inp=await pipe.processor(audio);const tk=pipe.tokenizer,id=x=>{const v=tk.model&&tk.model.tokens_to_ids&&tk.model.tokens_to_ids.get(x);return v==null?null:Number(v)};
+  const sot=id('<|startoftranscript|>');if(sot==null)throw new Error('Starttoken fehlt');
+  const out=await pipe.model({input_features:inp.input_features,decoder_input_ids:new t.Tensor('int64',BigInt64Array.from([BigInt(sot)]),[1,1])});
+  const L=out.logits,V=L.dims[L.dims.length-1],d=L.data,o=d.length-V;let best=null,bv=-Infinity;const sc={};
+  for(const c in LANGS){const i=id('<|'+c+'|>');if(i==null)continue;const v=Number(d[o+i]);sc[c]=+v.toFixed(2);if(v>bv){bv=v;best=c}}
+  return{lang:best,scores:sc}}
+let LANG='de';
+async function run(audio,ts){const o=await pipe(audio,Object.assign({language:LANGS[LANG]||'german',task:'transcribe',chunk_length_s:30,stride_length_s:5},ts?{return_timestamps:true}:{}));return{text:((o&&o.text)||'').trim(),chunks:ts&&o&&Array.isArray(o.chunks)?o.chunks.map(c=>({s:c.timestamp?c.timestamp[0]:null,e:c.timestamp?c.timestamp[1]:null,t:c.text})):null}}
 let tsOk=true;
 async function runTS(audio){if(tsOk){try{return await run(audio,true)}catch(x){tsOk=false;note('warn','Zeitmarken nicht verfügbar – Abschrift ohne Verknüpfung: '+String((x&&x.message)||x).slice(0,150))}}return await run(audio,false)}
 let dev='';
@@ -987,7 +1007,9 @@ onmessage=async e=>{const m=e.data;try{
       try{await load(m.model,d);dev=d;postMessage({type:'ready',dev:d,lib:VER});return}catch(x){err=x;pipe=null;key='';note('warn','Laden mit '+d+' fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}}
     throw err;
   }
+  if(m.type==='detect'){let r={lang:null,scores:null};try{r=await detect(m.audio)}catch(x){note('warn','Automatische Spracherkennung fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}postMessage({type:'lang',lang:r.lang,scores:r.scores});return}
   if(m.type==='run'){
+    if(m.lang)LANG=m.lang;
     let r;
     try{r=await runTS(m.audio)}
     catch(x){if(dev!=='webgpu')throw x;await load(m.model,'wasm');dev='wasm';r=await runTS(m.audio)}
@@ -1020,7 +1042,7 @@ function dlProg(d){
   if(t>5*1048576){const st=Math.floor(l/t*4);if(st>dlStep&&st<4){dlStep=st;log('info',`Download ${st*25} % (${(l/1048576).toFixed(0)} von ${(t/1048576).toFixed(0)} MB)`)}}
 }
 function dlProgInner(d){dlFiles[d.file]={l:d.status==='done'?(d.total||dlFiles[d.file]?.t||0):d.loaded,t:d.total||dlFiles[d.file]?.t||0};let l=0,t=0;for(const k in dlFiles){l+=dlFiles[k].l;t+=dlFiles[k].t}if(t)asrUI(`Lade Spracherkennung (nur beim ersten Mal) … ${(l/1048576).toFixed(0)} von ${(t/1048576).toFixed(0)} MB`,l/t)}
-function wmsg(msg,transfer){return new Promise((res,rej)=>{asrRej=rej;const want=msg.type==='load'?'ready':'text';const on=e=>{const d=e.data;if(d.type==='dl'){dlProg(d);return}if(d.type==='note'){log(d.lv||'warn','Spracherkennung: '+d.msg);if(d.msg.startsWith('Lade Modelldateien'))busyMark('Modell-Download',asrState.model,d.msg.includes('webgpu')?'webgpu':'wasm');return}if(d.type!==want&&d.type!=='error')return;asrW.removeEventListener('message',on);asrRej=null;d.type==='error'?rej(new Error(d.msg)):res(d)};asrW.addEventListener('message',on);asrW.postMessage(msg,transfer||[])})}
+function wmsg(msg,transfer){return new Promise((res,rej)=>{asrRej=rej;const want={load:'ready',detect:'lang'}[msg.type]||'text';const on=e=>{const d=e.data;if(d.type==='dl'){dlProg(d);return}if(d.type==='note'){log(d.lv||'warn','Spracherkennung: '+d.msg);if(d.msg.startsWith('Lade Modelldateien'))busyMark('Modell-Download',asrState.model,d.msg.includes('webgpu')?'webgpu':'wasm');return}if(d.type!==want&&d.type!=='error')return;asrW.removeEventListener('message',on);asrRej=null;d.type==='error'?rej(new Error(d.msg)):res(d)};asrW.addEventListener('message',on);asrW.postMessage(msg,transfer||[])})}
 /* Speichersparend: direkt auf 16 kHz dekodieren (OfflineAudioContext mit 16 kHz),
    dann zu Mono mischen und als 16-Bit-Ganzzahlen ablegen (1 h ≈ 115 MB statt > 1 GB). */
 async function decodeAudio(file){
@@ -1109,8 +1131,14 @@ async function transcribe(file){
     let aid=nid();
     try{await IDB.put(aid,file.slice(0,file.size,file.type));log('ok','Audiodatei im Browser gespeichert (für die Verknüpfung mit dem Text)')}
     catch(x){log('warn','Audiodatei konnte nicht gespeichert werden – Wiedergabe erst nach erneutem Verknüpfen: '+((x&&x.message)||x))}
+    let lang=getLang();const autoL=lang==='auto';
+    if(autoL){asrUI('Erkenne die Sprache …',0);const st=Math.min(Math.floor(total*0.1),60)*16000,n=Math.min(30*16000,pcm.length-st),sl=new Float32Array(Math.max(n,0));for(let i=0;i<sl.length;i++)sl[i]=pcm[st+i]/32768;
+      let r={};try{r=sl.length>16000?await wmsg({type:'detect',audio:sl},[sl.buffer]):{}}catch(x){log('warn','Spracherkennung (Auto) fehlgeschlagen: '+((x&&x.message)||x))}
+      lang=r.lang&&LN[r.lang]?r.lang:'de';log(r.lang?'ok':'warn',r.lang?`Sprache automatisch erkannt: ${LN[lang]}`+(r.scores?' ('+Object.entries(r.scores).sort((x,y)=>y[1]-x[1]).slice(0,3).map(([k,v])=>k+' '+v).join(', ')+')':''):'Sprache nicht erkannt – Abschrift auf Deutsch');
+      toast('Erkannte Sprache: '+LN[lang])}
+    else log('info','Sprache der Abschrift: '+LN[lang]);
     const ri=await recInfo(file,total),endD=ri.start?new Date(+ri.start+total*1000):null;
-    const hdr=`[Abschrift: ${file.name} · ${mmss(total)} min${ri.start?` · aufgenommen am ${fmtD(iso(ri.start))}, ${hhmm(ri.start)}–${hhmm(endD)} Uhr (${ri.src})`:' · Aufnahmezeit unbekannt'}]`;
+    const hdr=`[Abschrift: ${file.name} · ${mmss(total)} min${ri.start?` · aufgenommen am ${fmtD(iso(ri.start))}, ${hhmm(ri.start)}–${hhmm(endD)} Uhr (${ri.src})`:' · Aufnahmezeit unbekannt'}${lang!=='de'||autoL?` · Sprache: ${LN[lang]}${autoL?' (automatisch erkannt)':''}`:''}]`;
     log(ri.start?'ok':'warn',ri.start?`Aufnahmezeit erkannt: ${fmtD(iso(ri.start))} ${hhmm(ri.start)}–${hhmm(endD)} (${ri.src})`:'Keine Aufnahmezeit in der Datei gefunden');
     {const P=docs[pid];if(P){if(P.audio&&P.audio.id){IDB.del(P.audio.id).catch(()=>{});log('info','Bisherige Aufnahme dieses Protokolls ersetzt')}P.audio={id:aid,name:file.name,dur:+total.toFixed(2),segs:[],hdr,rec:ri.start?+ri.start:null};
       if(!P.titel||P.titelAuto){const ft=fileTitle(file.name);if(ft){P.titel=ft;P.titelAuto=true;log('info','Titel aus dem Dateinamen übernommen: '+ft)}}
@@ -1124,7 +1152,7 @@ async function transcribe(file){
       asrUI(`Schreibe ab … ${mmss(done)} von ${mmss(total)} min${eta}`,done/total);
       const chunk=new Float32Array(b-a);for(let i=0;i<chunk.length;i++)chunk[i]=pcm[a+i]/32768;
       const tb=Date.now(),len=(b-a)/16000;busyMark('Abschrift ('+mmss(a/16000)+'–'+mmss(b/16000)+')',model,asrState.dev.startsWith('WebGPU')?'webgpu':'wasm');
-      const r=await wmsg({type:'run',audio:chunk,model},[chunk.buffer]);
+      const r=await wmsg({type:'run',audio:chunk,model,lang},[chunk.buffer]);
       if(r.dev&&devName(r.dev)!==asrState.dev){log('warn','WebGPU-Fehler bei der Erkennung – weiter auf der CPU');asrState.dev=devName(r.dev);asrStatus()}
       log('ok',`Abschnitt ${mmss(a/16000)}–${mmss(b/16000)} abgeschrieben (${((Date.now()-tb)/1000).toFixed(1)} s Rechenzeit, ${(r.text||'').length} Zeichen)`);
       {const segs=docs[pid]&&docs[pid].audio&&docs[pid].audio.segs;
