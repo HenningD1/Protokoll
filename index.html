@@ -221,7 +221,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.16',APP_DATE='29.11.2026';
+const APP_VERSION='1.17',APP_DATE='30.11.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -1330,23 +1330,24 @@ const Q8=['config.json','generation_config.json','preprocessor_config.json','tok
 function modelOffline(ci,m){const o=ci[m.split('/')[1]];if(!o)return false;const n=o.names||[];
   return devFor(m)==='webgpu'?n.some(x=>/^decoder_model_merged_q4/.test(x))&&n.some(x=>/^encoder_model(_fp16)?\.onnx$/.test(x)):n.includes('encoder_model_quantized.onnx')&&n.includes('decoder_model_merged_quantized.onnx')}
 function modelAllowed(m){if(/large/.test(m))return!IS_IOS&&useGPU();return true}
+function fmtSize(b,files){b=+b||0;if(b>=1048576)return Math.round(b/1048576)+' MB';if(b>=1024)return Math.max(1,Math.round(b/1024))+' kB';return files?files+(files===1?' Datei':' Dateien'):''}
 async function offlineModelsHTML(){
   if(!window.caches)return'';const ci=await modelCache();
   const cached=Object.keys(ci).map(k=>'onnx-community/'+k);
   const list=[...new Set(OMODELS.filter(modelAllowed).concat(cached))];
   let est='';try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();if(e.usage)est=`<p class="hint" style="margin:6px 0 0">Belegter Speicher dieser App: ${(e.usage/1048576).toFixed(0)} MB${e.quota?' von ca. '+(e.quota/1073741824).toFixed(1)+' GB verfügbar':''}</p>`}}catch(_){}
-  return '<div class="omods">'+list.map(m=>{const k=m.split('/')[1],has=!!ci[k],ok=modelOffline(ci,m),mb=has&&ci[k].bytes?Math.round(ci[k].bytes/1048576)+' MB':'';
+  return '<div class="omods">'+list.map(m=>{const k=m.split('/')[1],has=!!ci[k],ok=modelOffline(ci,m),mb=has?fmtSize(ci[k].bytes,ci[k].files):'',rest=has&&!ci[k].onnx;
     const warn=IS_IOS&&!/base/.test(m)?' <small>(auf dem iPhone nur speichern – Nutzung kann wegen Speichermangel abstürzen)</small>':'';
     const allowed=modelAllowed(m),active=asrState.status==='bereit'&&asrState.model===m;
-    return `<div class="omod"><span>${ok&&allowed?'<span class="ok">✓</span>':has?'<span>•</span>':'<span class="bad">✗</span>'} <b>${esc(asrShort(m))}</b> ${esc(ok&&allowed?'offline verfügbar':has?(allowed?'teilweise gespeichert':'gespeichert'):'nicht gespeichert')}${mb?' · '+esc(mb):''}${allowed?warn:' <small>(auf diesem Gerät nicht nutzbar)</small>'}${active?' <small>· gerade geladen</small>':''}</span>
+    return `<div class="omod"><span>${ok&&allowed?'<span class="ok">✓</span>':has?'<span>•</span>':'<span class="bad">✗</span>'} <b>${esc(asrShort(m))}</b> ${esc(ok&&allowed?'offline verfügbar':rest?'nur Reste (Konfiguration, kein Modell)':has?(allowed?'teilweise gespeichert':'gespeichert'):'nicht gespeichert')}${mb?' · '+esc(mb):''}${allowed?warn:' <small>(auf diesem Gerät nicht nutzbar)</small>'}${active?' <small>· gerade geladen</small>':''}</span>
       <span class="ombtns">${!ok&&allowed?`<button class="btn sm" data-om="${esc(m)}">Für offline laden</button>`:''}${has?`<button class="btn sm" data-omdel="${esc(m)}">Löschen${mb?' ('+esc(mb)+')':''}</button>`:''}</span></div>`}).join('')+'</div>'+est}
 async function deleteModel(m){
   if(asrBusy)return toast('Spracherkennung ist gerade beschäftigt');
   const k=m.split('/')[1];let n=0,bytes=0;
   try{if(asrW&&asrState.model===m){asrW.terminate();asrW=null;asrState={status:'nicht geladen',model:'',dev:'',lib:''};asrStatus()}
     for(const name of await caches.keys()){const c=await caches.open(name);for(const req of await c.keys()){if(req.url.includes('onnx-community/'+k+'/')){const res=await c.match(req);bytes+=+(res&&res.headers.get('content-length'))||0;await c.delete(req);n++}}}
-    log('ok',`Modell ${asrShort(m)} gelöscht: ${n} Dateien, ${(bytes/1048576).toFixed(0)} MB freigegeben`);
-    toast(`„${asrShort(m)}“ gelöscht – ${(bytes/1048576).toFixed(0)} MB frei`+(m===asrModel()?'. Bei der nächsten Abschrift wird es neu geladen.':''))}
+    log('ok',`Modell ${asrShort(m)} gelöscht: ${n} Dateien, ${fmtSize(bytes,n)} freigegeben`);
+    toast(`„${asrShort(m)}“ gelöscht – ${fmtSize(bytes,n)} frei`+(m===asrModel()?'. Bei der nächsten Abschrift wird es neu geladen.':''))}
   catch(x){toast('Löschen fehlgeschlagen');log('error','Modell löschen fehlgeschlagen: '+((x&&x.message)||x))}
   renderStatus();
 }
