@@ -85,6 +85,7 @@ h2{font-size:22px;line-height:1.1;margin:0 0 14px;display:flex;align-items:basel
 .trans .ts{font-size:13px;color:var(--mute);text-decoration:none;font-variant-numeric:tabular-nums;margin-right:4px;cursor:pointer;user-select:none;-webkit-user-select:none}
 .trans.editing{outline:2px dashed var(--ink);outline-offset:-2px;cursor:text}.trans.editing .w{cursor:text}.trans.editing .ts{pointer-events:none}
 @media(hover:hover){.trans:not(.editing) .w:hover{background:var(--plane)}}
+.micsel{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:15px}.micsel span{font-weight:700}.micsel select{flex:1 1 auto;min-width:0;max-width:420px;min-height:40px;font:inherit;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink);padding:4px 8px}
 .langsw{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 8px;font-size:15px}.langsw span{font-weight:700;margin-right:2px}.langsw button{min-height:40px;padding:4px 14px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.langsw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .modesw{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden;margin:4px 0 16px;max-width:560px}.modesw button{flex:1 1 0;min-height:50px;line-height:1.2;border:0;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer;padding:6px 10px}.modesw button+button{border-left:2px solid var(--ink)}.modesw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .pastebox{margin-top:12px;padding:12px;border:2px dashed var(--ink);border-radius:8px;background:var(--bg)}
@@ -223,7 +224,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.19',APP_DATE='30.11.2026';
+const APP_VERSION='1.20',APP_DATE='30.11.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -318,15 +319,16 @@ function renderForm(){
     ${kiSetHTML(p)}
     ${korrHTML(p)}
     ${langHTML()}
+    ${micHTML()}
     ${recBarHTML()}
     <div class="tools"><button class="btn pri mic" data-a="mic" data-t="diktat" data-l0="🎙 Diktat starten">🎙 Diktat starten</button>${recSupported()&&!recM?`<button class="btn recb" data-a="recGo" title="Mikrofon in der App aufnehmen und danach mit Whisper abschreiben – offline, Ton bleibt mit dem Text verknüpft">⏺ Aufnehmen (Whisper)</button>`:''}<span class="chip" id="asrChip">${esc(asrChipText())}</span><label class="btn" title="MP3, M4A oder WAV einer Besprechung abschreiben">🎵 Audiodatei abschreiben<input type="file" id="audioIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label>${lec?'':'<button class="btn ki" data-a="kiAll">Ins Protokoll übernehmen</button>'}${lec?'<button class="btn ki" data-a="kiSum" title="Strukturierte Zusammenfassung eines Vortrags oder einer Vorlesung erstellen">📚 Vortrag zusammenfassen</button>':''}<button class="btn sm" data-a="copyD">📋 Text kopieren</button><button class="btn sm" data-a="promptCopy" title="Kompletten KI-Auftrag mit Text kopieren – zum Einfügen in einen Claude-Chat, ohne API-Schlüssel">🤖 KI-Auftrag kopieren</button><button class="btn sm" data-a="pasteRes">📥 KI-Antwort einfügen</button><button class="btn sm" data-a="cleanD" title="Direkt wiederholte Wörter, Sätze und typische Fehltexte der Spracherkennung entfernen">Wiederholungen entfernen</button>${undoClean[p.id]!=null?'<button class="btn sm" data-a="undoClean">Bereinigung rückgängig</button>':''}${undoAll[p.id]?'<button class="btn sm" data-a="undoAll">Übernahme rückgängig</button>':''}</div>
     ${pasteOpen[p.id]?`<div class="pastebox"><label class="f"><span>Antwort von Claude hier einfügen – die JSON-Antwort füllt Kopfdaten, ${lec?'Themen':'Tagesordnung'} und Zusammenfassung; reiner Text wird ${lec?'als Zusammenfassung übernommen':'nicht erkannt'}.</span><textarea id="resIn" rows="8" aria-label="KI-Antwort"></textarea></label><div class="tools" style="margin-top:8px"><button class="btn pri" data-a="resApply">Übernehmen</button><button class="btn sm" data-a="resCancel">Schließen</button></div></div>`:''}
   </section>
   ${typeof recHTML==='function'?recHTML(p):''}
-  ${(p.zusammenfassung||'').trim()||lec?`<section class="sec"><h2>Zusammenfassung</h2>
-    <label class="f"><span>Wird im Export (PDF, Word, Markdown) vor dem Verlauf ausgegeben. „## “ = Überschrift, „- “ = Aufzählung. Der Abschnitt „## Eckdaten“ (Zeilen wie „- Ort: Hörsaal 1“) liefert die Kopfdaten und erscheint nicht im Export.</span><textarea data-p="zusammenfassung" rows="14" aria-label="Zusammenfassung" placeholder="Hier erscheint die Zusammenfassung – oder füge sie selbst ein (z. B. aus einem Claude-Chat).">${esc(p.zusammenfassung)}</textarea></label>
-    <div class="tools" style="margin-top:8px"><button class="btn sm pri" data-a="sumHead">⤴︎ Kopfdaten aus Zusammenfassung übernehmen</button><button class="btn sm" data-a="sumCopy">📋 Zusammenfassung kopieren</button><button class="btn sm" data-a="sumDel">Zusammenfassung entfernen</button>${undoSum[p.id]!=null?'<button class="btn sm" data-a="sumUndo">Vorherige Fassung wiederherstellen</button>':''}</div>
-  </section>`:''}
+  ${`<section class="sec"><h2>Zusammenfassung</h2>
+    <label class="f"><span>Wird im Export (PDF, Word, Markdown) vor dem Verlauf ausgegeben. „## “ = Überschrift, „- “ = Aufzählung. Der Abschnitt „## Eckdaten“ (Zeilen wie „- Ort: Hörsaal 1“) liefert die Kopfdaten und erscheint nicht im Export.</span><textarea data-p="zusammenfassung" rows="${lec?14:6}" aria-label="Zusammenfassung" placeholder="${lec?'Hier erscheint die Zusammenfassung – oder füge sie selbst ein (z. B. aus einem Claude-Chat).':'Kurzfassung der Besprechung: wichtigste Ergebnisse, Beschlüsse und offene Punkte. Wird von „Ins Protokoll übernehmen“ ausgefüllt oder selbst geschrieben.'}">${esc(p.zusammenfassung)}</textarea></label>
+    <div class="tools" style="margin-top:8px">${lec||/##\s*Eckdaten/i.test(p.zusammenfassung||'')?'<button class="btn sm pri" data-a="sumHead">⤴︎ Kopfdaten aus Zusammenfassung übernehmen</button>':''}<button class="btn sm" data-a="sumCopy">📋 Zusammenfassung kopieren</button><button class="btn sm" data-a="sumDel">Zusammenfassung entfernen</button>${undoSum[p.id]!=null?'<button class="btn sm" data-a="sumUndo">Vorherige Fassung wiederherstellen</button>':''}</div>
+  </section>`}
   <section class="sec"><h2>Kopfdaten</h2><div class="grid">
     ${fld('titel',M.titel,'text','wide',lec?'z. B. Einführung in die Batteriezellfertigung':'z. B. Jour fixe Projektteam')}
     <label class="f"><span>Art</span><select data-p="art">${opts(ARTEN,p.art)}</select></label>
@@ -642,7 +644,7 @@ ${ex}
 Passt ein Inhalt zu einem davon, verwende exakt denselben Titel. Sonst lege einen neuen, kurzen TOP-Titel an. Behalte die Reihenfolge des Diktats bei.
 
 Antworte ausschließlich mit JSON in dieser Form:
-{"kopf":{"titel":"kurzer Titel der Besprechung (aus dem Inhalt oder einem aussagekräftigen Dateinamen) oder leer","datum":"JJJJ-MM-TT oder leer","beginn":"HH:MM oder leer","ende":"HH:MM oder leer","ort":"oder leer","leitung":"Name oder leer","teilnehmende":["Namen der erkennbar Anwesenden"]},"tops":[{"titel":"…","verantw":"Name oder leer","notiz":"sachlicher Protokolltext: knapp, Präsens, dritte Person, keine wörtliche Rede","eintraege":[{"typ":"I|B|A","text":"kurzer Satz","wer":"Name oder leer","bis":"JJJJ-MM-TT oder leer"}]}],"naechster":{"datum":"JJJJ-MM-TT oder leer","zeit":"HH:MM oder leer","ort":"oder leer"},"korrekturen":[{"falsch":"Wort wie im Diktat","richtig":"korrekter Begriff oder Name"}]}
+{"kopf":{"titel":"kurzer Titel der Besprechung (aus dem Inhalt oder einem aussagekräftigen Dateinamen) oder leer","datum":"JJJJ-MM-TT oder leer","beginn":"HH:MM oder leer","ende":"HH:MM oder leer","ort":"oder leer","leitung":"Name oder leer","teilnehmende":["Namen der erkennbar Anwesenden"]},"zusammenfassung":"Kurzfassung als 3–6 Zeilen mit „- “: Anlass, wichtigste Ergebnisse und Beschlüsse, offene Punkte bzw. Risiken – ohne die TOPs vollständig zu wiederholen","tops":[{"titel":"…","verantw":"Name oder leer","notiz":"sachlicher Protokolltext: knapp, Präsens, dritte Person, keine wörtliche Rede","eintraege":[{"typ":"I|B|A","text":"kurzer Satz","wer":"Name oder leer","bis":"JJJJ-MM-TT oder leer"}]}],"naechster":{"datum":"JJJJ-MM-TT oder leer","zeit":"HH:MM oder leer","ort":"oder leer"},"korrekturen":[{"falsch":"Wort wie im Diktat","richtig":"korrekter Begriff oder Name"}]}
 
 Regeln: Erfinde nichts und lass nichts Inhaltliches weg. Korrigiere offensichtliche Erkennungsfehler. Beschlüsse sind typ B, Aufgaben (wer macht was bis wann) typ A, wichtige Sachstände typ I nur dann, wenn sie nicht schon in notiz stehen. Rechne relative Termine („bis Freitag“, „nächste Woche“, „Ende des Monats“) ausgehend vom Sitzungsdatum ${p.datum||'unbekannt'} (${wd}) in Daten um. Namen so schreiben, wie sie in der Teilnehmerliste stehen, wenn eindeutig. Datum und Uhrzeiten der Sitzung aus einer Kopfzeile wie „[Abschrift: … aufgenommen am …]“ übernehmen, falls vorhanden.
 Teilnehmende: ${p.teilnehmer.map(x=>x.name).filter(Boolean).join(', ')||'unbekannt'}
@@ -674,6 +676,7 @@ function applyAll(p,v){
     (Array.isArray(rt.eintraege)?rt.eintraege:[]).forEach(e=>{const x=mkE(e,['I','B','A']);if(x&&!t.eintraege.some(y=>y.text.toLowerCase()===x.text.toLowerCase()))t.eintraege.push(x)});
     n++;
   });
+  if(typeof v.zusammenfassung==='string'&&v.zusammenfassung.trim()){const z=v.zusammenfassung.trim().replace(/^```[a-z]*\n?|```$/g,'').trim().slice(0,8000);if(z){if((p.zusammenfassung||'').trim())undoSum[p.id]=p.zusammenfassung;p.zusammenfassung=z}}
   setKorr(p,v);
   const nx=v.naechster||{};p.naechster=p.naechster||{datum:'',zeit:'',ort:''};
   if(!p.naechster.datum&&/^\d{4}-\d{2}-\d{2}$/.test(nx.datum||'')){p.naechster.datum=nx.datum;if(/^\d{2}:\d{2}$/.test(nx.zeit||''))p.naechster.zeit=nx.zeit;if(typeof nx.ort==='string')p.naechster.ort=nx.ort.slice(0,120)}
@@ -853,6 +856,7 @@ app.addEventListener('click',e=>{
   if(a==='pasteRes'){pasteOpen[cur.id]=true;renderForm();setTimeout(()=>{const t=$('#resIn');if(t){t.focus();t.scrollIntoView({block:'center'})}},50);return}
   if(a==='resApply')return resApply();
   if(a==='resCancel'){delete pasteOpen[cur.id];renderForm();return}
+  if(a==='micScan'){micScan(true);return}
   if(a==='recGo'){recStart();return}
   if(a==='recPause'){recPause();return}
   if(a==='recStop'){recStop();return}
@@ -945,20 +949,53 @@ const devLang=()=>/^en/i.test(navigator.language||'')?'en':'de';
 const dictLang=()=>{const l=getLang(),x=l==='auto'?devLang():l;return x==='en'?((navigator.language||'').match(/^en-(GB|IE|AU|NZ)/i)?navigator.language:'en-US'):'de-DE'};
 function langHTML(){const l=getLang(),B=(k,t)=>`<button data-a="lang" data-l="${k}" aria-pressed="${l===k}">${t}</button>`;
   return `<div class="langsw" role="group" aria-label="Sprache von Diktat und Audiodatei"><span>Sprache:</span>${B('de','Deutsch')}${B('en','Englisch')}${B('auto','Auto')}</div>${l==='auto'?`<p class="hint" style="margin:0 0 8px">Auto: Bei Audiodateien erkennt Whisper die Sprache selbst (Deutsch, Englisch, Französisch, Spanisch, Italienisch, Niederländisch). Das Live-Diktat kann das nicht und nutzt die Gerätesprache (${LN[devLang()]}).</p>`:''}`}
+/* ---------- Bildschirm wach halten (Diktat, Aufnahme, Abschrift) ---------- */
+const AWAKE=new Set();let awakeLock=null;
+async function awakeSync(){const want=AWAKE.size>0&&document.visibilityState==='visible';
+  if(want&&!awakeLock&&navigator.wakeLock){try{awakeLock=await navigator.wakeLock.request('screen');awakeLock.addEventListener('release',()=>{awakeLock=null});}catch(x){log('info','Bildschirm kann nicht wach gehalten werden: '+((x&&x.name)||x))}}
+  else if(!want&&awakeLock&&AWAKE.size===0){try{await awakeLock.release()}catch(_){}awakeLock=null}}
+const keepAwake=(k,on)=>{on?AWAKE.add(k):AWAKE.delete(k);awakeSync()};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')awakeSync();else if(AWAKE.has('dict'))log('warn','App in den Hintergrund gewechselt – das Live-Diktat pausiert, bis sie wieder im Vordergrund ist')});
+/* ---------- Mikrofonwahl ---------- */
+const MICK='protokolle.mic';let MICS=[];
+const micId=()=>{try{return localStorage.getItem(MICK)||''}catch(_){return''}};
+const micSet=v=>{try{v?localStorage.setItem(MICK,v):localStorage.removeItem(MICK)}catch(_){}};
+const dictTrackOK=()=>{const u=navigator.userAgent;if(IS_IOS||/Android/i.test(u))return false;const m=u.match(/Chrome\/(\d+)/);return!!m&&+m[1]>=135};
+async function micScan(ask){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices)return;
+  try{let d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='audioinput');
+    if(ask&&!d.some(x=>x.label)){const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop());d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='audioinput')}
+    MICS=d.filter(x=>x.deviceId&&x.deviceId!=='default'&&x.deviceId!=='communications').map((x,i)=>({id:x.deviceId,label:x.label||('Mikrofon '+(i+1))}));
+    if(ask)log('info','Mikrofone gefunden: '+(MICS.map(m=>m.label).join(', ')||'keine'));
+  }catch(x){if(ask){log('warn','Mikrofonliste nicht verfügbar: '+((x&&x.name)||x));toast('Kein Zugriff aufs Mikrofon')}}
+  const sel=document.getElementById('micSel');if(sel)sel.outerHTML=micSelHTML();
+}
+function micSelHTML(){const id=micId(),known=MICS.some(m=>m.id===id),hasLabels=MICS.some(m=>!/^Mikrofon \d+$/.test(m.label));
+  return `<select id="micSel" aria-label="Mikrofon">${`<option value="">Standard (System)</option>`+MICS.map(m=>`<option value="${esc(m.id)}"${m.id===id?' selected':''}>${esc(m.label)}</option>`).join('')+(id&&!known?`<option value="${esc(id)}" selected>Gewähltes Mikrofon (nicht verbunden?)</option>`:'')+(!hasLabels?'<option value="__scan">Mikrofone anzeigen …</option>':'')}</select>`}
+function micHTML(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return'';
+  const note=micId()&&!dictTrackOK()?`<p class="hint" style="margin:0 0 8px">Gilt für ⏺ Aufnehmen. Das Live-Diktat kann in diesem Browser nur das System-Mikrofon nutzen${IS_IOS?' – auf dem iPhone ist das automatisch ein angeschlossenes Headset bzw. Bluetooth-Mikrofon':''}.</p>`:'';
+  return `<div class="micsel"><span>Mikrofon:</span>${micSelHTML()}<button class="btn sm" data-a="micScan" title="Liste aktualisieren" aria-label="Mikrofonliste aktualisieren">↻</button></div>${note}`}
+document.addEventListener('change',e=>{if(e.target.id!=='micSel')return;const v=e.target.value;if(v==='__scan'){e.target.value=micId();micScan(true);return}micSet(v);const m=MICS.find(x=>x.id===v);log('info','Mikrofon gewählt: '+(m?m.label:'Standard (System)')+(v&&!dictTrackOK()?' – gilt für Aufnahmen; Live-Diktat nutzt hier das System-Mikrofon':''));toast('Mikrofon: '+(m?m.label:'Standard'));renderForm()});
+if(navigator.mediaDevices){micScan(false);try{navigator.mediaDevices.addEventListener('devicechange',()=>micScan(false))}catch(_){}}
 function makeDictation(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
-  let rec=null,want=false,pending='',onP=()=>{},onF=()=>{},onS=()=>{},startRes=null,startRej=null;
+  let rec=null,want=false,pending='',onP=()=>{},onF=()=>{},onS=()=>{},startRes=null,startRej=null,dStream=null;
+  const trk=()=>{const t=dStream&&dStream.getAudioTracks()[0];return t&&t.readyState==='live'?t:null};
+  const go=()=>{const t=trk();if(t){try{rec.start(t);return}catch(x){log('warn','Diktat mit gewähltem Mikrofon nicht möglich – Standardmikrofon: '+((x&&x.message)||x))}}rec.start()};
+  const rel=()=>{try{dStream&&dStream.getTracks().forEach(t=>t.stop())}catch(_){}dStream=null};
   const flush=()=>{if(pending.trim()){onF({text:pending.trim()})}pending='';onP({text:''})};
   const build=()=>{
     rec=new SR();rec.lang=dictLang();rec.continuous=true;rec.interimResults=true;
     rec.onstart=()=>{onS({state:'listening'});if(startRes){startRes();startRes=startRej=null}};
     rec.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal){pending='';onF({text:t.trim()})}else interim+=t}pending=interim;onP({text:interim})};
-    rec.onerror=e=>{log(e.error==='no-speech'||e.error==='aborted'?'info':'warn','Diktat-Spracherkennung meldet: '+e.error);if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;if(startRej){startRej({code:'not_granted'});startRes=startRej=null}}};
-    rec.onend=()=>{flush();if(want){setTimeout(()=>{if(!want)return;try{build();rec.start()}catch(_){want=false;onS({state:'idle',reason:'stopped'})}},250)}else onS({state:'idle',reason:'stopped'})};
+    rec.onerror=e=>{log(e.error==='no-speech'||e.error==='aborted'?'info':'warn','Diktat-Spracherkennung meldet: '+e.error);if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;keepAwake('dict',false);if(startRej){startRej({code:'not_granted'});startRes=startRej=null}}};
+    rec.onend=()=>{flush();if(want){setTimeout(()=>{if(!want)return;try{build();go()}catch(_){want=false;rel();keepAwake('dict',false);onS({state:'idle',reason:'stopped'})}},250)}else{rel();keepAwake('dict',false);onS({state:'idle',reason:'stopped'})}};
   };
   return{
-    start(){want=true;pending='';build();return new Promise((res,rej)=>{startRes=res;startRej=rej;try{rec.start()}catch(err){want=false;rej({code:'failed'})}})},
-    stop(){want=false;try{rec&&rec.stop()}catch(_){}return Promise.resolve()},
+    async start(){want=true;pending='';rel();keepAwake('dict',true);
+      if(micId()&&dictTrackOK()){try{dStream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:micId()}}});const t=trk();log('info','Diktat mit Mikrofon: '+((t&&t.label)||'gewählt'))}catch(x){dStream=null;log('warn','Gewähltes Mikrofon nicht verfügbar – Diktat mit Standardmikrofon: '+((x&&x.name)||x));toast('Gewähltes Mikrofon nicht gefunden – Standardmikrofon')}}
+      build();return new Promise((res,rej)=>{startRes=res;startRej=rej;try{go()}catch(err){want=false;rel();keepAwake('dict',false);rej({code:'failed'})}})},
+    stop(){want=false;keepAwake('dict',false);try{rec&&rec.stop()}catch(_){}return Promise.resolve()},
     onPartial(f){onP=f},onFinal(f){onF=f},onState(f){onS=f}
   };
 }
@@ -1129,7 +1166,9 @@ async function recStart(){
   if(recM)return;if(asrBusy)return toast('Es läuft gerade eine Abschrift – danach aufnehmen');
   if(recMetaGet()&&recMetaGet().n>0)return toast('Erst die unterbrochene Aufnahme abschreiben oder löschen');
   if(listening&&dict){try{await dict.stop()}catch(_){}}
-  try{recS=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:true,autoGainControl:true}})}
+  const AU={channelCount:1,echoCancellation:false,noiseSuppression:true,autoGainControl:true};
+  try{if(micId()){try{recS=await navigator.mediaDevices.getUserMedia({audio:Object.assign({deviceId:{exact:micId()}},AU)})}catch(x){if(x&&(x.name==='NotAllowedError'||x.name==='SecurityError'))throw x;log('warn','Gewähltes Mikrofon nicht verfügbar ('+((x&&x.name)||x)+') – Standardmikrofon');toast('Gewähltes Mikrofon nicht gefunden – nehme mit dem Standardmikrofon auf')}}
+    if(!recS)recS=await navigator.mediaDevices.getUserMedia({audio:AU})}
   catch(x){log('warn','Mikrofon für die Aufnahme nicht freigegeben: '+((x&&x.name)||x));return toast('Kein Zugriff aufs Mikrofon – bitte in den Browser-Einstellungen erlauben')}
   const mime=recPick();try{recM=new MediaRecorder(recS,mime?{mimeType:mime,audioBitsPerSecond:64000}:{})}catch(_){recM=new MediaRecorder(recS)}
   recChunks=[];recSid=nid();recT0=Date.now();recPausedMs=0;recPauseAt=0;recStopping=false;recDropping=false;
@@ -1138,14 +1177,14 @@ async function recStart(){
   recM.onstop=()=>recFinish();
   const tr=recS.getAudioTracks()[0];if(tr){tr.onended=()=>{if(recM&&recM.state!=='inactive'){log('warn','Mikrofon wurde vom System beendet (z. B. Anruf, Bildschirmsperre oder App gewechselt) – Aufnahme wird abgeschlossen');toast('Mikrofon wurde beendet – Aufnahme wird abgeschrieben');recStop()}};tr.onmute=()=>log('warn','Mikrofon stumm geschaltet (App im Hintergrund?) – in dieser Zeit fehlt Ton');tr.onunmute=()=>log('info','Mikrofon wieder aktiv')}
   try{const AC=window.AudioContext||window.webkitAudioContext;recAC=new AC();recAn=recAC.createAnalyser();recAn.fftSize=1024;recAC.createMediaStreamSource(recS).connect(recAn)}catch(_){recAC=recAn=null}
-  try{recWake=navigator.wakeLock?await navigator.wakeLock.request('screen'):null}catch(_){recWake=null}
+  keepAwake('rec',true);recWake=!!navigator.wakeLock;
   recM.start(5000);recTick=setInterval(recUI,250);
-  log('ok',`Aufnahme gestartet (${recMeta.mime}${recWake?', Bildschirm bleibt an':''})`);renderForm();recUI();
+  log('ok',`Aufnahme gestartet (${recMeta.mime}${tr&&tr.label?', Mikrofon: '+tr.label:''}${recWake?', Bildschirm bleibt an':''})`);if(!MICS.some(m=>!/^Mikrofon \d+$/.test(m.label)))micScan(false);renderForm();recUI();
 }
 function recPause(){if(!recM)return;if(recM.state==='recording'){recM.pause();recPauseAt=Date.now();log('info','Aufnahme pausiert bei '+tsf(recEl()))}else if(recM.state==='paused'){recPausedMs+=Date.now()-recPauseAt;recPauseAt=0;recM.resume();log('info','Aufnahme fortgesetzt')}renderForm();recUI()}
 function recStop(){if(!recM||recStopping)return;recStopping=true;if(recPauseAt){recPausedMs+=Date.now()-recPauseAt;recPauseAt=0}try{recM.state!=='inactive'?recM.stop():recFinish()}catch(_){recFinish()}}
 function recDiscard(){if(!recM)return;recDropping=true;recStop()}
-function recRelease(){clearInterval(recTick);recTick=0;try{recS&&recS.getTracks().forEach(t=>t.stop())}catch(_){}try{recAC&&recAC.close()}catch(_){}try{recWake&&recWake.release()}catch(_){}recS=recAC=recAn=recWake=null}
+function recRelease(){clearInterval(recTick);recTick=0;try{recS&&recS.getTracks().forEach(t=>t.stop())}catch(_){}try{recAC&&recAC.close()}catch(_){}keepAwake('rec',false);recS=recAC=recAn=recWake=null}
 async function recClearBuf(m){m=m||recMetaGet();recMetaPut(null);if(!m)return;for(let i=0;i<(m.n||0)+2;i++)try{await IDB.del('recbuf-'+m.sid+'-'+i)}catch(_){}}
 const recName=(d,mime)=>`Aufnahme ${fmtS(iso(d))} ${hhmm(d).replace(':','-')}.${/mp4|aac|m4a/.test(mime)?'m4a':/ogg/.test(mime)?'ogg':'webm'}`;
 async function recFinish(){
@@ -1185,7 +1224,7 @@ async function transcribe(file,opt){opt=opt||{};
   if(asrBusy)return toast('Es läuft bereits eine Abschrift');
   if(!window.Worker||!window.OfflineAudioContext)return toast('Dieser Browser kann keine Audiodateien abschreiben');
   asrBusy=true;asrCancel=false;dlFiles={};const pid=opt.pid&&docs[opt.pid]?opt.pid:cur.id;
-  try{wake=navigator.wakeLock?await navigator.wakeLock.request('screen'):null}catch(_){wake=null}
+  keepAwake('asr',true);
   try{
     if(file.size>150*1048576)toast('Sehr große Datei – auf dem Handy kann der Speicher knapp werden');
     asrUI('Lese Audiodatei …',0);
@@ -1238,7 +1277,7 @@ async function transcribe(file,opt){opt=opt||{};
   }catch(e){
     asrHide();const m=(e&&e.message)||'';if(asrCancel)log('warn','Abschrift vom Nutzer abgebrochen');else if(m!=='decode'&&!m.startsWith('load:'))log('error','Abschrift fehlgeschlagen: '+m);
     toast(asrCancel?'Abschrift abgebrochen – bisheriger Text bleibt erhalten':m==='decode'?'Audiodatei konnte nicht gelesen werden':m.startsWith('load:')?'Spracherkennung konnte nicht geladen werden – Internetverbindung prüfen':'Abschrift fehlgeschlagen'+(m?': '+m.slice(0,80):''));
-  }finally{asrBusy=false;busyClear();try{wake&&wake.release()}catch(_){}wake=null}
+  }finally{asrBusy=false;busyClear();keepAwake('asr',false)}
 }
 $('#asrStop').addEventListener('click',()=>{asrCancel=true;if(asrW){asrW.terminate();asrW=null}asrState={status:'nicht geladen',model:'',dev:'',lib:''};asrStatus();if(asrRej){asrRej(new Error('cancel'));asrRej=null}});
 app.addEventListener('change',e=>{if(e.target.id==='audioIn'){const f=e.target.files[0];e.target.value='';if(f)transcribe(f)}});
