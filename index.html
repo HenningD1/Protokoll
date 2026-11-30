@@ -254,7 +254,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.29',APP_DATE='30.11.2026';
+const APP_VERSION='1.30',APP_DATE='30.11.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -723,7 +723,7 @@ function kiSetHTML(p){
   const k=kiSetGet(),mk=modeKey(p),lab=(v,list)=>v==='auto'?'Automatisch':((list.find(x=>x[0]===v)||[])[1]||v);
   const opt=(v,list,cust,auto)=>`<option value="auto"${v==='auto'?' selected':''}>Automatisch – ${esc(auto)}</option><optgroup label="Vorauswahl">${list.map(x=>`<option value="${esc(x[0])}"${x[0]===v?' selected':''}>${esc(x[1])}</option>`).join('')}</optgroup>${cust.length?`<optgroup label="Eigene">${cust.map(x=>`<option value="${esc(x)}"${x===v?' selected':''}>${esc(x.length>60?x.slice(0,58)+'…':x)}</option>`).join('')}</optgroup>`:''}`;
   const isC=(v,c)=>c.includes(v);
-  const lg=getLang(),mid=micId(),mic=mid?((MICS.find(m=>m.id===mid)||{}).label||'eigenes Mikrofon'):'Standardmikrofon';
+  const lg=getLang(),mid=micId(),mic=mid?(SYSLAB[mid]||(MICS.find(m=>m.id===mid)||{}).label||'eigenes Mikrofon'):'Standardmikrofon';
   return `<details class="opts" id="kiSet"${kiSetOpen?' open':''}><summary><span class="ot">Einstellungen</span><span class="ov">${esc({de:'Deutsch',en:'Englisch',auto:'Sprache automatisch'}[lg])} · ${esc(mic.length>28?mic.slice(0,26)+'…':mic)} · Rolle: ${esc(lab(k.role,ROLES))} · Publikum: ${esc(lab(k.aud,AUDS))}</span></summary>
     <div class="optbody">
     <div class="orow"><span class="olab">Sprache</span><div>${langHTML()}</div></div>
@@ -1275,24 +1275,47 @@ async function micScan(ask){
   }catch(x){if(ask){log('warn','Mikrofonliste nicht verfügbar: '+((x&&x.name)||x));toast('Kein Zugriff aufs Mikrofon')}}
   const sel=document.getElementById('micSel');if(sel)sel.outerHTML=micSelHTML();
 }
-function micSelHTML(){const id=micId(),known=MICS.some(m=>m.id===id),hasLabels=MICS.some(m=>!/^Mikrofon \d+$/.test(m.label));
-  return `<select id="micSel" aria-label="Mikrofon">${`<option value="">Standard (System)</option>`+MICS.map(m=>`<option value="${esc(m.id)}"${m.id===id?' selected':''}>${esc(m.label)}</option>`).join('')+(id&&!known?`<option value="${esc(id)}" selected>Gewähltes Mikrofon (nicht verbunden?)</option>`:'')+(!hasLabels?'<option value="__scan">Mikrofone anzeigen …</option>':'')}</select>`}
+/* ---------- Computerton (Tab-/Systemton) – nur Chrome/Edge am Computer ---------- */
+const SYSLAB={__display:'🖥 Systemton / Tab-Ton',__mix:'🖥 Systemton + 🎙 Mikrofon'};
+const browserInfo=(()=>{const d=navigator.userAgentData,ua=navigator.userAgent;let name='anderer Browser',chrome=false,mobile=!!(d&&d.mobile)||/Mobile|Android|iPhone|iPad/.test(ua);
+  const br=d&&d.brands?d.brands.map(x=>x.brand):[];
+  if(br.some(b=>/Microsoft Edge/.test(b))||/Edg\//.test(ua)){name='Edge';chrome=true}else if(br.some(b=>/Google Chrome/.test(b))){name='Chrome';chrome=true}else if(br.some(b=>/Opera|OPR/.test(b))||/OPR\//.test(ua)){name='Opera'}else if(/Firefox\//.test(ua)){name='Firefox'}else if(/Chrome\/\d+/.test(ua)&&!/Safari\/[\d.]+$/.test(ua.replace(/Chrome.*$/,''))){name='Chrome';chrome=true}else if(/Safari\//.test(ua)){name='Safari'}
+  if(IS_IOS){name='Safari (iOS)';chrome=false}
+  const v=(ua.match(/(?:Chrome|Edg|Firefox|Version)\/(\d+)/)||[])[1]||'';return{name,chrome:chrome&&!mobile,mobile,ver:v}})();
+const sysOK=()=>browserInfo.chrome&&!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia);
+async function getInput(au){const id=micId();au=au||{channelCount:1,echoCancellation:false,noiseSuppression:true,autoGainControl:true};
+  if(SYSLAB[id]){if(!sysOK())throw Object.assign(new Error('Computerton geht nur in Chrome/Edge am Computer'),{name:'NotSupported'});
+    const ds=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,suppressLocalAudioPlayback:false},systemAudio:'include',selfBrowserSurface:'exclude',surfaceSwitching:'include'});
+    ds.getVideoTracks().forEach(t=>{t.enabled=false});const at=ds.getAudioTracks()[0];
+    if(!at){ds.getTracks().forEach(t=>t.stop());throw Object.assign(new Error('Beim Teilen wurde kein Ton freigegeben'),{name:'NoAudio'})}
+    if(id==='__display')return{stream:new MediaStream([at]),stop:()=>ds.getTracks().forEach(t=>t.stop()),label:'Computerton ('+(at.label||'geteilt')+')',watch:at};
+    let ms;try{ms=await navigator.mediaDevices.getUserMedia({audio:Object.assign({},au,{echoCancellation:true})})}catch(x){ds.getTracks().forEach(t=>t.stop());throw x}
+    const ctx=new (window.AudioContext||window.webkitAudioContext)(),dst=ctx.createMediaStreamDestination();ctx.createMediaStreamSource(new MediaStream([at])).connect(dst);ctx.createMediaStreamSource(ms).connect(dst);
+    return{stream:dst.stream,stop:()=>{ds.getTracks().forEach(t=>t.stop());ms.getTracks().forEach(t=>t.stop());try{ctx.close()}catch(_){}},label:'Computerton + Mikrofon ('+((ms.getAudioTracks()[0]||{}).label||'Standard')+')',watch:at}}
+  let st=null;if(id){try{st=await navigator.mediaDevices.getUserMedia({audio:Object.assign({deviceId:{exact:id}},au)})}catch(x){if(x&&(x.name==='NotAllowedError'||x.name==='SecurityError'))throw x;log('warn','Gewähltes Mikrofon nicht verfügbar ('+((x&&x.name)||x)+') – Standardmikrofon');toast('Gewähltes Mikrofon nicht gefunden – Standardmikrofon')}}
+  if(!st)st=await navigator.mediaDevices.getUserMedia({audio:au});const t=st.getAudioTracks()[0];
+  return{stream:st,stop:()=>st.getTracks().forEach(x=>x.stop()),label:'Mikrofon: '+((t&&t.label)||'Standard'),watch:t}}
+const inputErr=x=>{const n=x&&x.name;return n==='NoAudio'?'Kein Ton freigegeben – beim Teilen „Tab-Audio teilen“ bzw. „Systemaudio teilen“ einschalten':n==='NotAllowedError'&&SYSLAB[micId()]?'Freigabe abgebrochen':n==='NotSupported'?'Computerton geht nur in Chrome/Edge am Computer':'Kein Zugriff aufs Mikrofon – bitte in den Browser-Einstellungen erlauben'};
+function micSelHTML(){const id=micId(),known=MICS.some(m=>m.id===id)||!!SYSLAB[id],hasLabels=MICS.some(m=>!/^Mikrofon \d+$/.test(m.label));
+  return `<select id="micSel" aria-label="Mikrofon">${`<option value="">Standard (System)</option>`+MICS.map(m=>`<option value="${esc(m.id)}"${m.id===id?' selected':''}>${esc(m.label)}</option>`).join('')+(id&&!known?`<option value="${esc(id)}" selected>Gewähltes Mikrofon (nicht verbunden?)</option>`:'')+(!hasLabels?'<option value="__scan">Mikrofone anzeigen …</option>':'')+(sysOK()?`<optgroup label="Computerton (${browserInfo.name})"><option value="__display"${id==='__display'?' selected':''}>🖥 Systemton / Tab-Ton (Freigabe) …</option><option value="__mix"${id==='__mix'?' selected':''}>🖥 Systemton + 🎙 Mikrofon (Freigabe) …</option></optgroup>`:'')}</select>`}
 function micHTML(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return'';
+  const sys=SYSLAB[micId()]?`<p class="hint" style="margin:6px 0 0">Beim Start fragt ${esc(browserInfo.name)}, was geteilt wird: einen <b>Tab</b> (Haken „Tab-Audio teilen“) oder den <b>ganzen Bildschirm</b> (Haken „Systemaudio teilen“ – je nach Betriebssystem verfügbar). Es wird nur der Ton aufgezeichnet, kein Bild.${micId()==='__mix'?' Für Mikrofon + Computerton am besten Kopfhörer nutzen, sonst nimmt das Mikrofon die Lautsprecher mit auf.':''}</p>`:'';
+  if(!sysOK()&&SYSLAB[micId()])micSet('');
   const note=micId()&&!dictTrackOK()?`<p class="hint" style="margin:0 0 8px">Gilt für ⏺ Aufnehmen. Das Live-Diktat kann in diesem Browser nur das System-Mikrofon nutzen${IS_IOS?' – auf dem iPhone ist das automatisch ein angeschlossenes Headset bzw. Bluetooth-Mikrofon':''}.</p>`:'';
-  return `<div class="micsel">${micSelHTML()}<button class="btn sm" data-a="micScan" title="Liste aktualisieren" aria-label="Mikrofonliste aktualisieren">↻</button></div>${note}`}
+  return `<div class="micsel">${micSelHTML()}<button class="btn sm" data-a="micScan" title="Liste aktualisieren" aria-label="Mikrofonliste aktualisieren">↻</button></div>${sys}${note}`}
 document.addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.pre;if(!f)return;preOpen=true;if(e.target.value==='__new'){preNew[f]=true;renderForm();const i=document.getElementById('preIn-'+f);if(i)i.focus();return}delete preNew[f];preApply(f,e.target.value)});
 document.addEventListener('toggle',e=>{if(e.target.id==='preSet')preOpen=e.target.open},true);
 {const g=$('#diarGlobal');g.checked=diarOn();if(!diarAllowed()){g.disabled=true;$('#diarNote').textContent='auf iPhone und iPad nicht verfügbar – der Speicher reicht dafür nicht'}}
 document.addEventListener('change',e=>{if(e.target.id!=='diarBox'&&e.target.id!=='diarGlobal')return;const o=e.target.id==='diarBox'?$('#diarGlobal'):null;if(o)o.checked=e.target.checked;try{localStorage.setItem(DIARK,e.target.checked?'1':'0')}catch(_){}log('info','Sprechererkennung '+(e.target.checked?'an':'aus'));toast('Sprechererkennung '+(e.target.checked?'an – gilt ab der nächsten Abschrift':'aus'))});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id&&e.target.id.startsWith('preIn-')){e.preventDefault();const b=e.target.parentNode.querySelector('[data-a=preAdd]');if(b)b.click()}});
-document.addEventListener('change',e=>{if(e.target.id!=='micSel')return;const v=e.target.value;if(v==='__scan'){e.target.value=micId();micScan(true);return}micSet(v);const m=MICS.find(x=>x.id===v);log('info','Mikrofon gewählt: '+(m?m.label:'Standard (System)')+(v&&!dictTrackOK()?' – gilt für Aufnahmen; Live-Diktat nutzt hier das System-Mikrofon':''));toast('Mikrofon: '+(m?m.label:'Standard'));renderForm()});
+document.addEventListener('change',e=>{if(e.target.id!=='micSel')return;const v=e.target.value;if(v==='__scan'){e.target.value=micId();micScan(true);return}micSet(v);const m=MICS.find(x=>x.id===v)||(SYSLAB[v]?{label:SYSLAB[v]}:null);log('info','Eingangsquelle gewählt: '+(m?m.label:'Standard (System)')+(v&&!dictTrackOK()?' – gilt für Aufnahmen; Live-Diktat nutzt hier das System-Mikrofon':''));toast('Mikrofon: '+(m?m.label:'Standard'));renderForm()});
 if(navigator.mediaDevices){micScan(false);try{navigator.mediaDevices.addEventListener('devicechange',()=>micScan(false))}catch(_){}}
 function makeDictation(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
   let rec=null,want=false,pending='',onP=()=>{},onF=()=>{},onS=()=>{},startRes=null,startRej=null,dStream=null;
   const trk=()=>{const t=dStream&&dStream.getAudioTracks()[0];return t&&t.readyState==='live'?t:null};
   const go=()=>{const t=trk();if(t){try{rec.start(t);return}catch(x){log('warn','Diktat mit gewähltem Mikrofon nicht möglich – Standardmikrofon: '+((x&&x.message)||x))}}rec.start()};
-  const rel=()=>{try{dStream&&dStream.getTracks().forEach(t=>t.stop())}catch(_){}dStream=null};
+  let dStop=null;const rel=()=>{try{dStop?dStop():dStream&&dStream.getTracks().forEach(t=>t.stop())}catch(_){}dStream=null;dStop=null};
   const flush=()=>{if(pending.trim()){onF({text:pending.trim()})}pending='';onP({text:''})};
   const build=()=>{
     rec=new SR();rec.lang=dictLang();rec.continuous=true;rec.interimResults=true;
@@ -1303,7 +1326,9 @@ function makeDictation(){
   };
   return{
     async start(){want=true;pending='';rel();keepAwake('dict',true);
-      if(micId()&&dictTrackOK()){try{dStream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:micId()}}});const t=trk();log('info','Diktat mit Mikrofon: '+((t&&t.label)||'gewählt'))}catch(x){dStream=null;log('warn','Gewähltes Mikrofon nicht verfügbar – Diktat mit Standardmikrofon: '+((x&&x.name)||x));toast('Gewähltes Mikrofon nicht gefunden – Standardmikrofon')}}
+      if(micId()&&dictTrackOK()){try{const inp=await getInput({});dStream=inp.stream;dStop=inp.stop;if(inp.watch)inp.watch.addEventListener('ended',()=>{if(want){log('info','Freigabe beendet – Live-Diktat gestoppt');want=false;keepAwake('dict',false);try{rec&&rec.stop()}catch(_){}}});log('info','Live-Diktat mit '+inp.label)}
+        catch(x){dStream=null;dStop=null;if(SYSLAB[micId()]){want=false;keepAwake('dict',false);toast(inputErr(x));return Promise.reject({code:'aborted'})}log('warn','Gewähltes Mikrofon nicht verfügbar – Diktat mit Standardmikrofon: '+((x&&x.name)||x));toast('Gewähltes Mikrofon nicht gefunden – Standardmikrofon')}}
+      else if(SYSLAB[micId()])toast('Computerton fürs Live-Diktat braucht Chrome/Edge ab Version 135 – Standardmikrofon');
       build();return new Promise((res,rej)=>{startRes=res;startRej=rej;try{go()}catch(err){want=false;rel();keepAwake('dict',false);rej({code:'failed'})}})},
     stop(){want=false;keepAwake('dict',false);try{rec&&rec.stop()}catch(_){}return Promise.resolve()},
     onPartial(f){onP=f},onFinal(f){onF=f},onState(f){onS=f}
@@ -1475,7 +1500,7 @@ async function ensureModel(mo){
 /* Aufnahmezeit aus der Datei lesen: MP4/M4A „mvhd“-Box, MP3 ID3 „TDRC“, sonst Änderungsdatum */
 
 /* ---------- Aufnahme in der App (Mikrofon → Datei → Whisper) ---------- */
-const RECK='protokolle.recbuf';let recM=null,recS=null,recChunks=[],recT0=0,recPausedMs=0,recPauseAt=0,recTick=0,recWake=null,recSid='',recMeta=null,recAC=null,recAn=null,recStopping=false,recDropping=false;
+const RECK='protokolle.recbuf';let recInStop=null,recM=null,recS=null,recChunks=[],recT0=0,recPausedMs=0,recPauseAt=0,recTick=0,recWake=null,recSid='',recMeta=null,recAC=null,recAn=null,recStopping=false,recDropping=false;
 const recSupported=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
 const recPick=()=>{for(const m of['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'])try{if(MediaRecorder.isTypeSupported(m))return m}catch(_){}return''};
 const recEl=()=>recM?((recPauseAt||Date.now())-recT0-recPausedMs)/1000:0;
@@ -1493,25 +1518,23 @@ async function recStart(){
   if(recM)return;if(asrBusy)return toast('Es läuft gerade eine Abschrift – danach aufnehmen');
   if(recMetaGet()&&recMetaGet().n>0)return toast('Erst die unterbrochene Aufnahme abschreiben oder löschen');
   if(listening&&dict){try{await dict.stop()}catch(_){}}
-  const AU={channelCount:1,echoCancellation:false,noiseSuppression:true,autoGainControl:true};
-  try{if(micId()){try{recS=await navigator.mediaDevices.getUserMedia({audio:Object.assign({deviceId:{exact:micId()}},AU)})}catch(x){if(x&&(x.name==='NotAllowedError'||x.name==='SecurityError'))throw x;log('warn','Gewähltes Mikrofon nicht verfügbar ('+((x&&x.name)||x)+') – Standardmikrofon');toast('Gewähltes Mikrofon nicht gefunden – nehme mit dem Standardmikrofon auf')}}
-    if(!recS)recS=await navigator.mediaDevices.getUserMedia({audio:AU})}
-  catch(x){log('warn','Mikrofon für die Aufnahme nicht freigegeben: '+((x&&x.name)||x));return toast('Kein Zugriff aufs Mikrofon – bitte in den Browser-Einstellungen erlauben')}
+  let inp;try{inp=await getInput()}catch(x){log('warn','Eingangsquelle für die Aufnahme nicht verfügbar: '+((x&&x.name)||'')+' '+((x&&x.message)||''));return toast(inputErr(x))}
+  recS=inp.stream;recInStop=inp.stop;
   const mime=recPick();try{recM=new MediaRecorder(recS,mime?{mimeType:mime,audioBitsPerSecond:64000}:{})}catch(_){recM=new MediaRecorder(recS)}
   recChunks=[];recSid=nid();recT0=Date.now();recPausedMs=0;recPauseAt=0;recStopping=false;recDropping=false;
   recMeta={sid:recSid,start:recT0,mime:recM.mimeType||mime||'audio/webm',n:0,last:recT0,pid:cur.id};recMetaPut(recMeta);
   recM.ondataavailable=e=>{if(!e.data||!e.data.size||recDropping)return;const i=recChunks.length;recChunks.push(e.data);IDB.put('recbuf-'+recSid+'-'+i,e.data).then(()=>{if(recMeta&&recMeta.sid===recSid&&!recDropping){recMeta.n=Math.max(recMeta.n,i+1);recMeta.last=Date.now()-recPausedMs;recMetaPut(recMeta)}}).catch(x=>log('warn','Zwischenspeichern der Aufnahme fehlgeschlagen: '+((x&&x.message)||x)))};
   recM.onstop=()=>recFinish();
-  const tr=recS.getAudioTracks()[0];if(tr){tr.onended=()=>{if(recM&&recM.state!=='inactive'){log('warn','Mikrofon wurde vom System beendet (z. B. Anruf, Bildschirmsperre oder App gewechselt) – Aufnahme wird abgeschlossen');toast('Mikrofon wurde beendet – Aufnahme wird abgeschrieben');recStop()}};tr.onmute=()=>log('warn','Mikrofon stumm geschaltet (App im Hintergrund?) – in dieser Zeit fehlt Ton');tr.onunmute=()=>log('info','Mikrofon wieder aktiv')}
+  const tr=inp.watch;if(tr){tr.onended=()=>{if(recM&&recM.state!=='inactive'){log('warn',SYSLAB[micId()]?'Freigabe beendet – Aufnahme wird abgeschlossen':'Mikrofon wurde vom System beendet (z. B. Anruf, Bildschirmsperre oder App gewechselt) – Aufnahme wird abgeschlossen');toast((SYSLAB[micId()]?'Freigabe beendet':'Mikrofon wurde beendet')+' – Aufnahme wird abgeschrieben');recStop()}};tr.onmute=()=>log('warn','Mikrofon stumm geschaltet (App im Hintergrund?) – in dieser Zeit fehlt Ton');tr.onunmute=()=>log('info','Mikrofon wieder aktiv')}
   try{const AC=window.AudioContext||window.webkitAudioContext;recAC=new AC();recAn=recAC.createAnalyser();recAn.fftSize=1024;recAC.createMediaStreamSource(recS).connect(recAn)}catch(_){recAC=recAn=null}
   keepAwake('rec',true);recWake=!!navigator.wakeLock;
   recM.start(5000);recTick=setInterval(recUI,250);
-  log('ok',`Aufnahme gestartet (${recMeta.mime}${tr&&tr.label?', Mikrofon: '+tr.label:''}${recWake?', Bildschirm bleibt an':''})`);if(!MICS.some(m=>!/^Mikrofon \d+$/.test(m.label)))micScan(false);renderForm();recUI();
+  log('ok',`Aufnahme gestartet (${recMeta.mime}, ${inp.label}${recWake?', Bildschirm bleibt an':''})`);if(!MICS.some(m=>!/^Mikrofon \d+$/.test(m.label)))micScan(false);renderForm();recUI();
 }
 function recPause(){if(!recM)return;if(recM.state==='recording'){recM.pause();recPauseAt=Date.now();log('info','Aufnahme pausiert bei '+tsf(recEl()))}else if(recM.state==='paused'){recPausedMs+=Date.now()-recPauseAt;recPauseAt=0;recM.resume();log('info','Aufnahme fortgesetzt')}renderForm();recUI()}
 function recStop(){if(!recM||recStopping)return;recStopping=true;if(recPauseAt){recPausedMs+=Date.now()-recPauseAt;recPauseAt=0}try{recM.state!=='inactive'?recM.stop():recFinish()}catch(_){recFinish()}}
 function recDiscard(){if(!recM)return;recDropping=true;recStop()}
-function recRelease(){clearInterval(recTick);recTick=0;try{recS&&recS.getTracks().forEach(t=>t.stop())}catch(_){}try{recAC&&recAC.close()}catch(_){}keepAwake('rec',false);recS=recAC=recAn=recWake=null}
+function recRelease(){clearInterval(recTick);recTick=0;try{recInStop?recInStop():recS&&recS.getTracks().forEach(t=>t.stop())}catch(_){}recInStop=null;try{recAC&&recAC.close()}catch(_){}keepAwake('rec',false);recS=recAC=recAn=recWake=null}
 async function recClearBuf(m){m=m||recMetaGet();recMetaPut(null);if(!m)return;for(let i=0;i<(m.n||0)+2;i++)try{await IDB.del('recbuf-'+m.sid+'-'+i)}catch(_){}}
 const recName=(d,mime)=>`Aufnahme ${fmtS(iso(d))} ${hhmm(d).replace(':','-')}.${/mp4|aac|m4a/.test(mime)?'m4a':/ogg/.test(mime)?'ogg':'webm'}`;
 async function recFinish(){
@@ -1643,6 +1666,7 @@ async function renderStatus(){
     ['Modelle für offline',await offlineModelsHTML()],
     ['Im Browser gespeicherte Modelle',await (async()=>{const ci=await modelCache(),ks=Object.keys(ci).filter(k=>ci[k].onnx);return ks.length?ks.map(k=>`${esc(k.replace('whisper-',''))} (${ci[k].bytes?(ci[k].bytes/1048576).toFixed(0)+' MB':ci[k].files+' Dateien'})`).join(', ')+' – werden ohne erneuten Download geladen':esc('keine – das erste Laden lädt das Modell herunter')})()],
     ['WebGPU',(navigator.gpu?yes('vorhanden'):esc('nicht vorhanden'))+` · genutzt wird: ${useGPU()?'Grafikkarte':'CPU'} (Einstellung: ${esc(asrDevPref())}${IS_IOS?', iOS':''})`],
+    ['Browser',esc(browserInfo.name+(browserInfo.ver?' '+browserInfo.ver:''))+(sysOK()?' · '+yes('Computerton (Tab-/Systemton) verfügbar'):' · Computerton nur in Chrome/Edge am Computer')],
     ['Live-Diktat',dict?yes('verfügbar'):no('in diesem Browser nicht verfügbar')],
     ['KI-Funktionen',getKey()?yes('aktiv (API-Schlüssel hinterlegt)'):esc('aus (kein API-Schlüssel)')],
     ['Gespeicherte Protokolle',`${Object.keys(docs).length} · ca. ${(size/1024).toFixed(0)} KB · Speicher ${esc(pers)}`],
@@ -1670,7 +1694,7 @@ $('#verTag').textContent='v'+APP_VERSION;
     if(IS_IOS&&!/base/.test(b.model||'')){try{localStorage.setItem(ASRLS,'onnx-community/whisper-base')}catch(_){}asrSel.value='onnx-community/whisper-base';log('warn','Auf iPhone/iPad wird jetzt das Modell „base“ verwendet – „'+asrShort(b.model)+'“ braucht dort zu viel Arbeitsspeicher')}}
   if(b.dev==='webgpu'){try{localStorage.setItem(DEVLS,'wasm')}catch(_){}devSel.value='wasm';log('warn','Rechenwerk automatisch auf „Immer CPU“ umgestellt');}
   setTimeout(()=>toast('Letzter Vorgang ist abgestürzt – Details unter „Einstellungen“ → Status'),600)}}
-log('info',`App gestartet · v${APP_VERSION} (${APP_DATE}) · ${Object.keys(docs).length} Protokoll(e) im Browser-Speicher · Diktat ${(window.SpeechRecognition||window.webkitSpeechRecognition)?'verfügbar':'nicht verfügbar'} · WebGPU ${navigator.gpu?'ja':'nein'}`);
+log('info',`App gestartet · v${APP_VERSION} (${APP_DATE}) · ${browserInfo.name}${browserInfo.ver?' '+browserInfo.ver:''}${sysOK()?' (Computerton möglich)':''} · ${Object.keys(docs).length} Protokoll(e) im Browser-Speicher · Diktat ${(window.SpeechRecognition||window.webkitSpeechRecognition)?'verfügbar':'nicht verfügbar'} · WebGPU ${navigator.gpu?'ja':'nein'}`);
 /* ---------- Aufnahme ↔ Text verknüpfen (wie Noten ↔ Ton) ---------- */
 const IDB=(()=>{let dbp=null;
   const op=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('protokoll-audio',1);r.onupgradeneeded=()=>r.result.createObjectStore('a');r.onsuccess=()=>res(r.result);r.onerror=()=>{dbp=null;rej(r.error)}}));
