@@ -103,6 +103,7 @@ h2{font-size:22px;line-height:1.1;margin:0 0 14px;display:flex;align-items:basel
 .optbody{display:grid;gap:12px;padding:4px 14px 14px;border-top:1px solid var(--line);padding-top:12px}
 .orow{display:grid;grid-template-columns:7em minmax(0,1fr);gap:10px;align-items:start}.olab{font-size:13px;font-weight:700;color:var(--mute);padding-top:9px;text-transform:uppercase;letter-spacing:.04em}
 @media(max-width:600px){.orow{grid-template-columns:1fr;gap:4px}.olab{padding-top:0}}
+.presel{display:flex;gap:6px;align-items:center}.presel select{flex:1 1 auto;min-width:0;min-height:42px}.pre{margin:4px 0 12px}
 .kigrid{display:grid;gap:8px}.kirow{display:flex;gap:6px;flex-wrap:wrap}.kirow input{flex:1 1 200px}
 .korrlist{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.kchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:2px 2px 2px 10px;font-size:14px;background:var(--field)}.kchip s{color:var(--mute)}.kchip .btn.ico{width:30px;min-height:30px;border:0}
 .omods{display:grid;gap:6px}.omod{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.omod small{color:var(--mute)}.ombtns{display:flex;gap:6px;flex-wrap:wrap}
@@ -248,7 +249,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.22',APP_DATE='30.11.2026';
+const APP_VERSION='1.23',APP_DATE='30.11.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -327,24 +328,58 @@ const fld=(p,l,type='text',cls='',ph='')=>`<label class="f ${cls}"><span>${l}</s
 const opts=(arr,v)=>arr.map(a=>`<option${a===v?' selected':''}>${esc(a)}</option>`).join('');
 
 function renderPick(){
-  const s=$('#pick');const list=Object.values(docs).sort((a,b)=>(b.datum||'').localeCompare(a.datum||'')||b.updated-a.updated);
-  s.innerHTML=list.map(d=>`<option value="${esc(d.id)}"${d.id===cur.id?' selected':''}>${esc(fmtS(d.datum))} · ${esc(d.titel||'Ohne Titel')}</option>`).join('');
+  const s=$('#pick'),hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+  const made=d=>{const t=parseInt(String(d.id||'').slice(0,-5),36);return t>1.5e12&&t<Date.now()+864e5?t:d.updated||0};
+  const tm=d=>d.beginn||hm(made(d));
+  const list=Object.values(docs).sort((a,b)=>(b.datum||'').localeCompare(a.datum||'')||tm(b).localeCompare(tm(a))||b.updated-a.updated);
+  const lab=d=>`${fmtS(d.datum)} · ${tm(d)}${d.beginn?'':' (erstellt)'} · ${d.titel||'Ohne Titel'}`,cnt={};list.forEach(d=>{const l=lab(d);cnt[l]=(cnt[l]||0)+1});
+  s.innerHTML=list.map(d=>{let l=lab(d);if(cnt[l]>1)l+=` · bearbeitet ${hm(d.updated||made(d))}`;return`<option value="${esc(d.id)}"${d.id===cur.id?' selected':''}>${esc(l)}</option>`}).join('');
 }
+
+/* ---------- Vorab-Angaben: gespeicherte Kopfdaten zum Auswählen ---------- */
+const PREK='protokolle.presets';let preOpen=null;const preNew={};
+const preGet=()=>{try{return JSON.parse(localStorage.getItem(PREK)||'{}')||{}}catch(_){return{}}};
+const prePut=o=>{try{localStorage.setItem(PREK,JSON.stringify(o))}catch(_){}};
+function preFields(p){const mk=modeKey(p),M=MO(p),F=[];
+  if(mk==='meeting')F.push(['titel','Besprechung','titel']);else F.push(['veranstaltung',mk==='legal'?'Veranstaltung / AG':'Veranstaltung','veranstaltung']);
+  if(mk==='legal')F.push(['rechtsgebiet','Rechtsgebiet','rechtsgebiet']);
+  F.push(['leitung',M.lead,'leitung_'+(mk==='meeting'?'m':'l')],['ort',M.ort,'ort'],['protokoll',M.rec,'protokoll']);
+  if(M.showTn)F.push(['teilnehmer','Teilnehmerkreis','teilnehmer']);return F}
+const preVal=(p,f)=>f==='teilnehmer'?p.teilnehmer.map(t=>t.name).filter(Boolean).join(', '):String(p[f]||'').trim();
+function preHTML(p){const S=preGet(),F=preFields(p),vals=F.map(([f])=>preVal(p,f)).filter(Boolean);
+  const open=preOpen==null?!vals.length:preOpen;
+  const sum=vals.length?vals.map(v=>v.length>24?v.slice(0,22)+'…':v).join(' · '):'feste Angaben auswählen – die KI übernimmt sie';
+  return `<details class="opts pre" id="preSet"${open?' open':''}><summary><span class="ot">Vorab-Angaben</span><span class="ov">${esc(sum)}</span></summary><div class="optbody">
+    ${F.map(([f,label,k])=>{const v=preVal(p,f),list=S[k]||[],known=list.includes(v);
+      const sel=`<select data-pre="${f}" data-pk="${k}" aria-label="${esc(label)}"><option value="">– keine Angabe –</option>${list.map(x=>`<option value="${esc(x)}"${x===v?' selected':''}>${esc(x.length>70?x.slice(0,68)+'…':x)}</option>`).join('')}${v&&!known?`<option value="${esc(v)}" selected>${esc(v.length>70?v.slice(0,68)+'…':v)}</option>`:''}<option value="__new">✎ Neuen Wert eingeben …</option></select>`;
+      const btn=v&&!known?`<button class="btn sm" data-a="preSave" data-f="${f}" data-pk="${k}" title="Diesen Wert in der Auswahlliste speichern">☆ Merken</button>`:v&&known?`<button class="btn sm ico" data-a="preDel" data-f="${f}" data-pk="${k}" title="Aus der Auswahlliste löschen" aria-label="Aus der Auswahlliste löschen">🗑</button>`:'';
+      const nw=preNew[f]?`<div class="kirow" style="margin-top:6px"><input id="preIn-${f}" placeholder="${f==='teilnehmer'?'Namen mit Komma trennen':'Neuer Wert'}" aria-label="Neuer Wert für ${esc(label)}"><button class="btn sm pri" data-a="preAdd" data-f="${f}" data-pk="${k}">Übernehmen &amp; merken</button><button class="btn sm" data-a="preCancel" data-f="${f}">Abbrechen</button></div>`:'';
+      return `<div class="orow"><span class="olab">${esc(label)}</span><div><div class="presel">${sel}${btn}</div>${nw}</div></div>`}).join('')}
+    <p class="hint" style="margin:0">Die Werte stehen unten in den Kopfdaten und gehen als feste Vorgaben an die KI – auch zum Korrigieren falsch erkannter Namen. Gemerkte Werte stehen in allen Protokollen zur Auswahl.</p>
+  </div></details>`}
+function preApply(f,v){const p=cur;freshFromSample(p);v=String(v||'').trim();
+  if(f==='teilnehmer'){const ns=v.split(/\s*[,;\n]\s*/).filter(Boolean).slice(0,80);const old=Object.fromEntries(p.teilnehmer.filter(t=>t.name).map(t=>[t.name,t]));p.teilnehmer=ns.length?ns.map(n=>old[n]||{name:n,org:'',status:'anwesend'}):[{name:'',org:'',status:'anwesend'}]}
+  else{p[f]=v;if(f==='titel')p.titelAuto=false}
+  p.unbekannt=(p.unbekannt||[]).filter(k=>k!==f);changed();renderForm();log('info','Vorab-Angabe gesetzt: '+f)}
+function preStore(k,v){v=String(v||'').trim();if(!v)return;const S=preGet();S[k]=S[k]||[];if(!S[k].includes(v)){S[k].push(v);S[k].sort((a,b)=>a.localeCompare(b,'de'))}prePut(S)}
+function vorgTxt(p){const F=preFields(p).filter(([f])=>!(f==='titel'&&p.titelAuto)).map(([f,l])=>[l,preVal(p,f)]).filter(x=>x[1]);
+  return F.length?`\nFeststehende Angaben (vom Nutzer vorgegeben – unverändert übernehmen, in Kopfdaten bzw. Eckdaten eintragen und zum Korrigieren falsch erkannter Namen nutzen):\n${F.map(([l,v])=>`- ${l}: ${v}`).join('\n')}`:''}
 function renderForm(){
   if(typeof editing!=='undefined'&&editing&&document.getElementById('trans'))saveEdits();
   const p=cur,an=p.teilnehmer.filter(t=>t.name&&t.status==='anwesend').length,M=MO(p),lec=isLec(p),unk=k=>(p.unbekannt||[]).includes(k)?'nicht genannt':'';
   $('#form').innerHTML=`${p.beispiel?'<p class="note">Beispielinhalt. Mit „Neu“ beginnst du ein leeres Protokoll, dieses kannst du löschen.</p>':''}
   <div class="seg modesw" role="group" aria-label="Was möchtest du erstellen?"><button data-a="mode" data-m="meeting" aria-pressed="${modeKey(p)==='meeting'}">📝 Besprechung</button><button data-a="mode" data-m="lecture" aria-pressed="${modeKey(p)==='lecture'}">🎓 Vortrag</button><button data-a="mode" data-m="legal" aria-pressed="${modeKey(p)==='legal'}">⚖️ Jur. Seminar</button></div>
   <section class="sec dikt">
-    <div class="shead"><h2>Diktat</h2><span class="chip" id="asrChip">${esc(asrChipText())}</span></div>
+    <div class="shead"><h2>Inhalt erfassen</h2><span class="chip" id="asrChip">${esc(asrChipText())}</span></div>
     <p class="hint">${{meeting:'Sprich frei oder TOP für TOP – mit Beschlüssen und Aufgaben. Die KI-Auswertung sortiert den Text in Kopfdaten, Tagesordnung, Beschlüsse, Aufgaben und eine Kurzfassung.',lecture:'Nimm den Vortrag auf, schreibe eine Audiodatei ab oder füge eine Abschrift ein. Die KI-Auswertung erstellt Kopfdaten, Themen mit Kernaussagen und Definitionen sowie eine Zusammenfassung.',legal:'Nimm die AG auf, schreibe eine Audiodatei ab oder füge eine Abschrift ein. Die KI-Auswertung erstellt Kopfdaten, Prüfungsschema, Normen, Streitstände und Rechtsprechung sowie eine Zusammenfassung.'}[modeKey(p)]}</p>
+    ${preHTML(p)}
     <div class="capture" role="group" aria-label="Text erfassen">
       <button class="cap mic" data-a="mic" data-t="diktat" data-cap="1">${CAP_MIC}</button>
       ${recSupported()?`<button class="cap recgo" data-a="recGo"${recM?' disabled':''}>${recM?'<b>● Aufnahme läuft</b><small>siehe unten</small>':'<b>⏺ Aufnehmen</b><small>Whisper · offline · mit Ton</small>'}</button>`:''}
       <label class="cap"><b>🎵 Audiodatei</b><small>MP3, M4A, WAV abschreiben</small><input type="file" id="audioIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label>
     </div>
     ${recBarHTML()}
-    <textarea data-p="diktat" rows="7" aria-label="Diktat" placeholder="${lec?'Abschrift oder Stichpunkte …':'z. B.: Zu TOP 1 Prüfstand: Klimakammer ist geliefert, Inbetriebnahme läuft. Aufgabe für Frau Hoffmann: Thermoelemente bis Freitag nachbestellen. Beschluss: M2 wird um zwei Wochen verschoben …'}">${esc(p.diktat||'')}</textarea>
+    <textarea data-p="diktat" rows="7" aria-label="Eingabetext" placeholder="${lec?'Abschrift oder Stichpunkte …':'z. B.: Zu TOP 1 Prüfstand: Klimakammer ist geliefert, Inbetriebnahme läuft. Aufgabe für Frau Hoffmann: Thermoelemente bis Freitag nachbestellen. Beschluss: M2 wird um zwei Wochen verschoben …'}">${esc(p.diktat||'')}</textarea>
     <div class="live" id="live-diktat"></div>
     <p class="hint nomic">Dieser Browser bietet keine Live-Spracherkennung (z. B. Firefox). Ins Feld tippen, die Mikrofon-Taste der Tastatur oder „Aufnehmen“ nutzen.</p>
     ${kiSetHTML(p)}
@@ -635,7 +670,7 @@ const sumPrompt=(p,src)=>{const R=RA(p),lg=isLegal(p);
   const ctx=[p.veranstaltung,isLegal(p)?p.rechtsgebiet:'',p.titel].filter(Boolean).join(' · ');
   return `Du bist ${R.role}. Erstelle aus der automatischen Abschrift ${lg?'eines juristischen Seminars bzw. einer Arbeitsgemeinschaft':'eines Vortrags bzw. einer Vorlesung'} eine strukturierte Ausarbeitung auf Deutsch.
 Zielgruppe und Zweck: ${R.aud}. Richte Auswahl, Tiefe und Sprache danach aus.${ctx?`
-Fachlicher Kontext: ${ctx}. Nutze ihn, um falsch erkannte Fachbegriffe zu korrigieren.`:''}
+Fachlicher Kontext: ${ctx}. Nutze ihn, um falsch erkannte Fachbegriffe zu korrigieren.`:''}${vorgTxt(p)}
 Die Abschrift stammt aus einer Spracherkennung: Fachbegriffe werden oft lautähnlich falsch erkannt (z. B. „Wixel“ statt „VCSEL“), Wiederholungen und fehlende Satzzeichen sind möglich. Sie kann mitten im Satz beginnen oder enden – fasse nur zusammen, was enthalten ist, und ergänze nichts. Zwischenfragen und Antworten aus dem Publikum gehören zum Inhalt.
 Die Abschrift kann ganz oder teilweise englisch (oder in einer anderen Sprache) sein: Schreibe trotzdem auf Deutsch. Fachbegriffe, Eigennamen, Titel und wörtliche Zitate bleiben in der Originalsprache, wenn das üblich ist.
 Eine Kopfzeile in eckigen Klammern wie „[Abschrift: … aufgenommen am …]“ enthält Dateiname, Dauer und Dateidatum. Das Dateidatum kann bei geschnittenen oder exportierten Dateien vom Veranstaltungstag abweichen: Nenne die Abschrift selbst ein Datum, hat dieses Vorrang; sonst das Dateidatum übernehmen.
@@ -730,7 +765,7 @@ const allPrompt=(p,raw)=>{
   const wd=p.datum?new Date(p.datum+'T00:00').toLocaleDateString('de-DE',{weekday:'long'}):'';
   const ex=p.tops.filter(t=>t.titel).map(t=>`- ${t.titel}`).join('\n')||'keine';
   const R=RA(p);
-  return `Du bist ${R.role}. Zielgruppe und Zweck: ${R.aud}. Unten steht ein frei diktierter Text aus einer Besprechung (Spracherkennung: Satzzeichen können fehlen, einzelne Wörter falsch erkannt sein). Ordne ihn in ein Ergebnisprotokoll auf Deutsch. Ist das Diktat ganz oder teilweise englisch, schreibe das Protokoll trotzdem auf Deutsch; Fachbegriffe und Eigennamen bleiben im Original.
+  return `Du bist ${R.role}. Zielgruppe und Zweck: ${R.aud}. Unten steht ein frei diktierter Text aus einer Besprechung (Spracherkennung: Satzzeichen können fehlen, einzelne Wörter falsch erkannt sein). Ordne ihn in ein Ergebnisprotokoll auf Deutsch. Ist das Diktat ganz oder teilweise englisch, schreibe das Protokoll trotzdem auf Deutsch; Fachbegriffe und Eigennamen bleiben im Original.${vorgTxt(p)}
 
 Bereits vorhandene Tagesordnungspunkte:
 ${ex}
@@ -776,7 +811,7 @@ function applyAll(p,v){
   const nx=v.naechster||{};p.naechster=p.naechster||{datum:'',zeit:'',ort:''};
   if(!p.naechster.datum&&/^\d{4}-\d{2}-\d{2}$/.test(nx.datum||'')){p.naechster.datum=nx.datum;if(/^\d{2}:\d{2}$/.test(nx.zeit||''))p.naechster.zeit=nx.zeit;if(typeof nx.ort==='string')p.naechster.ort=nx.ort.slice(0,120)}
   if(!p.tops.length)p.tops.push({titel:'',verantw:'',notiz:'',eintraege:[]});
-  changed();renderForm();toast(`Übernommen: ${filled.length?filled.join(', ')+', ':''}${n} Tagesordnungspunkt(e)${(v.zusammenfassung||'')?', Zusammenfassung':''} – bitte prüfen. Der Diktat-Text bleibt erhalten.`);log('ok',`Diktat ins Protokoll übernommen: Kopfdaten ${filled.join(', ')||'–'} · ${n} TOP(s) · Zusammenfassung ${(p.zusammenfassung||'').length} Zeichen`);
+  changed();renderForm();toast(`Übernommen: ${filled.length?filled.join(', ')+', ':''}${n} Tagesordnungspunkt(e)${(v.zusammenfassung||'')?', Zusammenfassung':''} – bitte prüfen. Der Eingabetext bleibt erhalten.`);log('ok',`Diktat ins Protokoll übernommen: Kopfdaten ${filled.join(', ')||'–'} · ${n} TOP(s) · Zusammenfassung ${(p.zusammenfassung||'').length} Zeichen`);
 }
 async function kiAll(b){
   const raw=(cur.diktat||'').trim();if(!raw)return toast('Erst etwas diktieren oder eintippen');
@@ -914,7 +949,7 @@ function cleanRepeats(txt){
   return{text:t,st};
 }
 function cleanDiktat(pid,auto){
-  const p=docs[pid];if(!p||!(p.diktat||'').trim()){if(!auto)toast('Kein Text im Diktat-Feld');return}
+  const p=docs[pid];if(!p||!(p.diktat||'').trim()){if(!auto)toast('Kein Text im Eingabefeld');return}
   const {text,st}=cleanRepeats(p.diktat);
   if(!st.removed){if(!auto)toast('Keine Wiederholungen gefunden');log('info','Wiederholungsfilter: nichts gefunden');return}
   undoClean[pid]=p.diktat;p.diktat=text;
@@ -923,8 +958,8 @@ function cleanDiktat(pid,auto){
   toast((auto?'Automatisch bereinigt: ':'')+msg);log('ok','Wiederholungsfilter'+(auto?' (automatisch)':'')+': '+msg);
 }
 async function copyDiktat(){
-  const t=(cur.diktat||'').trim();if(!t)return toast('Kein Text im Diktat-Feld');
-  try{await navigator.clipboard.writeText(t);toast(`Text kopiert (${t.length.toLocaleString('de-DE')} Zeichen)`);log('ok','Diktat-Text kopiert ('+t.length+' Zeichen)');}
+  const t=(cur.diktat||'').trim();if(!t)return toast('Kein Text im Eingabefeld');
+  try{await navigator.clipboard.writeText(t);toast(`Text kopiert (${t.length.toLocaleString('de-DE')} Zeichen)`);log('ok','Eingabetext kopiert ('+t.length+' Zeichen)');}
   catch(e){const ta=document.querySelector('[data-p="diktat"]');if(ta){ta.focus();ta.select();try{ta.setSelectionRange(0,ta.value.length)}catch(_){}}toast('Automatisches Kopieren nicht erlaubt – Text ist markiert, bitte „Kopieren“ wählen');log('warn','Kopieren fehlgeschlagen: '+((e&&e.message)||e));}
 }
 const CAP_MIC='<b>🎙 Live-Diktat</b><small>Spracherkennung des Geräts</small>';
@@ -953,6 +988,10 @@ app.addEventListener('click',e=>{
   if(a==='pasteRes'){pasteOpen[cur.id]=true;renderForm();setTimeout(()=>{const t=$('#resIn');if(t){t.focus();t.scrollIntoView({block:'center'})}},50);return}
   if(a==='resApply')return resApply();
   if(a==='resCancel'){delete pasteOpen[cur.id];renderForm();return}
+  if(a==='preSave'){preStore(b.dataset.pk,preVal(cur,b.dataset.f));preOpen=true;renderForm();toast('Gemerkt – steht jetzt in der Auswahl');return}
+  if(a==='preDel'){const S=preGet(),k=b.dataset.pk,v=preVal(cur,b.dataset.f);S[k]=(S[k]||[]).filter(x=>x!==v);prePut(S);preOpen=true;renderForm();toast('Aus der Auswahlliste entfernt (im Protokoll bleibt der Wert stehen)');return}
+  if(a==='preAdd'){const f=b.dataset.f,inp=document.getElementById('preIn-'+f),v=inp&&inp.value.trim();if(!v)return toast('Erst einen Wert eingeben');delete preNew[f];preStore(b.dataset.pk,v);preOpen=true;preApply(f,v);return}
+  if(a==='preCancel'){delete preNew[b.dataset.f];preOpen=true;renderForm();return}
   if(a==='micScan'){micScan(true);return}
   if(a==='recGo'){recStart();return}
   if(a==='recPause'){recPause();return}
@@ -1072,6 +1111,9 @@ function micSelHTML(){const id=micId(),known=MICS.some(m=>m.id===id),hasLabels=M
 function micHTML(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return'';
   const note=micId()&&!dictTrackOK()?`<p class="hint" style="margin:0 0 8px">Gilt für ⏺ Aufnehmen. Das Live-Diktat kann in diesem Browser nur das System-Mikrofon nutzen${IS_IOS?' – auf dem iPhone ist das automatisch ein angeschlossenes Headset bzw. Bluetooth-Mikrofon':''}.</p>`:'';
   return `<div class="micsel">${micSelHTML()}<button class="btn sm" data-a="micScan" title="Liste aktualisieren" aria-label="Mikrofonliste aktualisieren">↻</button></div>${note}`}
+document.addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.pre;if(!f)return;preOpen=true;if(e.target.value==='__new'){preNew[f]=true;renderForm();const i=document.getElementById('preIn-'+f);if(i)i.focus();return}delete preNew[f];preApply(f,e.target.value)});
+document.addEventListener('toggle',e=>{if(e.target.id==='preSet')preOpen=e.target.open},true);
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id&&e.target.id.startsWith('preIn-')){e.preventDefault();const b=e.target.parentNode.querySelector('[data-a=preAdd]');if(b)b.click()}});
 document.addEventListener('change',e=>{if(e.target.id!=='micSel')return;const v=e.target.value;if(v==='__scan'){e.target.value=micId();micScan(true);return}micSet(v);const m=MICS.find(x=>x.id===v);log('info','Mikrofon gewählt: '+(m?m.label:'Standard (System)')+(v&&!dictTrackOK()?' – gilt für Aufnahmen; Live-Diktat nutzt hier das System-Mikrofon':''));toast('Mikrofon: '+(m?m.label:'Standard'));renderForm()});
 if(navigator.mediaDevices){micScan(false);try{navigator.mediaDevices.addEventListener('devicechange',()=>micScan(false))}catch(_){}}
 function makeDictation(){
@@ -1463,7 +1505,7 @@ function recHTML(p){
     <p class="hint" id="recHint">${editing?'Bearbeiten: Falsch erkannte Wörter direkt im Text korrigieren. „▶︎ ab Cursor“ spielt die Stelle ab, an der der Cursor steht. Mit „Fertig“ speichern.':'Tippe auf ein Wort oder eine Zeitmarke, um die Aufnahme ab dieser Stelle zu hören. Während der Wiedergabe wird das gesprochene Wort markiert und der Text läuft mit. Die Zuordnung ist auf etwa ein bis zwei Sekunden genau.'}</p>
     <p class="note" id="audMiss" hidden>Die Audiodatei ist auf diesem Gerät nicht gespeichert (z. B. nach dem Laden einer Sicherung). <label class="btn sm">Audiodatei verknüpfen<input type="file" id="relinkIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label></p>
     <div class="trans${editing?' editing':''}" id="trans">${html}</div>
-    <div class="tools" style="margin-top:10px"><button class="btn sm" data-a="segClean">Wiederholungen entfernen</button>${undoSeg[p.id]?'<button class="btn sm" data-a="segUndo">Rückgängig</button>':''}<button class="btn sm" data-a="segToD">Transkript ins Diktat-Feld übernehmen</button><button class="btn sm" data-a="recDel">Aufnahme entfernen</button></div>
+    <div class="tools" style="margin-top:10px"><button class="btn sm" data-a="segClean">Wiederholungen entfernen</button>${undoSeg[p.id]?'<button class="btn sm" data-a="segUndo">Rückgängig</button>':''}<button class="btn sm" data-a="segToD">Transkript ins Eingabefeld übernehmen</button><button class="btn sm" data-a="recDel">Aufnahme entfernen</button></div>
   </section>`;
 }
 async function bindRec(){
@@ -1536,9 +1578,9 @@ app.addEventListener('click',e=>{
     const t=wEl?+wEl.dataset.t:sg&&cur.audio.segs[+sg.dataset.i]?cur.audio.segs[+sg.dataset.i].s:null;if(t==null)return toast('Erst in den Text tippen');seekPlay(t)}
   else if(a==='segClean')cleanSegs(cur.id,false);
   else if(a==='segUndo'){const u=undoSeg[cur.id];if(u){cur.audio.segs=u;delete undoSeg[cur.id];changed();renderForm();toast('Rückgängig gemacht')}}
-  else if(a==='segToD'){if(editing){saveEdits();editing=false}const t=cur.audio.segs.map(g=>g.t).join(' ').replace(/\s+/g,' ').trim();undoClean[cur.id]=cur.diktat||'';cur.diktat=`${cur.audio.hdr||`[Abschrift: ${cur.audio.name} · ${tsf(cur.audio.dur)} min]`}\n${t}`;changed();renderForm();toast('Transkript ins Diktat-Feld übernommen – „Bereinigung rückgängig“ stellt den alten Text her');log('info','Transkript ins Diktat-Feld übernommen')}
+  else if(a==='segToD'){if(editing){saveEdits();editing=false}const t=cur.audio.segs.map(g=>g.t).join(' ').replace(/\s+/g,' ').trim();undoClean[cur.id]=cur.diktat||'';cur.diktat=`${cur.audio.hdr||`[Abschrift: ${cur.audio.name} · ${tsf(cur.audio.dur)} min]`}\n${t}`;changed();renderForm();toast('Transkript ins Eingabefeld übernommen – „Bereinigung rückgängig“ stellt den alten Text her');log('info','Transkript ins Eingabefeld übernommen')}
   else if(a==='recDel'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich entfernen?';setTimeout(()=>{b.dataset.sure='';b.textContent='Aufnahme entfernen'},3000);return}
-    const id=cur.audio.id;aud.pause();IDB.del(id).catch(()=>{});delete cur.audio;audId=null;changed();renderForm();toast('Aufnahme entfernt (der Diktat-Text bleibt)');log('info','Aufnahme entfernt')}
+    const id=cur.audio.id;aud.pause();IDB.del(id).catch(()=>{});delete cur.audio;audId=null;changed();renderForm();toast('Aufnahme entfernt (der Eingabetext bleibt)');log('info','Aufnahme entfernt')}
 });
 app.addEventListener('input',e=>{if(e.target.id==='pSeek'){seeking=true;hl(+e.target.value,false)}if(e.target.id==='pRate'){aud.playbackRate=+e.target.value}});
 app.addEventListener('change',e=>{
