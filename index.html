@@ -224,7 +224,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.20',APP_DATE='30.11.2026';
+const APP_VERSION='1.21',APP_DATE='30.11.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -256,7 +256,7 @@ const hdrTitle=txt=>{const m=String(txt||'').match(/\[Abschrift: ([^·\]\n]+?)\s
 const modeKey=p=>{const a=(p&&p.art)||'';return/jurist/i.test(a)?'legal':/vortrag|vorlesung/i.test(a)?'lecture':'meeting'};
 const isLec=p=>modeKey(p)!=='meeting';
 const isLegal=p=>modeKey(p)==='legal';
-const MO=p=>MODES[modeKey(p)];
+const MO=p=>MODES[modeKey(p)];const MLAB={meeting:'Besprechung',lecture:'Vortrag / Vorlesung',legal:'Jur. Seminar / AG'};
 const TL=(p,k)=>MO(p).typ[k]||TYP[k]||k;
 const legend=p=>Object.entries(MO(p).typ).map(([k,v])=>k+' = '+v).join(' · ');
 const ARTEN=['Besprechung','Projektbesprechung','Jour fixe','Workshop','Teamsitzung','Abstimmung mit Partnern','Vortrag / Vorlesung','Juristisches Seminar / AG','Sonstiges'];
@@ -290,7 +290,7 @@ async function remote(id){
   if(again.size){const n=[...again][0];again.delete(n);remote(n)}
 }
 function changed(){
-  if(cur.beispiel){cur.beispiel=false;const n=$('#form .note');if(n)n.remove()}
+  if(cur.beispiel){cur.beispiel=false;cur.wasSample=true;const n=$('#form .note');if(n)n.remove()}
   cur.updated=Date.now();setSt('Speichere …');
   clearTimeout(saveT);saveT=setTimeout(()=>{lsSave();coll?remote(cur.id):setSt('Lokal gespeichert')},800);
   renderTasks();renderPick();
@@ -501,9 +501,7 @@ function parseDateDE(s){s=String(s||'').trim();let m=s.match(/(\d{4})-(\d{2})-(\
   m=s.toLowerCase().match(/(\d{1,2})\.\s*([a-zäö]+)\s+(\d{4})/);if(m&&MON[m[2]])return `${m[3]}-${String(MON[m[2]]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;return''}
 const HEADMAP=[[/^(titel|thema|fall)$/,'titel'],[/^(vortragende[r]?|referent(in)?|dozent(in)?|ag-leitung|leitung|sitzungsleitung)$/,'leitung'],[/^(veranstaltung|reihe|kurs|ag)$/,'veranstaltung'],[/^rechtsgebiet$/,'rechtsgebiet'],[/^datum$/,'datum'],[/^(zeit|uhrzeit)$/,'zeit'],[/^beginn$/,'beginn'],[/^ende$/,'ende'],[/^(ort|raum)$/,'ort']];
 const HEADNAME={titel:'Titel',leitung:'Leitung/Vortragende',veranstaltung:'Veranstaltung',rechtsgebiet:'Rechtsgebiet',datum:'Datum',beginn:'Beginn',ende:'Ende',ort:'Ort'};
-function headFromSummary(){
-  const p=cur,z=p.zusammenfassung||'';if(!z.trim())return toast('Keine Zusammenfassung vorhanden');
-  const set={},unk=[];
+function eckParse(z){const set={},unk=[];
   for(const raw of z.split('\n')){const m=raw.match(/^\s*[-*•]?\s*\**([A-Za-zÄÖÜäöü-]+(?:\s[A-Za-zÄÖÜäöü-]+)?)\**\s*:\s*\**(.*?)\**\s*$/);if(!m)continue;
     const key=m[1].toLowerCase().trim(),val=m[2].trim(),f=(HEADMAP.find(h=>h[0].test(key))||[])[1];if(!f||f in set)continue;
     if(!val||UNK.test(val)){if(f==='zeit'){unk.push('beginn','ende')}else unk.push(f);set[f]=null;continue}
@@ -511,6 +509,14 @@ function headFromSummary(){
     else if(f==='zeit'){const t=[...val.matchAll(/(\d{1,2})[:.](\d{2})/g)].map(x=>x[1].padStart(2,'0')+':'+x[2]);if(t[0])set.beginn=t[0];if(t[1])set.ende=t[1];if(!t.length)unk.push('beginn','ende')}
     else if(f==='beginn'||f==='ende'){const t=val.match(/(\d{1,2})[:.](\d{2})/);if(t)set[f]=t[1].padStart(2,'0')+':'+t[2]}
     else set[f]=val.slice(0,200)}
+  return{set,unk}}
+/* füllt nur leere Kopffelder aus „## Eckdaten“ (nach einer KI-Übernahme) */
+function eckFill(p){const z=p.zusammenfassung||'';if(!/eckdaten/i.test(z))return 0;const {set,unk}=eckParse(z);let n=0;
+  for(const [k,v] of Object.entries(set)){if(v==null||(k!=='datum'&&!kfree(p,k)))continue;if(k==='titel'&&p.titel&&!p.titelAuto)continue;p[k]=v;n++}
+  p.unbekannt=[...new Set((p.unbekannt||[]).concat(unk))].filter(k=>!String(p[k]||'').trim());return n}
+function headFromSummary(){
+  const p=cur,z=p.zusammenfassung||'';if(!z.trim())return toast('Keine Zusammenfassung vorhanden');
+  const {set,unk}=eckParse(z);
   const keys=Object.keys(set).filter(k=>set[k]!=null);
   if(!keys.length&&!unk.length)return toast('Keine Eckdaten gefunden – die Zusammenfassung braucht einen Abschnitt „## Eckdaten“ mit Zeilen wie „- Ort: …“');
   undoAll[p.id]=clone(Object.fromEntries(Object.entries(p).filter(([k])=>k!=='id'&&k!=='updated')));
@@ -599,30 +605,69 @@ Bisheriger Titel: ${p.titel||'keiner'}
 
 Abschrift:
 ${src}`};
+
+/* ---------- KI-Antworten vereinheitlichen (Claude, ChatGPT, Gemini …) ---------- */
+const kfree=(p,k)=>{const v=String(p[k]==null?'':p[k]).trim();return!v||UNK.test(v)||(p.unbekannt||[]).includes(k)};
+const TYPW=[[/^(b$|beschluss|entscheidung)/i,'B'],[/^(a$|aufgabe|todo|to-do|nacharbeit|aktion)/i,'A'],[/^(i$|info|sachstand|hinweis)/i,'I'],[/^(k$|kern)/i,'K'],[/^(d$|definition|begriff)/i,'D'],[/^(p$|pr[üu]fung)/i,'P'],[/^(f$|frage|offen)/i,'F'],[/^(n$|norm|vorschrift|§)/i,'N'],[/^(s$|streit)/i,'S'],[/^(r$|rechtsprechung|urteil|bgh|bverfg)/i,'R'],[/^(t$|tipp|klausur|merk)/i,'T']];
+function kiNorm(v){
+  if(!v||typeof v!=='object')return v;
+  const key=k=>String(k).toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z]/g,'');
+  const low=o=>{const r={};if(o&&typeof o==='object'&&!Array.isArray(o))for(const [k,x] of Object.entries(o))r[key(k)]=x;return r};
+  const r=low(v),k=Object.assign({},low(r.eckdaten),low(r.kopfdaten),low(r.kopf));
+  const str=x=>x==null?'':typeof x==='string'?x.trim():typeof x==='number'?String(x):'';
+  const pick=(...ns)=>{for(const n of ns){const x=str(k[n])||str(r[n]);if(x&&!UNK.test(x))return x}return''};
+  const tm=x=>{const m=String(x||'').match(/(\d{1,2})[:.](\d{2})/);return m?m[1].padStart(2,'0')+':'+m[2]:''};
+  let beginn=tm(pick('beginn','start','von')),ende=tm(pick('ende','bis','end'));
+  {const z=pick('zeit','uhrzeit');if(z){const t=[...z.matchAll(/(\d{1,2})[:.](\d{2})/g)].map(m=>m[1].padStart(2,'0')+':'+m[2]);beginn=beginn||t[0]||'';ende=ende||t[1]||''}}
+  const tn=k.teilnehmende||r.teilnehmende||k.teilnehmer||r.teilnehmer||k.anwesende||r.anwesende;
+  const kopf={titel:pick('titel','thema','title','fall'),datum:parseDateDE(pick('datum','date')),beginn,ende,ort:pick('ort','raum','location'),
+    leitung:pick('leitung','vortragende','vortragender','referent','referentin','dozent','dozentin','agleitung','sitzungsleitung','moderation'),
+    veranstaltung:pick('veranstaltung','lehrveranstaltung','kurs','reihe','ag'),rechtsgebiet:pick('rechtsgebiet'),
+    teilnehmende:Array.isArray(tn)?tn.map(x=>typeof x==='string'?x:str(x&&(x.name||x.Name))).filter(Boolean):typeof tn==='string'?tn.split(/[,;]\s*/).filter(Boolean):[]};
+  const raw=[r.tops,r.themen,r.tagesordnung,r.tagesordnungspunkte,r.abschnitte,r.gliederung,r.punkte].find(Array.isArray)||[];
+  const ent=e=>{if(typeof e==='string')return e.trim()?{typ:'',text:e.trim()}:null;const o=low(e);let t=str(o.typ||o.type||o.art||o.kategorie);const w=TYPW.find(x=>x[0].test(t));
+    return{typ:w?w[1]:t.toUpperCase().slice(0,1),text:str(o.text||o.inhalt||o.beschreibung||o.punkt),wer:str(o.wer||o.verantwortlich||o.zustaendig),bis:parseDateDE(str(o.bis||o.frist||o.termin))}};
+  const items=raw.map(t=>{if(typeof t==='string')return{titel:t.trim(),verantw:'',notiz:'',eintraege:[]};const o=low(t);
+    const es=[o.eintraege,o.entries,o.punkte,o.items,o.ergebnisse].find(Array.isArray)||[];
+    return{titel:str(o.titel||o.thema||o.title||o.top||o.name),verantw:str(o.verantw||o.verantwortlich),notiz:str(o.notiz||o.inhalt||o.text||o.beschreibung||o.zusammenfassung),eintraege:es.map(ent).filter(Boolean)}}).filter(t=>t.titel||t.notiz||t.eintraege.length);
+  let sum=r.zusammenfassung!=null?r.zusammenfassung:r.summary!=null?r.summary:r.kurzfassung;
+  if(Array.isArray(sum))sum=sum.map(x=>'- '+str(x)).join('\n');sum=str(sum);
+  const nx=low(r.naechster||r.naechstertermin||r.naechstessitzung);
+  return{kopf,titel:kopf.titel,vortragende:kopf.leitung,veranstaltung:kopf.veranstaltung,rechtsgebiet:kopf.rechtsgebiet,datum:kopf.datum,beginn,ende,ort:kopf.ort,
+    zusammenfassung:sum,tops:items,themen:items,korrekturen:Array.isArray(r.korrekturen)?r.korrekturen:[],
+    naechster:{datum:parseDateDE(str(nx.datum)),zeit:tm(str(nx.zeit||nx.uhrzeit)),ort:str(nx.ort)},
+    _kind:Array.isArray(r.tops)||Array.isArray(r.tagesordnung)?'meeting':Array.isArray(r.themen)?'lecture':''}}
+/* Beispielprotokoll: vor der ersten Übernahme leeren, damit die KI-Daten nicht mit Beispieldaten gemischt werden */
+function freshFromSample(p){if(!p.beispiel&&!p.wasSample)return;['titel','ort','leitung','veranstaltung','rechtsgebiet','beginn','ende','verteiler','zusammenfassung'].forEach(k=>p[k]='');
+  p.tops=[];p.teilnehmer=[{name:'',org:'',status:'anwesend'}];p.naechster={datum:'',zeit:'',ort:''};p.unbekannt=[];delete p.beispiel;delete p.wasSample;log('info','Beispielinhalt vor der KI-Übernahme geleert')}
 function applySum(p,v){
-  if(!v||typeof v!=='object')throw{code:'empty'};
+  if(!v||typeof v!=='object')throw{code:'empty'};v=kiNorm(v);
   const S=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'';
   const th=Array.isArray(v.themen)?v.themen:[];
   const sum=S(v.zusammenfassung,20000).replace(/^```[a-z]*\n?|```$/g,'').trim();
-  if(!th.length&&!sum)throw{code:'empty'};
+  if(!th.length&&!sum&&!v.titel)throw{code:'empty'};
   undoAll[p.id]=clone(Object.fromEntries(Object.entries(p).filter(([k])=>k!=='id'&&k!=='updated')));
   if(!isLec(p))p.art='Vortrag / Vorlesung';
-  if(S(v.titel,200)&&(!p.titel||p.beispiel||p.titelAuto)){p.titel=S(v.titel,200);p.titelAuto=true}
-  if(S(v.vortragende,120)&&!p.leitung)p.leitung=S(v.vortragende,120);
-  if(S(v.veranstaltung,200)&&!p.veranstaltung)p.veranstaltung=S(v.veranstaltung,200);
-  if(/^\d{4}-\d{2}-\d{2}$/.test(v.datum||''))p.datum=v.datum;
-  if(/^\d{2}:\d{2}$/.test(v.beginn||'')&&!p.beginn)p.beginn=v.beginn;
-  if(/^\d{2}:\d{2}$/.test(v.ende||'')&&!p.ende)p.ende=v.ende;
-  if(S(v.ort,120)&&!p.ort)p.ort=S(v.ort,120);
-  if(S(v.rechtsgebiet,120)&&!p.rechtsgebiet)p.rechtsgebiet=S(v.rechtsgebiet,120);
-  p.unbekannt=['ort','veranstaltung','leitung'].concat(isLegal(p)?['rechtsgebiet']:[]).filter(k=>!p[k]);
+  freshFromSample(p);const filled=[];
+  if(S(v.titel,200)&&(kfree(p,'titel')||p.titelAuto)){p.titel=S(v.titel,200);p.titelAuto=true;filled.push('Titel')}
+  if(S(v.vortragende,120)&&kfree(p,'leitung')){p.leitung=S(v.vortragende,120);filled.push(isLegal(p)?'AG-Leitung':'Vortragende')}
+  if(S(v.veranstaltung,200)&&kfree(p,'veranstaltung')){p.veranstaltung=S(v.veranstaltung,200);filled.push('Veranstaltung')}
+  if(/^\d{4}-\d{2}-\d{2}$/.test(v.datum||'')){p.datum=v.datum;filled.push('Datum')}
+  if(/^\d{2}:\d{2}$/.test(v.beginn||'')&&kfree(p,'beginn')){p.beginn=v.beginn;filled.push('Beginn')}
+  if(/^\d{2}:\d{2}$/.test(v.ende||'')&&kfree(p,'ende')){p.ende=v.ende;filled.push('Ende')}
+  if(S(v.ort,120)&&kfree(p,'ort')){p.ort=S(v.ort,120);filled.push('Ort')}
+  if(isLegal(p)&&S(v.rechtsgebiet,120)&&kfree(p,'rechtsgebiet')){p.rechtsgebiet=S(v.rechtsgebiet,120);filled.push('Rechtsgebiet')}
   p.teilnehmer=[{name:'',org:'',status:'anwesend'}];p.verteiler='';
-  if(sum)p.zusammenfassung=sum;
+  if(sum){if((p.zusammenfassung||'').trim()&&p.zusammenfassung!==sum)undoSum[p.id]=p.zusammenfassung;p.zusammenfassung=sum}
+  if(eckFill(p))filled.push('Eckdaten');
+  p.unbekannt=['ort','veranstaltung','leitung'].concat(isLegal(p)?['rechtsgebiet']:[]).filter(k=>!String(p[k]||'').trim());
   setKorr(p,v);
-  if(th.length)p.tops=th.filter(t=>t&&S(t.titel,200)).map(t=>({titel:S(t.titel,200),verantw:'',notiz:S(t.notiz,4000),eintraege:(Array.isArray(t.eintraege)?t.eintraege:[]).map(e=>mkE(e,isLegal(p)?['N','D','S','R','T','A']:['K','D','P','A','F'])).filter(Boolean)}));
+  if(th.length){const ok=isLegal(p)?['N','D','S','R','T','A']:['K','D','P','A','F'];p.tops=th.filter(t=>t&&(S(t.titel,200)||S(t.notiz,10))).map(t=>{const es=Array.isArray(t.eintraege)?t.eintraege:[],ex=es.filter(e=>e&&e.text&&!mkE(e,ok)).map(e=>'- '+String(e.text).trim());
+    return{titel:S(t.titel,200)||'Ohne Titel',verantw:'',notiz:[S(t.notiz,4000),ex.join('\n')].filter(Boolean).join('\n'),eintraege:es.map(e=>mkE(e,ok)).filter(Boolean)}})}
   if(!p.tops.length)p.tops=[{titel:'',verantw:'',notiz:'',eintraege:[]}];
   changed();renderForm();
-  toast(`Mitschrift erstellt: ${p.tops.length} Themen und Zusammenfassung – „Übernahme rückgängig“ stellt den alten Stand her`);log('ok',`Mitschrift erstellt: ${p.tops.length} Themen, Zusammenfassung ${(p.zusammenfassung||'').length} Zeichen`);
+  const nT=p.tops.filter(t=>t.titel).length;
+  toast(`Übernommen: ${filled.length?filled.join(', ')+', ':''}${nT} Themen${sum?', Zusammenfassung':''} – „Übernahme rückgängig“ stellt den alten Stand her`);log('ok',`Mitschrift übernommen (${MLAB[modeKey(p)]}): Kopfdaten ${filled.join(', ')||'–'} · ${nT} Themen · Zusammenfassung ${(p.zusammenfassung||'').length} Zeichen`);
 }
 async function kiSum(b){
   const p=cur,src=kiSrc(p);
@@ -652,17 +697,18 @@ Teilnehmende: ${p.teilnehmer.map(x=>x.name).filter(Boolean).join(', ')||'unbekan
 Diktat:
 ${raw}`};
 function applyAll(p,v){
-  const tops=v&&Array.isArray(v.tops)?v.tops:[];
-  if(!tops.length)throw {code:'empty'};
+  v=kiNorm(v);const tops=v&&Array.isArray(v.tops)?v.tops:[];
+  if(!tops.length&&!(v&&v.zusammenfassung))throw {code:'empty'};
   undoAll[p.id]=clone(Object.fromEntries(Object.entries(p).filter(([k])=>k!=='id'&&k!=='updated')));
+  freshFromSample(p);const filled=[];
   {const k=v.kopf||{},S=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'';
-   if(S(k.titel,200)&&(!p.titel||p.titelAuto)){p.titel=S(k.titel,200);p.titelAuto=true}
-   if(/^\d{4}-\d{2}-\d{2}$/.test(k.datum||''))p.datum=k.datum;
-   if(/^\d{2}:\d{2}$/.test(k.beginn||'')&&!p.beginn)p.beginn=k.beginn;
-   if(/^\d{2}:\d{2}$/.test(k.ende||'')&&!p.ende)p.ende=k.ende;
-   if(S(k.ort,120)&&!p.ort)p.ort=S(k.ort,120);
-   if(S(k.leitung,120)&&!p.leitung)p.leitung=S(k.leitung,120);
-   if(Array.isArray(k.teilnehmende)&&!p.teilnehmer.some(t=>t.name)){const ns=k.teilnehmende.map(x=>S(x,80)).filter(Boolean).slice(0,60);if(ns.length)p.teilnehmer=ns.map(name=>({name,org:'',status:'anwesend'}))}
+   if(S(k.titel,200)&&(kfree(p,'titel')||p.titelAuto)){p.titel=S(k.titel,200);p.titelAuto=true;filled.push('Titel')}
+   if(/^\d{4}-\d{2}-\d{2}$/.test(k.datum||'')){p.datum=k.datum;filled.push('Datum')}
+   if(/^\d{2}:\d{2}$/.test(k.beginn||'')&&kfree(p,'beginn')){p.beginn=k.beginn;filled.push('Beginn')}
+   if(/^\d{2}:\d{2}$/.test(k.ende||'')&&kfree(p,'ende')){p.ende=k.ende;filled.push('Ende')}
+   if(S(k.ort,120)&&kfree(p,'ort')){p.ort=S(k.ort,120);filled.push('Ort')}
+   if(S(k.leitung,120)&&kfree(p,'leitung')){p.leitung=S(k.leitung,120);filled.push('Leitung')}
+   if(Array.isArray(k.teilnehmende)&&!p.teilnehmer.some(t=>t.name)){const ns=k.teilnehmende.map(x=>S(x,80)).filter(Boolean).slice(0,60);if(ns.length){p.teilnehmer=ns.map(name=>({name,org:'',status:'anwesend'}));filled.push(ns.length+' Teilnehmende')}}
    if(isLec(p))p.art='Besprechung'}
   p.tops=p.tops.filter(t=>t.titel||t.notiz||t.eintraege.length);
   let n=0;
@@ -673,7 +719,8 @@ function applyAll(p,v){
     if(!t){t={titel:ti,verantw:'',notiz:'',eintraege:[]};p.tops.push(t)}
     if(!t.verantw&&typeof rt.verantw==='string')t.verantw=rt.verantw.slice(0,80);
     if(typeof rt.notiz==='string'&&rt.notiz.trim())t.notiz=(t.notiz.trim()?t.notiz.trim()+'\n\n':'')+rt.notiz.trim();
-    (Array.isArray(rt.eintraege)?rt.eintraege:[]).forEach(e=>{const x=mkE(e,['I','B','A']);if(x&&!t.eintraege.some(y=>y.text.toLowerCase()===x.text.toLowerCase()))t.eintraege.push(x)});
+    const extra=[];(Array.isArray(rt.eintraege)?rt.eintraege:[]).forEach(e=>{const x=mkE(e,['I','B','A']);if(!x){if(e&&e.text)extra.push('- '+String(e.text).trim());return}if(!t.eintraege.some(y=>y.text.toLowerCase()===x.text.toLowerCase()))t.eintraege.push(x)});
+    if(extra.length)t.notiz=(t.notiz.trim()?t.notiz.trim()+'\n':'')+extra.join('\n');
     n++;
   });
   if(typeof v.zusammenfassung==='string'&&v.zusammenfassung.trim()){const z=v.zusammenfassung.trim().replace(/^```[a-z]*\n?|```$/g,'').trim().slice(0,8000);if(z){if((p.zusammenfassung||'').trim())undoSum[p.id]=p.zusammenfassung;p.zusammenfassung=z}}
@@ -681,7 +728,7 @@ function applyAll(p,v){
   const nx=v.naechster||{};p.naechster=p.naechster||{datum:'',zeit:'',ort:''};
   if(!p.naechster.datum&&/^\d{4}-\d{2}-\d{2}$/.test(nx.datum||'')){p.naechster.datum=nx.datum;if(/^\d{2}:\d{2}$/.test(nx.zeit||''))p.naechster.zeit=nx.zeit;if(typeof nx.ort==='string')p.naechster.ort=nx.ort.slice(0,120)}
   if(!p.tops.length)p.tops.push({titel:'',verantw:'',notiz:'',eintraege:[]});
-  changed();renderForm();toast(`${n} Tagesordnungspunkt(e) befüllt – bitte prüfen. Der Diktat-Text bleibt erhalten.`);log('ok',`Diktat ins Protokoll übernommen: ${n} TOP(s)`);
+  changed();renderForm();toast(`Übernommen: ${filled.length?filled.join(', ')+', ':''}${n} Tagesordnungspunkt(e)${(v.zusammenfassung||'')?', Zusammenfassung':''} – bitte prüfen. Der Diktat-Text bleibt erhalten.`);log('ok',`Diktat ins Protokoll übernommen: Kopfdaten ${filled.join(', ')||'–'} · ${n} TOP(s) · Zusammenfassung ${(p.zusammenfassung||'').length} Zeichen`);
 }
 async function kiAll(b){
   const raw=(cur.diktat||'').trim();if(!raw)return toast('Erst etwas diktieren oder eintippen');
@@ -706,10 +753,11 @@ function resApply(){
   if(!v&&pr.truncated)return toast('Antwort ist abgeschnitten – im Chat „weiter“ schreiben und den Rest hier direkt unten anhängen, dann erneut übernehmen');
   if(pr.truncated)setTimeout(()=>toast('Antwort war abgeschnitten – übernommen, was vollständig war. Ggf. „weiter“ anfordern und erneut einfügen.'),1600);
   try{
-    if(v&&(Array.isArray(v.themen)||typeof v.zusammenfassung==='string')){applySum(cur,v)}
-    else if(v&&Array.isArray(v.tops)){applyAll(cur,v)}
-    else if(isLec(cur)){undoSum[cur.id]=cur.zusammenfassung||'';cur.zusammenfassung=txt.replace(/^```[a-z]*\n?|```$/g,'').trim();changed();toast('Text als Zusammenfassung übernommen')}
-    else return toast('Keine passende Antwort erkannt – bitte die komplette JSON-Antwort einfügen');
+    // Der gewählte Modus bleibt immer erhalten – die Antwort wird passend zum Modus übernommen
+    if(v&&typeof v==='object'){const n=kiNorm(v);
+      if(n._kind&&n._kind!==(isLec(cur)?'lecture':'meeting'))log('info',`KI-Antwort hat die Form für ${n._kind==='meeting'?'Besprechungen':'Vorträge'} – wird in den aktuellen Modus „${MLAB[modeKey(cur)]}“ übernommen`);
+      isLec(cur)?applySum(cur,v):applyAll(cur,v)}
+    else{undoSum[cur.id]=cur.zusammenfassung||'';cur.zusammenfassung=txt.replace(/^```[a-z]*\n?|```$/g,'').trim();const k=eckFill(cur);changed();toast('Kein JSON erkannt – Text als Zusammenfassung übernommen'+(k?`, ${k} Kopffelder aus den Eckdaten`:''))}
     delete pasteOpen[cur.id];renderForm();
   }catch(e){toast('Antwort enthielt keine verwertbaren Inhalte')}
 }
