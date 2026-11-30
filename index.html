@@ -103,7 +103,8 @@ h2{font-size:22px;line-height:1.1;margin:0 0 14px;display:flex;align-items:basel
 .optbody{display:grid;gap:12px;padding:4px 14px 14px;border-top:1px solid var(--line);padding-top:12px}
 .orow{display:grid;grid-template-columns:7em minmax(0,1fr);gap:10px;align-items:start}.olab{font-size:13px;font-weight:700;color:var(--mute);padding-top:9px;text-transform:uppercase;letter-spacing:.04em}
 @media(max-width:600px){.orow{grid-template-columns:1fr;gap:4px}.olab{padding-top:0}}
-.recs{display:grid;gap:8px;margin:0 0 10px}.reclist{display:flex;flex-wrap:wrap;gap:4px;padding:3px;border-radius:12px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line)}.reclist button{min-height:36px;padding:2px 12px;border:0;border-radius:9px;background:transparent;color:var(--mute);font:inherit;font-size:14px;cursor:pointer}.reclist button b{color:var(--ink)}.reclist button[aria-pressed=true]{background:var(--raise);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.14),0 0 0 1px var(--line)}.recact{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.recs{display:grid;gap:8px;margin:0 0 10px}.reclist{display:flex;flex-wrap:wrap;gap:4px;padding:3px;border-radius:12px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line)}.reclist button{min-height:36px;padding:2px 12px;border:0;border-radius:9px;background:transparent;color:var(--mute);font:inherit;font-size:14px;cursor:pointer}.reclist button b{color:var(--ink)}.reclist button[aria-pressed=true]{background:var(--raise);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.14),0 0 0 1px var(--line)}.derived{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}.derived h3{font-size:15px;margin:0 0 8px}.der{display:grid;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--raise);margin-bottom:8px}.dertop{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.der audio{width:100%;height:36px}
+.recact{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 .chkrow{display:flex;gap:10px;align-items:flex-start;font-size:15px;padding-top:6px}.chkrow input{margin-top:1px}.spk{display:inline-block;font-size:12.5px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--well);border:1px solid var(--line);margin-right:6px;vertical-align:1px}
 .presel{display:flex;gap:6px;align-items:center}.presel select{flex:1 1 auto;min-width:0;min-height:42px}.pre{margin:4px 0 12px}
 .kigrid{display:grid;gap:8px}.kirow{display:flex;gap:6px;flex-wrap:wrap}.kirow input{flex:1 1 200px}
@@ -252,7 +253,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.25',APP_DATE='30.11.2026';
+const APP_VERSION='1.26',APP_DATE='30.11.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -351,8 +352,9 @@ function recsHTML(p){const L=allRecs(p);if(!L.length)return'';const hm=t=>{if(!t
     ${L.length>1?`<div class="reclist" role="group" aria-label="Aufnahmen dieses Protokolls">${L.map((x,i)=>`<button data-a="recPick" data-i="${i}" aria-pressed="${x===p.audio}" title="${esc(x.name)}"><b>${i+1}</b>${x.rec?` · ${hm(x.rec)} Uhr`:''} · ${tsf(x.dur)} min</button>`).join('')}</div>`:''}
     <div class="recact"><span class="hint" style="margin:0">${L.length} Aufnahme${L.length>1?'n':''} · zusammen ${tsf(tot)} min</span>
       ${L.length>1?'<button class="btn sm dl" data-a="recZip" title="Alle Aufnahmen dieses Protokolls in einer ZIP-Datei">⬇ Alle herunterladen (.zip)</button>':''}
-      <button class="btn sm dl" data-a="recJoin" title="${L.length>1?'Alle Aufnahmen in zeitlicher Reihenfolge zu einer Datei zusammensetzen':'Aufnahme als bereinigte Gesamtdatei erstellen'}">⧉ Gesamtdatei erstellen</button>
-      <label class="chkrow" style="padding:0"><input type="checkbox" id="trimBox"${trimOn()?' checked':''}> leere Stellen entfernen</label></div>
+      <button class="btn sm dl" data-a="recJoin" title="Alle Aufnahmen in zeitlicher Reihenfolge zu einer Datei zusammensetzen – sie bleibt im Protokoll">⧉ Gesamtdatei erstellen</button>
+</div>
+    ${derivedHTML(p)}
   </div>`}
 function recSelect(i){const p=cur,L=allRecs(p),x=L[i];if(!x||x===p.audio)return;if(editing){saveEdits();editing=false}aud.pause();
   p.recs=(p.recs||[]).filter(r=>r!==x);if(p.audio)p.recs.push(p.audio);p.audio=x;audId=null;changed();renderForm();log('info','Aufnahme gewechselt: '+x.name)}
@@ -390,24 +392,47 @@ function loadLame(){if(window.lamejs)return Promise.resolve(window.lamejs);retur
 function wavBlob(chunks,SR){const n=chunks.reduce((a,c)=>a+c.length,0),h=new DataView(new ArrayBuffer(44)),w=(o,s)=>{for(let i=0;i<s.length;i++)h.setUint8(o+i,s.charCodeAt(i))};
   w(0,'RIFF');h.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);h.setUint32(24,SR,true);h.setUint32(28,SR*2,true);h.setUint16(32,2,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,n*2,true);
   return new Blob([h.buffer,...chunks],{type:'audio/wav'})}
-async function recJoin(){const L=allRecs(cur);if(!L.length)return;if(asrBusy)return toast('Es läuft gerade eine Abschrift');if(recM)return toast('Erst die laufende Aufnahme beenden');
-  const trim=trimOn(),SR=IS_IOS?16000:22050;asrBusy=true;asrCancel=false;keepAwake('asr',true);const t0=Date.now();
-  try{let lame=null;try{asrUI('Lade MP3-Encoder …',0);lame=await loadLame()}catch(x){log('warn','MP3-Encoder nicht verfügbar – Gesamtdatei wird als WAV erstellt: '+((x&&x.message)||x))}
-    const mp3=lame?new lame.Mp3Encoder(1,SR,SR>16000?64:48):null,outC=[],gap=new Int16Array(Math.round(SR*.6));let tin=0,tout=0,cut=0,used=0;
-    const put=async a=>{if(mp3){const B=1152*40;for(let o=0;o<a.length;o+=B){const e=mp3.encodeBuffer(a.subarray(o,o+B));if(e.length)outC.push(new Uint8Array(e));if(o%(B*25)===0)await new Promise(r=>setTimeout(r,0))}}else outC.push(a.slice())};
+/* Erstellte Dateien (Gesamtdatei, Version ohne Pausen) bleiben im Protokoll; Download nur auf Wunsch */
+async function mkEncoder(SR){let lame=null;try{asrUI('Lade MP3-Encoder …',0);lame=await loadLame()}catch(x){log('warn','MP3-Encoder nicht verfügbar – Datei wird als WAV erstellt: '+((x&&x.message)||x))}
+  const mp3=lame?new lame.Mp3Encoder(1,SR,SR>16000?64:48):null,out=[];let n=0;
+  return{mp3:!!mp3,ext:mp3?'mp3':'wav',
+    async put(a){n+=a.length;if(mp3){const B=1152*40;for(let o=0;o<a.length;o+=B){const e=mp3.encodeBuffer(a.subarray(o,o+B));if(e.length)out.push(new Uint8Array(e));if(o%(B*25)===0)await new Promise(r=>setTimeout(r,0))}}else out.push(a.slice())},
+    end(){if(mp3){const e=mp3.flush();if(e.length)out.push(new Uint8Array(e));return new Blob(out,{type:'audio/mpeg'})}return wavBlob(out,SR)},dur:()=>n/SR}}
+async function derivedAdd(p,blob,meta){const id=nid();await IDB.put(id,blob);(p.derived=p.derived||[]).push(Object.assign({id,size:blob.size,t0:Date.now()},meta));changed();lsSave();if(cur.id===p.id)renderForm();return id}
+async function recJoin(){const p=cur,L=allRecs(p);if(!L.length)return;if(asrBusy)return toast('Es läuft gerade eine Abschrift');if(recM)return toast('Erst die laufende Aufnahme beenden');
+  const SR=IS_IOS?16000:22050;asrBusy=true;asrCancel=false;keepAwake('asr',true);const t0=Date.now();
+  try{const enc=await mkEncoder(SR),gap=new Int16Array(Math.round(SR*.6)),src=[];let used=0;
     for(let i=0;i<L.length;i++){if(asrCancel)throw new Error('cancel');const x=L[i];let b=null;try{b=await IDB.get(x.id)}catch(_){}if(!b){log('warn','Für die Gesamtdatei fehlt auf diesem Gerät: '+x.name);continue}
-      asrUI(`Gesamtdatei: lese Aufnahme ${i+1} von ${L.length} …`,i/L.length);
-      let pcm=await decodeAudio(new File([b],x.name,{type:b.type}),SR);tin+=pcm.length/SR;
-      if(trim){asrUI(`Gesamtdatei: entferne leere Stellen in Aufnahme ${i+1} …`,(i+.3)/L.length);await new Promise(r=>setTimeout(r,0));const t=trimSilence(pcm,SR);cut+=t.cut;pcm=t.pcm}
-      asrUI(`Gesamtdatei: ${mp3?'kodiere MP3':'schreibe WAV'} – Aufnahme ${i+1} von ${L.length} …`,(i+.6)/L.length);
-      if(used)await put(gap);await put(pcm);tout+=pcm.length/SR;used++;pcm=null}
+      asrUI(`Gesamtdatei: lese Aufnahme ${i+1} von ${L.length} …`,i/L.length);let pcm=await decodeAudio(new File([b],x.name,{type:b.type}),SR);
+      asrUI(`Gesamtdatei: ${enc.mp3?'kodiere MP3':'schreibe WAV'} – Aufnahme ${i+1} von ${L.length} …`,(i+.5)/L.length);
+      if(used)await enc.put(gap);await enc.put(pcm);used++;src.push(x.id);pcm=null}
     if(!used)throw new Error('Keine Audiodaten auf diesem Gerät');
-    if(mp3){const e=mp3.flush();if(e.length)outC.push(new Uint8Array(e))}
-    const blob=mp3?new Blob(outC,{type:'audio/mpeg'}):wavBlob(outC,SR),nm=`Gesamtmitschnitt ${safeName(cur.titel)} ${fmtS(cur.datum).replace(/\./g,'-')}.${mp3?'mp3':'wav'}`;
-    asrHide();log('ok',`Gesamtdatei erstellt: ${used} Aufnahme(n), ${mmss(tin)} → ${mmss(tout)} min${trim?` (${mmss(cut)} min Stille entfernt)`:''}, ${(blob.size/1048576).toFixed(1)} MB, ${mmss((Date.now()-t0)/1000)} min Rechenzeit`);
-    await dl.save({filename:nm,data:blob});toast(`Gesamtdatei: ${mmss(tout)} min${trim&&cut>1?` – ${mmss(cut)} min Stille entfernt`:''}`)}
+    const blob=enc.end(),name=`Gesamtmitschnitt ${safeName(p.titel)} ${fmtS(p.datum).replace(/\./g,'-')}.${enc.ext}`;
+    await derivedAdd(p,blob,{name,dur:+enc.dur().toFixed(2),kind:'join',src});asrHide();
+    log('ok',`Gesamtdatei erstellt: ${used} Aufnahme(n), ${mmss(enc.dur())} min, ${(blob.size/1048576).toFixed(1)} MB, ${mmss((Date.now()-t0)/1000)} min Rechenzeit`);toast('Gesamtdatei erstellt – steht unter „Erstellte Dateien“')}
   catch(x){asrHide();const m=(x&&x.message)||String(x);if(m==='cancel')toast('Abgebrochen');else{toast('Gesamtdatei fehlgeschlagen');log('error','Gesamtdatei fehlgeschlagen: '+m)}}
   finally{asrBusy=false;keepAwake('asr',false)}}
+async function derTrim(id){const p=cur,d=(p.derived||[]).find(x=>x.id===id);if(!d)return;if(asrBusy)return toast('Es läuft gerade eine Abschrift');
+  let b=null;try{b=await IDB.get(id)}catch(_){}if(!b)return toast('Datei auf diesem Gerät nicht gefunden');
+  const SR=IS_IOS?16000:22050;asrBusy=true;asrCancel=false;keepAwake('asr',true);const t0=Date.now();
+  try{asrUI('Ohne Pausen: lese Gesamtdatei …',.1);let pcm=await decodeAudio(new File([b],d.name,{type:b.type}),SR);const tin=pcm.length/SR;
+    asrUI('Ohne Pausen: suche leere Stellen …',.35);await new Promise(r=>setTimeout(r,0));const t=trimSilence(pcm,SR);pcm=null;
+    const enc=await mkEncoder(SR);asrUI(`Ohne Pausen: ${enc.mp3?'kodiere MP3':'schreibe WAV'} …`,.6);await enc.put(t.pcm);
+    const blob=enc.end(),name=d.name.replace(/\.(mp3|wav)$/i,'')+` (ohne Pausen).${enc.ext}`;
+    await derivedAdd(p,blob,{name,dur:+enc.dur().toFixed(2),kind:'trim',src:[id],cut:+t.cut.toFixed(1)});asrHide();
+    log('ok',`Version ohne Pausen erstellt: ${mmss(tin)} → ${mmss(enc.dur())} min (${mmss(t.cut)} min Stille entfernt), ${(blob.size/1048576).toFixed(1)} MB, ${mmss((Date.now()-t0)/1000)} min Rechenzeit`);
+    toast(`Ohne Pausen: ${mmss(tin)} → ${mmss(enc.dur())} min`)}
+  catch(x){asrHide();toast('Pausen entfernen fehlgeschlagen');log('error','Pausen entfernen fehlgeschlagen: '+((x&&x.message)||x))}
+  finally{asrBusy=false;keepAwake('asr',false)}}
+async function derSave(id){const d=(cur.derived||[]).find(x=>x.id===id);let b=null;try{b=await IDB.get(id)}catch(_){}if(!d||!b)return toast('Datei auf diesem Gerät nicht gefunden');
+  try{await dl.save({filename:d.name,data:b});toast('Gespeichert: '+d.name);log('ok',`Datei heruntergeladen: ${d.name} (${(b.size/1048576).toFixed(1)} MB)`)}catch(_){toast('Download abgebrochen')}}
+function derDel(id){const p=cur;p.derived=(p.derived||[]).filter(x=>x.id!==id);IDB.del(id).catch(()=>{});if(derUrl[id]){URL.revokeObjectURL(derUrl[id]);delete derUrl[id]}changed();lsSave();renderForm();toast('Datei gelöscht');log('info','Erstellte Datei gelöscht')}
+const derUrl={};
+function derivedHTML(p){const D=p.derived||[];if(!D.length)return'';
+  return `<div class="derived"><h3>Erstellte Dateien</h3>${D.map(d=>`<div class="der"><div class="dertop"><b>${esc(d.name)}</b><span class="hint" style="margin:0">${tsf(d.dur)} min · ${(d.size/1048576).toFixed(1)} MB${d.kind==='trim'&&d.cut!=null?` · ${tsf(d.cut)} min Stille entfernt`:''}</span></div>
+    <audio controls preload="none" data-did="${esc(d.id)}"></audio>
+    <div class="tools">${d.kind==='join'?`<button class="btn sm" data-a="derTrim" data-id="${esc(d.id)}" title="Neue Datei ohne lange Pausen erstellen – die Gesamtdatei bleibt unverändert">✂ Pausen entfernen</button>`:''}<button class="btn sm dl" data-a="derSave" data-id="${esc(d.id)}">⬇ Herunterladen</button><button class="btn sm" data-a="derDel" data-id="${esc(d.id)}">Löschen</button></div></div>`).join('')}</div>`}
+async function bindDerived(){for(const el of document.querySelectorAll('audio[data-did]')){const id=el.dataset.did;if(!derUrl[id]){let b=null;try{b=await IDB.get(id)}catch(_){}if(!b)continue;derUrl[id]=URL.createObjectURL(b)}if(el.isConnected)el.src=derUrl[id]}}
 /* ---------- Gespeicherte Aufnahme: neu abschreiben, herunterladen ---------- */
 async function recBlob(){const A=cur.audio;if(!A||!A.id)return null;try{const b=await IDB.get(A.id);return b||null}catch(_){return null}}
 async function recRedo(){const A=cur.audio;if(!A)return;if(asrBusy)return toast('Es läuft gerade eine Abschrift');if(recM)return toast('Erst die laufende Aufnahme beenden');
@@ -501,7 +526,7 @@ function renderForm(){
   <section class="sec"><h2>Nächster Termin</h2><div class="grid">
     ${fld('naechster.datum','Datum','date')}${fld('naechster.zeit','Uhrzeit','time')}${fld('naechster.ort','Ort / Kanal')}
   </div></section>`;
-  bindRec();
+  bindRec();bindDerived();
 }
 const undo={},undoAll={},undoClean={},undoSum={};
 function topHTML(t,i){
@@ -1133,7 +1158,7 @@ const bDel=$('#bDel');let delT;
 bDel.addEventListener('click',()=>{
   if(bDel.dataset.sure!=='1'){bDel.dataset.sure='1';bDel.textContent='Wirklich löschen?';bDel.classList.add('warn');clearTimeout(delT);delT=setTimeout(()=>{bDel.dataset.sure='';bDel.textContent='Löschen';bDel.classList.remove('warn')},3500);return}
   clearTimeout(delT);bDel.dataset.sure='';bDel.textContent='Löschen';bDel.classList.remove('warn');
-  const id=cur.id;{allRecs(docs[id]).forEach(au=>{if(au&&au.id)IDB.del(au.id).catch(()=>{})})}delete docs[id];lsSave();coll&&remote(id);
+  const id=cur.id;{allRecs(docs[id]).concat((docs[id]&&docs[id].derived)||[]).forEach(au=>{if(au&&au.id)IDB.del(au.id).catch(()=>{})})}delete docs[id];lsSave();coll&&remote(id);
   const rest=Object.values(docs).sort((a,b)=>b.updated-a.updated);
   if(rest.length)open(rest[0].id);else add(blank());toast('Protokoll gelöscht');log('info','Protokoll gelöscht');
 });
@@ -1202,7 +1227,6 @@ function micHTML(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMe
   return `<div class="micsel">${micSelHTML()}<button class="btn sm" data-a="micScan" title="Liste aktualisieren" aria-label="Mikrofonliste aktualisieren">↻</button></div>${note}`}
 document.addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.pre;if(!f)return;preOpen=true;if(e.target.value==='__new'){preNew[f]=true;renderForm();const i=document.getElementById('preIn-'+f);if(i)i.focus();return}delete preNew[f];preApply(f,e.target.value)});
 document.addEventListener('toggle',e=>{if(e.target.id==='preSet')preOpen=e.target.open},true);
-document.addEventListener('change',e=>{if(e.target.id!=='trimBox')return;try{localStorage.setItem(TRIMK,e.target.checked?'1':'0')}catch(_){}});
 {const g=$('#diarGlobal');g.checked=diarOn();if(!diarAllowed()){g.disabled=true;$('#diarNote').textContent='auf iPhone und iPad nicht verfügbar – der Speicher reicht dafür nicht'}}
 document.addEventListener('change',e=>{if(e.target.id!=='diarBox'&&e.target.id!=='diarGlobal')return;const o=e.target.id==='diarBox'?$('#diarGlobal'):null;if(o)o.checked=e.target.checked;try{localStorage.setItem(DIARK,e.target.checked?'1':'0')}catch(_){}log('info','Sprechererkennung '+(e.target.checked?'an':'aus'));toast('Sprechererkennung '+(e.target.checked?'an – gilt ab der nächsten Abschrift':'aus'))});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id&&e.target.id.startsWith('preIn-')){e.preventDefault();const b=e.target.parentNode.querySelector('[data-a=preAdd]');if(b)b.click()}});
@@ -1366,7 +1390,7 @@ const DEVLS='protokolle.asrdev',BUSYLS='protokolle.busy';
 const asrDevPref=()=>{try{return localStorage.getItem(DEVLS)||'auto'}catch(_){return'auto'}};
 const useGPU=()=>{const p=asrDevPref();if(!navigator.gpu||p==='wasm')return false;if(p==='webgpu')return true;return!IS_IOS};
 function busyMark(what,model,dev){try{localStorage.setItem(BUSYLS,JSON.stringify({what,model:model||'',dev:dev||'',t:Date.now()}))}catch(_){}}
-window.addEventListener('pagehide',()=>{try{localStorage.removeItem('protokolle.busy')}catch(_){}});
+window.addEventListener('pagehide',()=>{try{localStorage.removeItem('protokolle.busy')}catch(_){}try{if(saveT){clearTimeout(saveT);saveT=0;lsSave()}}catch(_){}});
 function busyClear(){try{localStorage.removeItem(BUSYLS)}catch(_){}}
 const devName=d=>d==='webgpu'?'WebGPU (Grafikkarte)':'CPU (WebAssembly)';
 function asrStatus(){const c=document.getElementById('asrChip');if(c)c.textContent=asrChipText();const v=document.getElementById('vLog');if(v&&!v.hidden)renderStatus()}
@@ -1699,6 +1723,9 @@ app.addEventListener('click',e=>{
   else if(a==='recPick'){recSelect(+b.dataset.i);return}
   else if(a==='recZip'){recZip();return}
   else if(a==='recJoin'){recJoin();return}
+  else if(a==='derTrim'){derTrim(b.dataset.id);return}
+  else if(a==='derSave'){derSave(b.dataset.id);return}
+  else if(a==='derDel'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich löschen?';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Löschen'}},3500);return}derDel(b.dataset.id);return}
   else if(a==='recSave'){recSave();return}
   else if(a==='recDel'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich entfernen?';setTimeout(()=>{b.dataset.sure='';b.textContent='Aufnahme entfernen'},3000);return}
     const id=cur.audio.id;aud.pause();IDB.del(id).catch(()=>{});delete cur.audio;if(cur.recs&&cur.recs.length){cur.recs.sort((x,y)=>recT(x)-recT(y));cur.audio=cur.recs.pop()}audId=null;editing=false;changed();renderForm();toast('Aufnahme entfernt (der Eingabetext bleibt)');log('info','Aufnahme entfernt')}
