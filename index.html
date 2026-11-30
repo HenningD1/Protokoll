@@ -103,7 +103,7 @@ h2{font-size:22px;line-height:1.1;margin:0 0 14px;display:flex;align-items:basel
 .optbody{display:grid;gap:12px;padding:4px 14px 14px;border-top:1px solid var(--line);padding-top:12px}
 .orow{display:grid;grid-template-columns:7em minmax(0,1fr);gap:10px;align-items:start}.olab{font-size:13px;font-weight:700;color:var(--mute);padding-top:9px;text-transform:uppercase;letter-spacing:.04em}
 @media(max-width:600px){.orow{grid-template-columns:1fr;gap:4px}.olab{padding-top:0}}
-.recs{display:grid;gap:8px;margin:0 0 10px}.reclist{display:flex;flex-wrap:wrap;gap:4px;padding:3px;border-radius:12px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line)}.reclist button{min-height:36px;padding:2px 12px;border:0;border-radius:9px;background:transparent;color:var(--mute);font:inherit;font-size:14px;cursor:pointer}.reclist button b{color:var(--ink)}.reclist button[aria-pressed=true]{background:var(--raise);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.14),0 0 0 1px var(--line)}.derived{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}.derived h3{font-size:15px;margin:0 0 8px}.der{display:grid;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--raise);margin-bottom:8px}.dertop{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.der audio{width:100%;height:36px}
+.recs{display:grid;gap:8px;margin:0 0 10px}.reclist{display:grid;gap:3px;padding:3px;border-radius:12px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line)}.recrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:3px;border-radius:9px}.recrow.on{background:var(--raise);box-shadow:0 1px 2px rgba(0,0,0,.14),0 0 0 1px var(--line)}.rsel{display:flex;gap:10px;align-items:center;min-height:44px;padding:4px 8px;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;border-radius:8px;min-width:0}.rsel>b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--well);font-size:13px;flex:none}.recrow.on .rsel>b{background:var(--ink);color:var(--bg)}.rsel>span{display:grid;min-width:0}.rsel .rn{font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rsel small{color:var(--mute);font-size:12.5px}.derived{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}.derived h3{font-size:15px;margin:0 0 8px}.der{display:grid;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--raise);margin-bottom:8px}.dertop{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.der audio{width:100%;height:36px}
 .recact{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 .chkrow{display:flex;gap:10px;align-items:flex-start;font-size:15px;padding-top:6px}.chkrow input{margin-top:1px}.spk{display:inline-block;font-size:12.5px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--well);border:1px solid var(--line);margin-right:6px;vertical-align:1px}
 .presel{display:flex;gap:6px;align-items:center}.presel select{flex:1 1 auto;min-width:0;min-height:42px}.pre{margin:4px 0 12px}
@@ -253,7 +253,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.27',APP_DATE='30.11.2026';
+const APP_VERSION='1.28',APP_DATE='30.11.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -346,16 +346,22 @@ const SPKHINT='\nMarken wie „[Sprecher 1]“ stammen aus einer automatischen S
 const recT=a=>a?(a.rec||a.t0||0):0;
 const allRecs=p=>p?[...(p.recs||[]),...(p.audio?[p.audio]:[])].sort((a,b)=>recT(a)-recT(b)):[];
 const TRIMK='protokolle.trim',trimOn=()=>{try{return localStorage.getItem(TRIMK)!=='0'}catch(_){return true}};
-function recsHTML(p){const L=allRecs(p);if(!L.length)return'';const hm=t=>{if(!t)return'';const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function recsHTML(p){const L=allRecs(p);if(!L.length)return'';const hm=t=>{if(!t)return'';const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' Uhr'};
   const tot=L.reduce((a,x)=>a+(x.dur||0),0);
   return `<div class="recs">
-    ${L.length>1?`<div class="reclist" role="group" aria-label="Aufnahmen dieses Protokolls">${L.map((x,i)=>`<button data-a="recPick" data-i="${i}" aria-pressed="${x===p.audio}" title="${esc(x.name)}"><b>${i+1}</b>${x.rec?` · ${hm(x.rec)} Uhr`:''} · ${tsf(x.dur)} min</button>`).join('')}</div>`:''}
+    <div class="reclist" role="list" aria-label="Aufnahmen dieses Protokolls">${L.map((x,i)=>`<div class="recrow${x===p.audio?' on':''}" role="listitem">
+      <button class="rsel" data-a="recPick" data-i="${i}" aria-pressed="${x===p.audio}" title="Diese Aufnahme anzeigen"><b>${i+1}</b><span><span class="rn">${esc(x.name)}</span><small>${[hm(x.rec),tsf(x.dur)+' min',(x.segs||[]).length+' Abschnitte',x.spk?x.spk+' Sprecher':''].filter(Boolean).join(' · ')}</small></span></button>
+      <button class="btn sm ico dl" data-a="recSaveI" data-i="${i}" title="Diese Aufnahme herunterladen" aria-label="Aufnahme ${i+1} herunterladen">⬇</button>
+      <button class="btn sm ico" data-a="recDelI" data-i="${i}" title="Diese Aufnahme löschen" aria-label="Aufnahme ${i+1} löschen">🗑</button></div>`).join('')}</div>
     <div class="recact"><span class="hint" style="margin:0">${L.length} Aufnahme${L.length>1?'n':''} · zusammen ${tsf(tot)} min</span>
       ${L.length>1?'<button class="btn sm dl" data-a="recZip" title="Alle Aufnahmen dieses Protokolls in einer ZIP-Datei">⬇ Alle herunterladen (.zip)</button>':''}
-      <button class="btn sm dl" data-a="recJoin" title="Alle Aufnahmen in zeitlicher Reihenfolge zu einer Datei zusammensetzen – sie bleibt im Protokoll">⧉ Gesamtdatei erstellen</button>
-</div>
-    ${derivedHTML(p)}
+      <button class="btn sm" data-a="recJoin" title="Alle Aufnahmen in zeitlicher Reihenfolge zu einer Datei zusammensetzen – sie bleibt im Protokoll">⧉ Gesamtdatei erstellen</button></div>
   </div>`}
+async function recDelAt(i){const p=cur,L=allRecs(p),x=L[i];if(!x)return;
+  if(x===p.audio){aud.pause();delete p.audio;if(p.recs&&p.recs.length){p.recs.sort((a,b)=>recT(a)-recT(b));p.audio=p.recs.pop()}audId=null;editing=false}else p.recs=(p.recs||[]).filter(r=>r!==x);
+  IDB.del(x.id).catch(()=>{});changed();lsSave();renderForm();toast('Aufnahme gelöscht (ihr Text im Eingabefeld bleibt)');log('info','Aufnahme gelöscht: '+x.name)}
+async function recSaveAt(i){const x=allRecs(cur)[i];if(!x)return;let b=null;try{b=await IDB.get(x.id)}catch(_){}if(!b)return toast('Audiodatei auf diesem Gerät nicht gespeichert');
+  try{await dl.save({filename:x.name,data:b});toast('Gespeichert: '+x.name);log('ok',`Mitschnitt heruntergeladen: ${x.name}`)}catch(_){toast('Download abgebrochen')}}
 function recSelect(i){const p=cur,L=allRecs(p),x=L[i];if(!x||x===p.audio)return;if(editing){saveEdits();editing=false}aud.pause();
   p.recs=(p.recs||[]).filter(r=>r!==x);if(p.audio)p.recs.push(p.audio);p.audio=x;audId=null;changed();renderForm();log('info','Aufnahme gewechselt: '+x.name)}
 const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
@@ -387,6 +393,17 @@ function trimSilence(pcm,SR,o){o=Object.assign({frame:.02,minSil:2,pad:.4},o||{}
   const total=keep.reduce((s,[a,b])=>s+(b-a),0),out=new Int16Array(total),FD=Math.round(SR*.01);let w=0;
   for(const [a,b] of keep){out.set(pcm.subarray(a,b),w);const n=b-a;for(let k=0;k<Math.min(FD,n>>1);k++){const g=k/FD;out[w+k]=out[w+k]*g;out[w+n-1-k]=out[w+n-1-k]*g}w+=n}
   return{pcm:out,cut:cut/SR,thr}}
+/* Schneidet alles außerhalb der Sprachabschnitte heraus (Abschnitte in Sekunden). Pausen < minSil bleiben, an jedem Schnitt bleibt pad Pause stehen. */
+function cutBySpeech(pcm,SR,sp,o){o=Object.assign({minSil:1.5,pad:.4},o||{});const N=pcm.length,T=N/SR;
+  sp=sp.map(([a,b])=>[Math.max(0,a-o.pad),Math.min(T,b+o.pad)]).sort((x,y)=>x[0]-y[0]);
+  const keep=[];for(const [a,b] of sp){const l=keep[keep.length-1];if(l&&a-l[1]<o.minSil-2*o.pad)l[1]=Math.max(l[1],b);else keep.push([a,b])}
+  if(!keep.length)return{pcm:new Int16Array(0),cut:T,n:0};
+  if(keep[0][0]<o.minSil-o.pad)keep[0][0]=0;const L=keep[keep.length-1];if(T-L[1]<o.minSil-o.pad)L[1]=T;
+  const ks=keep.map(([a,b])=>[Math.round(a*SR),Math.round(b*SR)]),total=ks.reduce((s,[a,b])=>s+b-a,0),out=new Int16Array(total),FD=Math.round(SR*.01);let w=0;
+  for(const [a,b] of ks){out.set(pcm.subarray(a,b),w);const n=b-a;for(let k=0;k<Math.min(FD,n>>1);k++){const g=k/FD;out[w+k]=out[w+k]*g;out[w+n-1-k]=out[w+n-1-k]*g}w+=n}
+  return{pcm:out,cut:(N-total)/SR,n:keep.length}}
+/* Sprachwahrscheinlichkeit (Silero, 32-ms-Fenster) → Sprachabschnitte mit Hysterese */
+function vadSpeech(prob,hop){const sp=[];let on=false,st=0;for(let i=0;i<prob.length;i++){const p=prob[i];if(!on&&p>=.5){on=true;st=i}else if(on&&p<.35){on=false;sp.push([st*hop,i*hop])}}if(on)sp.push([st*hop,prob.length*hop]);return sp.filter(([a,b])=>b-a>=.08)}
 let lameP=null;
 function loadLame(){if(window.lamejs)return Promise.resolve(window.lamejs);return lameP||(lameP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js';sc.onload=()=>window.lamejs?res(window.lamejs):rej(new Error('lamejs fehlt'));sc.onerror=()=>{lameP=null;rej(new Error('lamejs nicht ladbar'))};document.head.appendChild(sc)}))}
 function wavBlob(chunks,SR){const n=chunks.reduce((a,c)=>a+c.length,0),h=new DataView(new ArrayBuffer(44)),w=(o,s)=>{for(let i=0;i<s.length;i++)h.setUint8(o+i,s.charCodeAt(i))};
@@ -401,26 +418,36 @@ async function mkEncoder(SR){let lame=null;try{asrUI('Lade MP3-Encoder …',0);l
 async function derivedAdd(p,blob,meta){const id=nid();await IDB.put(id,blob);(p.derived=p.derived||[]).push(Object.assign({id,size:blob.size,t0:Date.now()},meta));changed();lsSave();if(cur.id===p.id)renderForm();return id}
 async function recJoin(){const p=cur,L=allRecs(p);if(!L.length)return;if(asrBusy)return toast('Es läuft gerade eine Abschrift');if(recM)return toast('Erst die laufende Aufnahme beenden');
   const SR=IS_IOS?16000:22050;asrBusy=true;asrCancel=false;keepAwake('asr',true);const t0=Date.now();
-  try{const enc=await mkEncoder(SR),gap=new Int16Array(Math.round(SR*.6)),src=[];let used=0;
+  try{const enc=await mkEncoder(SR),gap=new Int16Array(Math.round(SR*.6)),src=[],parts=[];let used=0;
     for(let i=0;i<L.length;i++){if(asrCancel)throw new Error('cancel');const x=L[i];let b=null;try{b=await IDB.get(x.id)}catch(_){}if(!b){log('warn','Für die Gesamtdatei fehlt auf diesem Gerät: '+x.name);continue}
       asrUI(`Gesamtdatei: lese Aufnahme ${i+1} von ${L.length} …`,i/L.length);let pcm=await decodeAudio(new File([b],x.name,{type:b.type}),SR);
       asrUI(`Gesamtdatei: ${enc.mp3?'kodiere MP3':'schreibe WAV'} – Aufnahme ${i+1} von ${L.length} …`,(i+.5)/L.length);
-      if(used)await enc.put(gap);await enc.put(pcm);used++;src.push(x.id);pcm=null}
+      if(used)await enc.put(gap);parts.push({id:x.id,off:+enc.dur().toFixed(3),dur:+(pcm.length/SR).toFixed(3)});await enc.put(pcm);used++;src.push(x.id);pcm=null}
     if(!used)throw new Error('Keine Audiodaten auf diesem Gerät');
     const blob=enc.end(),name=`Gesamtmitschnitt ${safeName(p.titel)} ${fmtS(p.datum).replace(/\./g,'-')}.${enc.ext}`;
-    await derivedAdd(p,blob,{name,dur:+enc.dur().toFixed(2),kind:'join',src});asrHide();
+    await derivedAdd(p,blob,{name,dur:+enc.dur().toFixed(2),kind:'join',src,parts});asrHide();
     log('ok',`Gesamtdatei erstellt: ${used} Aufnahme(n), ${mmss(enc.dur())} min, ${(blob.size/1048576).toFixed(1)} MB, ${mmss((Date.now()-t0)/1000)} min Rechenzeit`);toast('Gesamtdatei erstellt – steht unter „Erstellte Dateien“')}
   catch(x){asrHide();const m=(x&&x.message)||String(x);if(m==='cancel')toast('Abgebrochen');else{toast('Gesamtdatei fehlgeschlagen');log('error','Gesamtdatei fehlgeschlagen: '+m)}}
   finally{asrBusy=false;keepAwake('asr',false)}}
 async function derTrim(id){const p=cur,d=(p.derived||[]).find(x=>x.id===id);if(!d)return;if(asrBusy)return toast('Es läuft gerade eine Abschrift');
   let b=null;try{b=await IDB.get(id)}catch(_){}if(!b)return toast('Datei auf diesem Gerät nicht gefunden');
   const SR=IS_IOS?16000:22050;asrBusy=true;asrCancel=false;keepAwake('asr',true);const t0=Date.now();
-  try{asrUI('Ohne Pausen: lese Gesamtdatei …',.1);let pcm=await decodeAudio(new File([b],d.name,{type:b.type}),SR);const tin=pcm.length/SR;
-    asrUI('Ohne Pausen: suche leere Stellen …',.35);await new Promise(r=>setTimeout(r,0));const t=trimSilence(pcm,SR);pcm=null;
-    const enc=await mkEncoder(SR);asrUI(`Ohne Pausen: ${enc.mp3?'kodiere MP3':'schreibe WAV'} …`,.6);await enc.put(t.pcm);
+  try{asrUI('Ohne Pausen: lese Gesamtdatei …',.05);const file=new File([b],d.name,{type:b.type});
+    let sp=null,how='';
+    try{let v16=await decodeAudio(file,16000);const f=new Float32Array(v16.length);for(let i=0;i<f.length;i++)f[i]=v16[i]/32768;v16=null;
+      if(!asrW||asrState.status!=='bereit'){await ensureModel()}
+      const r=await wmsg({type:'vad',audio:f},[f.buffer]);if(r.prob){sp=vadSpeech(r.prob,512/16000);how='Silero VAD'}}
+    catch(x){log('warn','Silero VAD nicht verfügbar: '+((x&&x.message)||x))}
+    if(!sp){const parts=d.parts||[];const all=[];for(const pt of parts){const r=allRecs(p).find(x=>x.id===pt.id);(r&&r.segs||[]).forEach(g=>{if((g.t||'').trim())all.push([pt.off+g.s,pt.off+(g.e||g.s)])})}
+      if(all.length){sp=all;how='Zeitmarken der Abschrift'}}
+    let pcm=await decodeAudio(file,SR);const tin=pcm.length/SR;let t;
+    if(sp){asrUI('Ohne Pausen: schneide …',.65);await new Promise(r=>setTimeout(r,0));t=cutBySpeech(pcm,SR,sp)}
+    else{how='Lautstärke (Ersatzverfahren)';t=trimSilence(pcm,SR)}
+    pcm=null;log('info',`Pausen-Erkennung: ${how}${sp?` – ${sp.length} Sprachabschnitte`:''}`);
+    const enc=await mkEncoder(SR);asrUI(`Ohne Pausen: ${enc.mp3?'kodiere MP3':'schreibe WAV'} …`,.75);await enc.put(t.pcm);
     const blob=enc.end(),name=d.name.replace(/\.(mp3|wav)$/i,'')+` (ohne Pausen).${enc.ext}`;
-    await derivedAdd(p,blob,{name,dur:+enc.dur().toFixed(2),kind:'trim',src:[id],cut:+t.cut.toFixed(1)});asrHide();
-    log('ok',`Version ohne Pausen erstellt: ${mmss(tin)} → ${mmss(enc.dur())} min (${mmss(t.cut)} min Stille entfernt), ${(blob.size/1048576).toFixed(1)} MB, ${mmss((Date.now()-t0)/1000)} min Rechenzeit`);
+    await derivedAdd(p,blob,{name,dur:+enc.dur().toFixed(2),kind:'trim',src:[id],cut:+t.cut.toFixed(1),how});asrHide();
+    log('ok',`Version ohne Pausen erstellt (${how}): ${mmss(tin)} → ${mmss(enc.dur())} min (${mmss(t.cut)} min ohne Sprache entfernt), ${(blob.size/1048576).toFixed(1)} MB, ${mmss((Date.now()-t0)/1000)} min Rechenzeit`);
     toast(`Ohne Pausen: ${mmss(tin)} → ${mmss(enc.dur())} min`)}
   catch(x){asrHide();toast('Pausen entfernen fehlgeschlagen');log('error','Pausen entfernen fehlgeschlagen: '+((x&&x.message)||x))}
   finally{asrBusy=false;keepAwake('asr',false)}}
@@ -429,9 +456,9 @@ async function derSave(id){const d=(cur.derived||[]).find(x=>x.id===id);let b=nu
 function derDel(id){const p=cur;p.derived=(p.derived||[]).filter(x=>x.id!==id);IDB.del(id).catch(()=>{});if(derUrl[id]){URL.revokeObjectURL(derUrl[id]);delete derUrl[id]}changed();lsSave();renderForm();toast('Datei gelöscht');log('info','Erstellte Datei gelöscht')}
 const derUrl={};
 function derivedHTML(p){const D=p.derived||[];if(!D.length)return'';
-  return `<div class="derived"><h3>Erstellte Dateien</h3>${D.map(d=>`<div class="der"><div class="dertop"><b>${esc(d.name)}</b><span class="hint" style="margin:0">${tsf(d.dur)} min · ${(d.size/1048576).toFixed(1)} MB${d.kind==='trim'&&d.cut!=null?` · ${tsf(d.cut)} min Stille entfernt`:''}</span></div>
+  return `<div class="derived"><h3>Erstellte Dateien</h3>${D.map(d=>`<div class="der"><div class="dertop"><b>${esc(d.name)}</b><span class="hint" style="margin:0">${tsf(d.dur)} min · ${(d.size/1048576).toFixed(1)} MB${d.kind==='trim'&&d.cut!=null?` · ${tsf(d.cut)} min ohne Sprache entfernt${d.how?' ('+esc(d.how)+')':''}`:''}</span></div>
     <audio controls preload="none" data-did="${esc(d.id)}"></audio>
-    <div class="tools">${d.kind==='join'?`<button class="btn sm" data-a="derTrim" data-id="${esc(d.id)}" title="Neue Datei ohne lange Pausen erstellen – die Gesamtdatei bleibt unverändert">✂ Pausen entfernen</button>`:''}<button class="btn sm dl" data-a="derSave" data-id="${esc(d.id)}">⬇ Herunterladen</button><button class="btn sm" data-a="derDel" data-id="${esc(d.id)}">Löschen</button></div></div>`).join('')}</div>`}
+    <div class="tools">${d.kind==='join'?`<button class="btn sm" data-a="derTrim" data-id="${esc(d.id)}" title="Neue Datei erstellen, in der Stellen ohne Sprache (Stille, Klicks, Geräusche) ab 1,5 s entfernt sind – die Gesamtdatei bleibt unverändert">✂ Pausen entfernen</button>`:''}<button class="btn sm dl" data-a="derSave" data-id="${esc(d.id)}">⬇ Herunterladen</button><button class="btn sm" data-a="derDel" data-id="${esc(d.id)}">Löschen</button></div></div>`).join('')}</div>`}
 async function bindDerived(){for(const el of document.querySelectorAll('audio[data-did]')){const id=el.dataset.did;if(!derUrl[id]){let b=null;try{b=await IDB.get(id)}catch(_){}if(!b)continue;derUrl[id]=URL.createObjectURL(b)}if(el.isConnected)el.src=derUrl[id]}}
 /* ---------- Gespeicherte Aufnahme: neu abschreiben, herunterladen ---------- */
 async function recBlob(){const A=cur.audio;if(!A||!A.id)return null;try{const b=await IDB.get(A.id);return b||null}catch(_){return null}}
@@ -1298,7 +1325,12 @@ async function detect(audio){const t=await lib();const inp=await pipe.processor(
   const L=out.logits,V=L.dims[L.dims.length-1],d=L.data,o=d.length-V;let best=null,bv=-Infinity;const sc={};
   for(const c in LANGS){const i=id('<|'+c+'|>');if(i==null)continue;const v=Number(d[o+i]);sc[c]=+v.toFixed(2);if(v>bv){bv=v;best=c}}
   return{lang:best,scores:sc}}
-let LANG='de',SEG=null;
+let LANG='de',SEG=null,VAD=null;
+async function vadRun(audio){const t=await lib();
+  if(!VAD){note('info','Lade Sprach-Erkennung (Silero VAD) …');VAD=await t.AutoModel.from_pretrained('onnx-community/silero-vad',{config:{model_type:'custom'},dtype:'fp32',progress_callback:p=>{if(p&&p.file&&(p.status==='progress'||p.status==='done'))postMessage({type:'dl',file:'vad/'+p.file,loaded:p.loaded||0,total:p.total||0,status:p.status})}});note('ok','Silero VAD geladen')}
+  const W=512,n=Math.floor(audio.length/W),prob=new Float32Array(n),sr=new t.Tensor('int64',BigInt64Array.from([16000n]),[]);let state=new t.Tensor('float32',new Float32Array(256),[2,1,128]);
+  for(let i=0;i<n;i++){const r=await VAD({input:new t.Tensor('float32',audio.slice(i*W,i*W+W),[1,W]),sr,state});state=r.stateN;prob[i]=r.output.data[0];if(i%1500===0)postMessage({type:'vadp',f:i/n})}
+  return prob}
 async function diar(audio){const t=await lib();
   if(!SEG){const id='onnx-community/pyannote-segmentation-3.0',pc=p=>{if(p&&p.file&&(p.status==='progress'||p.status==='done'))postMessage({type:'dl',file:'spk/'+p.file,loaded:p.loaded||0,total:p.total||0,status:p.status})};
     note('info','Lade Sprechererkennung (pyannote-segmentation-3.0) …');
@@ -1320,6 +1352,7 @@ onmessage=async e=>{const m=e.data;try{
       try{await load(m.model,d);dev=d;postMessage({type:'ready',dev:d,lib:VER});return}catch(x){err=x;pipe=null;key='';note('warn','Laden mit '+d+' fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}}
     throw err;
   }
+  if(m.type==='vad'){let r=null;try{r=await vadRun(m.audio)}catch(x){note('warn','Sprach-Erkennung (Silero VAD) fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}postMessage({type:'vad',prob:r},r?[r.buffer]:[]);return}
   if(m.type==='diar'){let r=null;try{r=await diar(m.audio)}catch(x){note('warn','Sprechererkennung fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}postMessage({type:'diar',segs:r});return}
   if(m.type==='detect'){let r={lang:null,scores:null};try{r=await detect(m.audio)}catch(x){note('warn','Automatische Spracherkennung fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}postMessage({type:'lang',lang:r.lang,scores:r.scores});return}
   if(m.type==='run'){
@@ -1356,7 +1389,7 @@ function dlProg(d){
   if(t>5*1048576){const st=Math.floor(l/t*4);if(st>dlStep&&st<4){dlStep=st;log('info',`Download ${st*25} % (${(l/1048576).toFixed(0)} von ${(t/1048576).toFixed(0)} MB)`)}}
 }
 function dlProgInner(d){dlFiles[d.file]={l:d.status==='done'?(d.total||dlFiles[d.file]?.t||0):d.loaded,t:d.total||dlFiles[d.file]?.t||0};let l=0,t=0;for(const k in dlFiles){l+=dlFiles[k].l;t+=dlFiles[k].t}if(t)asrUI(`Lade Spracherkennung (nur beim ersten Mal) … ${(l/1048576).toFixed(0)} von ${(t/1048576).toFixed(0)} MB`,l/t)}
-function wmsg(msg,transfer){return new Promise((res,rej)=>{asrRej=rej;const want={load:'ready',detect:'lang',diar:'diar'}[msg.type]||'text';const on=e=>{const d=e.data;if(d.type==='dl'){dlProg(d);return}if(d.type==='note'){log(d.lv||'warn','Spracherkennung: '+d.msg);if(d.msg.startsWith('Lade Modelldateien'))busyMark('Modell-Download',asrState.model,d.msg.includes('webgpu')?'webgpu':'wasm');return}if(d.type!==want&&d.type!=='error')return;asrW.removeEventListener('message',on);asrRej=null;d.type==='error'?rej(new Error(d.msg)):res(d)};asrW.addEventListener('message',on);asrW.postMessage(msg,transfer||[])})}
+function wmsg(msg,transfer){return new Promise((res,rej)=>{asrRej=rej;const want={load:'ready',detect:'lang',diar:'diar',vad:'vad'}[msg.type]||'text';const on=e=>{const d=e.data;if(d.type==='dl'){dlProg(d);return}if(d.type==='vadp'){asrUI(`Ohne Pausen: erkenne Sprache … ${Math.round(d.f*100)} %`,.15+d.f*.45);return}if(d.type==='note'){log(d.lv||'warn','Spracherkennung: '+d.msg);if(d.msg.startsWith('Lade Modelldateien'))busyMark('Modell-Download',asrState.model,d.msg.includes('webgpu')?'webgpu':'wasm');return}if(d.type!==want&&d.type!=='error')return;asrW.removeEventListener('message',on);asrRej=null;d.type==='error'?rej(new Error(d.msg)):res(d)};asrW.addEventListener('message',on);asrW.postMessage(msg,transfer||[])})}
 /* Speichersparend: direkt auf 16 kHz dekodieren (OfflineAudioContext mit 16 kHz),
    dann zu Mono mischen und als 16-Bit-Ganzzahlen ablegen (1 h ≈ 115 MB statt > 1 GB). */
 async function decodeAudio(file,RATE){RATE=RATE||16000;
@@ -1645,7 +1678,8 @@ function recHTML(p){
     <p class="hint" id="recHint">${editing?'Bearbeiten: Falsch erkannte Wörter direkt im Text korrigieren. „▶︎ ab Cursor“ spielt die Stelle ab, an der der Cursor steht. Mit „Fertig“ speichern.':'Tippe auf ein Wort oder eine Zeitmarke, um die Aufnahme ab dieser Stelle zu hören. Während der Wiedergabe wird das gesprochene Wort markiert und der Text läuft mit. Die Zuordnung ist auf etwa ein bis zwei Sekunden genau.'}</p>
     <p class="note" id="audMiss" hidden>Die Audiodatei ist auf diesem Gerät nicht gespeichert (z. B. nach dem Laden einer Sicherung). <label class="btn sm">Audiodatei verknüpfen<input type="file" id="relinkIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label></p>
     <div class="trans${editing?' editing':''}" id="trans">${html}</div>
-    <div class="tools" style="margin-top:10px"><button class="btn sm" data-a="segClean">Wiederholungen entfernen</button>${undoSeg[p.id]?'<button class="btn sm" data-a="segUndo">Rückgängig</button>':''}<button class="btn sm" data-a="segToD">Transkript ins Eingabefeld übernehmen</button><button class="btn sm" data-a="recRedo" title="Die gespeicherte Aufnahme mit den aktuellen Einstellungen (Modell, Sprache, Sprecher) noch einmal abschreiben">↻ Neu abschreiben</button><button class="btn sm dl" data-a="recSave" title="Die Aufnahme als Audiodatei speichern">⬇ Mitschnitt herunterladen</button><button class="btn sm" data-a="recDel">Aufnahme entfernen</button></div>
+    <div class="tools" style="margin-top:10px"><button class="btn sm" data-a="segClean">Wiederholungen entfernen</button>${undoSeg[p.id]?'<button class="btn sm" data-a="segUndo">Rückgängig</button>':''}<button class="btn sm" data-a="segToD">Transkript ins Eingabefeld übernehmen</button><button class="btn sm" data-a="recRedo" title="Die gespeicherte Aufnahme mit den aktuellen Einstellungen (Modell, Sprache, Sprecher) noch einmal abschreiben">↻ Neu abschreiben</button></div>
+    ${derivedHTML(p)}
   </section>`;
 }
 async function bindRec(){
@@ -1727,6 +1761,8 @@ app.addEventListener('click',e=>{
   else if(a==='derSave'){derSave(b.dataset.id);return}
   else if(a==='derDel'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich löschen?';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Löschen'}},3500);return}derDel(b.dataset.id);return}
   else if(a==='recSave'){recSave();return}
+  else if(a==='recSaveI'){recSaveAt(+b.dataset.i);return}
+  else if(a==='recDelI'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Löschen?';b.classList.remove('ico');setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='🗑';b.classList.add('ico')}},3500);return}recDelAt(+b.dataset.i);return}
   else if(a==='recDel'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich entfernen?';setTimeout(()=>{b.dataset.sure='';b.textContent='Aufnahme entfernen'},3000);return}
     const id=cur.audio.id;aud.pause();IDB.del(id).catch(()=>{});delete cur.audio;if(cur.recs&&cur.recs.length){cur.recs.sort((x,y)=>recT(x)-recT(y));cur.audio=cur.recs.pop()}audId=null;editing=false;changed();renderForm();toast('Aufnahme entfernt (der Eingabetext bleibt)');log('info','Aufnahme entfernt')}
 });

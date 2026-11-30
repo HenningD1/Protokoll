@@ -21,7 +21,12 @@ async function detect(audio){const t=await lib();const inp=await pipe.processor(
   const L=out.logits,V=L.dims[L.dims.length-1],d=L.data,o=d.length-V;let best=null,bv=-Infinity;const sc={};
   for(const c in LANGS){const i=id('<|'+c+'|>');if(i==null)continue;const v=Number(d[o+i]);sc[c]=+v.toFixed(2);if(v>bv){bv=v;best=c}}
   return{lang:best,scores:sc}}
-let LANG='de',SEG=null;
+let LANG='de',SEG=null,VAD=null;
+async function vadRun(audio){const t=await lib();
+  if(!VAD){note('info','Lade Sprach-Erkennung (Silero VAD) …');VAD=await t.AutoModel.from_pretrained('onnx-community/silero-vad',{config:{model_type:'custom'},dtype:'fp32',progress_callback:p=>{if(p&&p.file&&(p.status==='progress'||p.status==='done'))postMessage({type:'dl',file:'vad/'+p.file,loaded:p.loaded||0,total:p.total||0,status:p.status})}});note('ok','Silero VAD geladen')}
+  const W=512,n=Math.floor(audio.length/W),prob=new Float32Array(n),sr=new t.Tensor('int64',BigInt64Array.from([16000n]),[]);let state=new t.Tensor('float32',new Float32Array(256),[2,1,128]);
+  for(let i=0;i<n;i++){const r=await VAD({input:new t.Tensor('float32',audio.slice(i*W,i*W+W),[1,W]),sr,state});state=r.stateN;prob[i]=r.output.data[0];if(i%1500===0)postMessage({type:'vadp',f:i/n})}
+  return prob}
 async function diar(audio){const t=await lib();
   if(!SEG){const id='onnx-community/pyannote-segmentation-3.0',pc=p=>{if(p&&p.file&&(p.status==='progress'||p.status==='done'))postMessage({type:'dl',file:'spk/'+p.file,loaded:p.loaded||0,total:p.total||0,status:p.status})};
     note('info','Lade Sprechererkennung (pyannote-segmentation-3.0) …');
@@ -43,6 +48,7 @@ onmessage=async e=>{const m=e.data;try{
       try{await load(m.model,d);dev=d;postMessage({type:'ready',dev:d,lib:VER});return}catch(x){err=x;pipe=null;key='';note('warn','Laden mit '+d+' fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}}
     throw err;
   }
+  if(m.type==='vad'){let r=null;try{r=await vadRun(m.audio)}catch(x){note('warn','Sprach-Erkennung (Silero VAD) fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}postMessage({type:'vad',prob:r},r?[r.buffer]:[]);return}
   if(m.type==='diar'){let r=null;try{r=await diar(m.audio)}catch(x){note('warn','Sprechererkennung fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}postMessage({type:'diar',segs:r});return}
   if(m.type==='detect'){let r={lang:null,scores:null};try{r=await detect(m.audio)}catch(x){note('warn','Automatische Spracherkennung fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}postMessage({type:'lang',lang:r.lang,scores:r.scores});return}
   if(m.type==='run'){
