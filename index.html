@@ -92,6 +92,7 @@ h2{font-size:22px;line-height:1.1;margin:0 0 14px;display:flex;align-items:basel
 .korrlist{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.kchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:2px 2px 2px 10px;font-size:14px;background:var(--field)}.kchip s{color:var(--mute)}.kchip .btn.ico{width:30px;min-height:30px;border:0}
 .omods{display:grid;gap:6px}.omod{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.omod small{color:var(--mute)}.ombtns{display:flex;gap:6px;flex-wrap:wrap}
 .dikt{background:var(--plane);padding:18px clamp(14px,3vw,24px);border-radius:8px;border:0;margin:4px 0 10px}.dikt textarea{min-height:150px}.hint{font-size:14px;color:var(--mute);margin:0 0 10px}.has-dict .nomic{display:none}.dikt .tools{margin-top:8px}
+.recb{border-color:#b3261e;color:#b3261e}.recbar{border:2px solid #b3261e;border-radius:10px;padding:10px 12px;margin:8px 0;background:var(--bg)}.recbar .rt{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;flex-wrap:wrap}.recbar .dot{width:12px;height:12px;border-radius:50%;background:#b3261e;animation:rb 1.2s infinite}.recbar.pz .dot{animation:none;background:#888}@keyframes rb{50%{opacity:.25}}.recbar .lvl{flex:1 1 80px;height:8px;border-radius:4px;background:rgba(127,127,127,.25);overflow:hidden;min-width:80px}.recbar .lvl i{display:block;height:100%;width:0;background:#2e7d32;transition:width .2s}.recbar .rb{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .mic.on{background:var(--warn);color:#fff;border-color:var(--warn)}
 .live{font-size:14px;color:var(--mute);font-style:italic;min-height:0}
 .ents{display:grid;gap:8px;margin-top:4px}
@@ -222,7 +223,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.18',APP_DATE='30.11.2026';
+const APP_VERSION='1.19',APP_DATE='30.11.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -317,7 +318,8 @@ function renderForm(){
     ${kiSetHTML(p)}
     ${korrHTML(p)}
     ${langHTML()}
-    <div class="tools"><button class="btn pri mic" data-a="mic" data-t="diktat" data-l0="🎙 Diktat starten">🎙 Diktat starten</button><span class="chip" id="asrChip">${esc(asrChipText())}</span><label class="btn" title="MP3, M4A oder WAV einer Besprechung abschreiben">🎵 Audiodatei abschreiben<input type="file" id="audioIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label>${lec?'':'<button class="btn ki" data-a="kiAll">Ins Protokoll übernehmen</button>'}${lec?'<button class="btn ki" data-a="kiSum" title="Strukturierte Zusammenfassung eines Vortrags oder einer Vorlesung erstellen">📚 Vortrag zusammenfassen</button>':''}<button class="btn sm" data-a="copyD">📋 Text kopieren</button><button class="btn sm" data-a="promptCopy" title="Kompletten KI-Auftrag mit Text kopieren – zum Einfügen in einen Claude-Chat, ohne API-Schlüssel">🤖 KI-Auftrag kopieren</button><button class="btn sm" data-a="pasteRes">📥 KI-Antwort einfügen</button><button class="btn sm" data-a="cleanD" title="Direkt wiederholte Wörter, Sätze und typische Fehltexte der Spracherkennung entfernen">Wiederholungen entfernen</button>${undoClean[p.id]!=null?'<button class="btn sm" data-a="undoClean">Bereinigung rückgängig</button>':''}${undoAll[p.id]?'<button class="btn sm" data-a="undoAll">Übernahme rückgängig</button>':''}</div>
+    ${recBarHTML()}
+    <div class="tools"><button class="btn pri mic" data-a="mic" data-t="diktat" data-l0="🎙 Diktat starten">🎙 Diktat starten</button>${recSupported()&&!recM?`<button class="btn recb" data-a="recGo" title="Mikrofon in der App aufnehmen und danach mit Whisper abschreiben – offline, Ton bleibt mit dem Text verknüpft">⏺ Aufnehmen (Whisper)</button>`:''}<span class="chip" id="asrChip">${esc(asrChipText())}</span><label class="btn" title="MP3, M4A oder WAV einer Besprechung abschreiben">🎵 Audiodatei abschreiben<input type="file" id="audioIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label>${lec?'':'<button class="btn ki" data-a="kiAll">Ins Protokoll übernehmen</button>'}${lec?'<button class="btn ki" data-a="kiSum" title="Strukturierte Zusammenfassung eines Vortrags oder einer Vorlesung erstellen">📚 Vortrag zusammenfassen</button>':''}<button class="btn sm" data-a="copyD">📋 Text kopieren</button><button class="btn sm" data-a="promptCopy" title="Kompletten KI-Auftrag mit Text kopieren – zum Einfügen in einen Claude-Chat, ohne API-Schlüssel">🤖 KI-Auftrag kopieren</button><button class="btn sm" data-a="pasteRes">📥 KI-Antwort einfügen</button><button class="btn sm" data-a="cleanD" title="Direkt wiederholte Wörter, Sätze und typische Fehltexte der Spracherkennung entfernen">Wiederholungen entfernen</button>${undoClean[p.id]!=null?'<button class="btn sm" data-a="undoClean">Bereinigung rückgängig</button>':''}${undoAll[p.id]?'<button class="btn sm" data-a="undoAll">Übernahme rückgängig</button>':''}</div>
     ${pasteOpen[p.id]?`<div class="pastebox"><label class="f"><span>Antwort von Claude hier einfügen – die JSON-Antwort füllt Kopfdaten, ${lec?'Themen':'Tagesordnung'} und Zusammenfassung; reiner Text wird ${lec?'als Zusammenfassung übernommen':'nicht erkannt'}.</span><textarea id="resIn" rows="8" aria-label="KI-Antwort"></textarea></label><div class="tools" style="margin-top:8px"><button class="btn pri" data-a="resApply">Übernehmen</button><button class="btn sm" data-a="resCancel">Schließen</button></div></div>`:''}
   </section>
   ${typeof recHTML==='function'?recHTML(p):''}
@@ -804,8 +806,11 @@ function cleanOnce(t,st){
   return t.replace(/[ \t]{2,}/g,' ').replace(/ +([,.!?])/g,'$1').replace(/([.!?])(?:[ \t]*[.!?])+/g,'$1').replace(/\n{3,}/g,'\n\n').replace(/[ \t]+$/gm,'');
 }
 function cleanRepeats(txt){
-  const st={loop:0,phr:0,sent:0,hallu:0,passes:0};let t=txt;
+  const st={loop:0,phr:0,sent:0,hallu:0,passes:0},keep=[];
+  // Kopfzeilen wie „[Abschrift: …]“ schützen (Datum/Uhrzeit darin sind keine Wiederholungen)
+  let t=txt.replace(/^\[[^\n\]]*\][ \t]*$/gm,m=>{keep.push(m);return String.fromCharCode(0xE100+keep.length-1)});
   for(let i=0;i<12;i++){const n=cleanOnce(t,st);st.passes++;if(n===t)break;t=n}
+  t=t.replace(/[\uE100-\uE8FF]/g,c=>keep[c.charCodeAt(0)-0xE100]||'');
   st.removed=txt.length-t.length;
   return{text:t,st};
 }
@@ -840,7 +845,7 @@ app.addEventListener('toggle',e=>{if(e.target.id==='kiSet')kiSetOpen=e.target.op
 app.addEventListener('click',e=>{
   const b=e.target.closest('[data-a],[data-x]');if(!b)return;
   const i=+b.dataset.i,j=+b.dataset.j,a=b.dataset.a,T=cur.tops;
-  if(a==='mic'){if(!dict)return;if(listening){const same=dictP===b.dataset.t;dict.stop().catch(()=>{});if(!same)toast('Diktat beendet – zum Wechseln erneut tippen');return}dictP=b.dataset.t;dict.start().catch(err=>{dictP=null;listening=false;micUI();if(err&&err.code==='not_granted'){dict=null;document.body.classList.remove('has-dict');toast('Mikrofon nicht freigegeben – Tastatur-Diktat nutzen')}else toast('Diktat konnte nicht starten')});return}
+  if(a==='mic'){if(!dict)return;if(recM)return toast('Während der Aufnahme ist das Live-Diktat aus – erst die Aufnahme beenden');if(listening){const same=dictP===b.dataset.t;dict.stop().catch(()=>{});if(!same)toast('Diktat beendet – zum Wechseln erneut tippen');return}dictP=b.dataset.t;dict.start().catch(err=>{dictP=null;listening=false;micUI();if(err&&err.code==='not_granted'){dict=null;document.body.classList.remove('has-dict');toast('Mikrofon nicht freigegeben – Tastatur-Diktat nutzen')}else toast('Diktat konnte nicht starten')});return}
   if(a==='kiAll'&&ki)return kiAll(b);
   if(a==='copyD')return copyDiktat();
   if(a==='kiSum'&&ki)return kiSum(b);
@@ -848,6 +853,12 @@ app.addEventListener('click',e=>{
   if(a==='pasteRes'){pasteOpen[cur.id]=true;renderForm();setTimeout(()=>{const t=$('#resIn');if(t){t.focus();t.scrollIntoView({block:'center'})}},50);return}
   if(a==='resApply')return resApply();
   if(a==='resCancel'){delete pasteOpen[cur.id];renderForm();return}
+  if(a==='recGo'){recStart();return}
+  if(a==='recPause'){recPause();return}
+  if(a==='recStop'){recStop();return}
+  if(a==='recDrop'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich verwerfen?';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Verwerfen'}},3500);return}recDiscard();return}
+  if(a==='recRecover'){recRecover();return}
+  if(a==='recForget'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich löschen?';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Löschen'}},3500);return}recClearBuf().then(()=>{renderForm();toast('Unterbrochene Aufnahme gelöscht')});return}
   if(a==='lang'){const l=b.dataset.l;if(l!==getLang()){setLang(l);renderForm();const t={de:'Deutsch',en:'Englisch',auto:'Automatisch'}[l];toast('Sprache: '+t+(listening?' – gilt fürs Live-Diktat ab dem nächsten Start':''));log('info','Sprache umgestellt auf '+t+' (Live-Diktat: '+dictLang()+')')}return}
   if(a==='mode'){const m=b.dataset.m;if(m!==modeKey(cur)){cur.art={meeting:'Besprechung',lecture:'Vortrag / Vorlesung',legal:'Juristisches Seminar / AG'}[m];changed();renderForm();renderTasks();toast({meeting:'Modus: Besprechungsprotokoll',lecture:'Modus: Vortrag / Vorlesung',legal:'Modus: Juristisches Seminar / AG'}[m]+' – Felder angepasst')}return}
   if(['roleAdd','roleDel','audAdd','audDel'].includes(a))return kiSetAction(a);
@@ -1098,6 +1109,65 @@ async function ensureModel(mo){
   asrStatus();return model;
 }
 /* Aufnahmezeit aus der Datei lesen: MP4/M4A „mvhd“-Box, MP3 ID3 „TDRC“, sonst Änderungsdatum */
+
+/* ---------- Aufnahme in der App (Mikrofon → Datei → Whisper) ---------- */
+const RECK='protokolle.recbuf';let recM=null,recS=null,recChunks=[],recT0=0,recPausedMs=0,recPauseAt=0,recTick=0,recWake=null,recSid='',recMeta=null,recAC=null,recAn=null,recStopping=false,recDropping=false;
+const recSupported=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+const recPick=()=>{for(const m of['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'])try{if(MediaRecorder.isTypeSupported(m))return m}catch(_){}return''};
+const recEl=()=>recM?((recPauseAt||Date.now())-recT0-recPausedMs)/1000:0;
+const recMetaGet=()=>{try{return JSON.parse(localStorage.getItem(RECK)||'null')}catch(_){return null}};
+const recMetaPut=m=>{try{m?localStorage.setItem(RECK,JSON.stringify(m)):localStorage.removeItem(RECK)}catch(_){}};
+function recBarHTML(){
+  if(recM){const pz=recM.state==='paused';return `<div class="recbar${pz?' pz':''}" id="recbar"><div class="rt"><span class="dot"></span><span id="recTime">${tsf(recEl())}</span><span>${pz?'Pausiert':'Aufnahme läuft'}</span><span class="lvl" title="Pegel"><i id="recLvl"></i></span></div>
+    <p class="hint" style="margin:6px 0 0">Bildschirm anlassen und die App im Vordergrund lassen – iPhone und Browser schalten das Mikrofon sonst ab. Die Aufnahme wird alle 5 Sekunden gesichert.</p>
+    <div class="rb"><button class="btn sm" data-a="recPause">${pz?'▶ Fortsetzen':'⏸ Pause'}</button><button class="btn sm pri" data-a="recStop">⏹ Beenden &amp; abschreiben</button><button class="btn sm" data-a="recDrop">Verwerfen</button></div></div>`}
+  const m=recMetaGet();if(m&&m.n>0&&!recM)return `<div class="note">Eine Aufnahme vom ${esc(fmtD(iso(new Date(m.start))))}, ${esc(hhmm(new Date(m.start)))} Uhr (ca. ${esc(tsf((m.last-m.start)/1000))} min) wurde unterbrochen und ist noch gespeichert. <button class="btn sm" data-a="recRecover">Abschreiben</button> <button class="btn sm" data-a="recForget">Löschen</button></div>`;
+  return''}
+function recUI(){const t=document.getElementById('recTime');if(t)t.textContent=tsf(recEl());
+  if(recAn){const a=new Float32Array(recAn.fftSize);recAn.getFloatTimeDomainData(a);let q=0;for(const v of a)q+=v*v;const r=Math.sqrt(q/a.length),l=document.getElementById('recLvl');if(l)l.style.width=Math.min(100,Math.round(Math.sqrt(r)*160))+'%'}}
+async function recStart(){
+  if(recM)return;if(asrBusy)return toast('Es läuft gerade eine Abschrift – danach aufnehmen');
+  if(recMetaGet()&&recMetaGet().n>0)return toast('Erst die unterbrochene Aufnahme abschreiben oder löschen');
+  if(listening&&dict){try{await dict.stop()}catch(_){}}
+  try{recS=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:true,autoGainControl:true}})}
+  catch(x){log('warn','Mikrofon für die Aufnahme nicht freigegeben: '+((x&&x.name)||x));return toast('Kein Zugriff aufs Mikrofon – bitte in den Browser-Einstellungen erlauben')}
+  const mime=recPick();try{recM=new MediaRecorder(recS,mime?{mimeType:mime,audioBitsPerSecond:64000}:{})}catch(_){recM=new MediaRecorder(recS)}
+  recChunks=[];recSid=nid();recT0=Date.now();recPausedMs=0;recPauseAt=0;recStopping=false;recDropping=false;
+  recMeta={sid:recSid,start:recT0,mime:recM.mimeType||mime||'audio/webm',n:0,last:recT0,pid:cur.id};recMetaPut(recMeta);
+  recM.ondataavailable=e=>{if(!e.data||!e.data.size||recDropping)return;const i=recChunks.length;recChunks.push(e.data);IDB.put('recbuf-'+recSid+'-'+i,e.data).then(()=>{if(recMeta&&recMeta.sid===recSid&&!recDropping){recMeta.n=Math.max(recMeta.n,i+1);recMeta.last=Date.now()-recPausedMs;recMetaPut(recMeta)}}).catch(x=>log('warn','Zwischenspeichern der Aufnahme fehlgeschlagen: '+((x&&x.message)||x)))};
+  recM.onstop=()=>recFinish();
+  const tr=recS.getAudioTracks()[0];if(tr){tr.onended=()=>{if(recM&&recM.state!=='inactive'){log('warn','Mikrofon wurde vom System beendet (z. B. Anruf, Bildschirmsperre oder App gewechselt) – Aufnahme wird abgeschlossen');toast('Mikrofon wurde beendet – Aufnahme wird abgeschrieben');recStop()}};tr.onmute=()=>log('warn','Mikrofon stumm geschaltet (App im Hintergrund?) – in dieser Zeit fehlt Ton');tr.onunmute=()=>log('info','Mikrofon wieder aktiv')}
+  try{const AC=window.AudioContext||window.webkitAudioContext;recAC=new AC();recAn=recAC.createAnalyser();recAn.fftSize=1024;recAC.createMediaStreamSource(recS).connect(recAn)}catch(_){recAC=recAn=null}
+  try{recWake=navigator.wakeLock?await navigator.wakeLock.request('screen'):null}catch(_){recWake=null}
+  recM.start(5000);recTick=setInterval(recUI,250);
+  log('ok',`Aufnahme gestartet (${recMeta.mime}${recWake?', Bildschirm bleibt an':''})`);renderForm();recUI();
+}
+function recPause(){if(!recM)return;if(recM.state==='recording'){recM.pause();recPauseAt=Date.now();log('info','Aufnahme pausiert bei '+tsf(recEl()))}else if(recM.state==='paused'){recPausedMs+=Date.now()-recPauseAt;recPauseAt=0;recM.resume();log('info','Aufnahme fortgesetzt')}renderForm();recUI()}
+function recStop(){if(!recM||recStopping)return;recStopping=true;if(recPauseAt){recPausedMs+=Date.now()-recPauseAt;recPauseAt=0}try{recM.state!=='inactive'?recM.stop():recFinish()}catch(_){recFinish()}}
+function recDiscard(){if(!recM)return;recDropping=true;recStop()}
+function recRelease(){clearInterval(recTick);recTick=0;try{recS&&recS.getTracks().forEach(t=>t.stop())}catch(_){}try{recAC&&recAC.close()}catch(_){}try{recWake&&recWake.release()}catch(_){}recS=recAC=recAn=recWake=null}
+async function recClearBuf(m){m=m||recMetaGet();recMetaPut(null);if(!m)return;for(let i=0;i<(m.n||0)+2;i++)try{await IDB.del('recbuf-'+m.sid+'-'+i)}catch(_){}}
+const recName=(d,mime)=>`Aufnahme ${fmtS(iso(d))} ${hhmm(d).replace(':','-')}.${/mp4|aac|m4a/.test(mime)?'m4a':/ogg/.test(mime)?'ogg':'webm'}`;
+async function recFinish(){
+  if(!recM)return;const dur=((recPauseAt||Date.now())-recT0-recPausedMs)/1000,mime=(recM.mimeType||(recMeta&&recMeta.mime)||'audio/webm'),chunks=recChunks,meta=recMeta,start=new Date(recT0),drop=recDropping;
+  recM=null;recChunks=[];recRelease();
+  if(drop){await recClearBuf(meta);log('info','Aufnahme verworfen ('+tsf(dur)+' min)');toast('Aufnahme verworfen');renderForm();return}
+  const blob=new Blob(chunks,{type:mime.split(';')[0]});
+  if(!blob.size){await recClearBuf(meta);log('warn','Aufnahme ist leer');toast('Aufnahme ist leer');renderForm();return}
+  const file=new File([blob],recName(start,mime),{type:mime.split(';')[0],lastModified:Date.now()});
+  log('ok',`Aufnahme beendet: ${tsf(dur)} min, ${(blob.size/1048576).toFixed(1)} MB (${mime})`);renderForm();
+  await transcribe(file,{start,rec:true,pid:meta&&meta.pid});
+  await recClearBuf(meta);
+}
+async function recRecover(){
+  const m=recMetaGet();if(!m||!m.n)return;if(asrBusy)return toast('Es läuft gerade eine Abschrift');
+  const parts=[];for(let i=0;i<m.n;i++){try{const b=await IDB.get('recbuf-'+m.sid+'-'+i);if(b)parts.push(b);else break}catch(_){break}}
+  if(!parts.length){await recClearBuf(m);renderForm();return toast('Keine Daten der Aufnahme gefunden')}
+  const start=new Date(m.start),file=new File(parts,recName(start,m.mime),{type:(m.mime||'audio/webm').split(';')[0],lastModified:m.last||Date.now()});
+  log('info',`Unterbrochene Aufnahme wiederhergestellt: ${parts.length} Teile, ${(file.size/1048576).toFixed(1)} MB`);
+  await transcribe(file,{start,rec:true,pid:m.pid});await recClearBuf(m);renderForm();
+}
+window.addEventListener('beforeunload',e=>{if(recM){e.preventDefault();e.returnValue='Die Aufnahme läuft noch.';return e.returnValue}});
 async function recInfo(file,dur){
   const out={start:null,src:''},MB2=2*1048576;
   const bytes=async b=>new Uint8Array(await b.arrayBuffer());
@@ -1111,10 +1181,10 @@ async function recInfo(file,dur){
   return out;
 }
 const hhmm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-async function transcribe(file){
+async function transcribe(file,opt){opt=opt||{};
   if(asrBusy)return toast('Es läuft bereits eine Abschrift');
   if(!window.Worker||!window.OfflineAudioContext)return toast('Dieser Browser kann keine Audiodateien abschreiben');
-  asrBusy=true;asrCancel=false;dlFiles={};const pid=cur.id;
+  asrBusy=true;asrCancel=false;dlFiles={};const pid=opt.pid&&docs[opt.pid]?opt.pid:cur.id;
   try{wake=navigator.wakeLock?await navigator.wakeLock.request('screen'):null}catch(_){wake=null}
   try{
     if(file.size>150*1048576)toast('Sehr große Datei – auf dem Handy kann der Speicher knapp werden');
@@ -1137,11 +1207,11 @@ async function transcribe(file){
       lang=r.lang&&LN[r.lang]?r.lang:'de';log(r.lang?'ok':'warn',r.lang?`Sprache automatisch erkannt: ${LN[lang]}`+(r.scores?' ('+Object.entries(r.scores).sort((x,y)=>y[1]-x[1]).slice(0,3).map(([k,v])=>k+' '+v).join(', ')+')':''):'Sprache nicht erkannt – Abschrift auf Deutsch');
       toast('Erkannte Sprache: '+LN[lang])}
     else log('info','Sprache der Abschrift: '+LN[lang]);
-    const ri=await recInfo(file,total),endD=ri.start?new Date(+ri.start+total*1000):null;
+    const ri=opt.start?{start:opt.start,src:'Aufnahme in der App'}:await recInfo(file,total),endD=ri.start?new Date(+ri.start+total*1000):null;
     const hdr=`[Abschrift: ${file.name} · ${mmss(total)} min${ri.start?` · aufgenommen am ${fmtD(iso(ri.start))}, ${hhmm(ri.start)}–${hhmm(endD)} Uhr (${ri.src})`:' · Aufnahmezeit unbekannt'}${lang!=='de'||autoL?` · Sprache: ${LN[lang]}${autoL?' (automatisch erkannt)':''}`:''}]`;
     log(ri.start?'ok':'warn',ri.start?`Aufnahmezeit erkannt: ${fmtD(iso(ri.start))} ${hhmm(ri.start)}–${hhmm(endD)} (${ri.src})`:'Keine Aufnahmezeit in der Datei gefunden');
     {const P=docs[pid];if(P){if(P.audio&&P.audio.id){IDB.del(P.audio.id).catch(()=>{});log('info','Bisherige Aufnahme dieses Protokolls ersetzt')}P.audio={id:aid,name:file.name,dur:+total.toFixed(2),segs:[],hdr,rec:ri.start?+ri.start:null};
-      if(!P.titel||P.titelAuto){const ft=fileTitle(file.name);if(ft){P.titel=ft;P.titelAuto=true;log('info','Titel aus dem Dateinamen übernommen: '+ft)}}
+      if(!opt.rec&&(!P.titel||P.titelAuto)){const ft=fileTitle(file.name);if(ft){P.titel=ft;P.titelAuto=true;log('info','Titel aus dem Dateinamen übernommen: '+ft)}}
       if(ri.start&&!P.beginn){P.datum=iso(ri.start);P.beginn=hhmm(ri.start);P.ende=hhmm(endD);log('info','Datum, Beginn und Ende aus der Aufnahme übernommen')}
       if(cur.id===pid){editing=false;audId=null;renderForm()}}}
     appendD(pid,hdr);
