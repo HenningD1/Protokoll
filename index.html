@@ -104,6 +104,7 @@ h2{font-size:22px;line-height:1.1;margin:0 0 14px;display:flex;align-items:basel
 .orow{display:grid;grid-template-columns:7em minmax(0,1fr);gap:10px;align-items:start}.olab{font-size:13px;font-weight:700;color:var(--mute);padding-top:9px;text-transform:uppercase;letter-spacing:.04em}
 @media(max-width:600px){.orow{grid-template-columns:1fr;gap:4px}.olab{padding-top:0}}
 .recs{display:grid;gap:8px;margin:0 0 10px}.reclist{display:grid;gap:3px;padding:3px;border-radius:12px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line)}.recrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:3px;border-radius:9px}.recrow.on{background:var(--raise);box-shadow:0 1px 2px rgba(0,0,0,.14),0 0 0 1px var(--line)}.rsel{display:flex;gap:10px;align-items:center;min-height:44px;padding:4px 8px;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;border-radius:8px;min-width:0}.rsel>b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--well);font-size:13px;flex:none}.recrow.on .rsel>b{background:var(--ink);color:var(--bg)}.rsel>span{display:grid;min-width:0}.rsel .rn{font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rsel small{color:var(--mute);font-size:12.5px}.dtxt>summary{cursor:pointer;font-weight:600;font-size:14.5px;padding:4px 0}.dtrans{max-height:50vh;margin-top:6px;font-size:16px}.dtrans .w{cursor:pointer;border-radius:3px}.dtrans .w.on{background:var(--acc);color:#111}.dpart{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:10px 0 4px}.dpart:first-child{margin-top:0}
+.vh{font-size:14px;margin:14px 0 6px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.recrow>span:empty{width:40px}
 .derived{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}.derived h3{font-size:15px;margin:0 0 8px}.der{display:grid;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--raise);margin-bottom:8px}.dertop{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.der audio{width:100%;height:36px}
 .recact{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 .chkrow{display:flex;gap:10px;align-items:flex-start;font-size:15px;padding-top:6px}.chkrow input{margin-top:1px}.spk{display:inline-block;font-size:12.5px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--well);border:1px solid var(--line);margin-right:6px;vertical-align:1px}
@@ -207,8 +208,9 @@ aside h2{font-size:18px}
     </section>
     <section class="card"><h2>Ton bereinigen <span class="cnt">für „✨ Bereinigen“</span></h2>
       <label class="f" style="margin-bottom:6px"><span>Rauschunterdrückung</span><select id="clNr"><option value="aus">aus</option><option value="leicht">leicht – natürlicher Klang</option><option value="mittel">mittel – empfohlen</option><option value="stark">stark – bei Lüfter, Beamer, Straße</option></select></label>
+      <label class="f" style="margin-bottom:6px"><span>Hintergrundgeräusche in Sprechpausen (Tastatur, Mausrad, Rascheln, Gespräche im Hintergrund)</span><select id="clBg"><option value="aus">nicht dämpfen</option><option value="leicht">leicht dämpfen (−10 dB)</option><option value="mittel">dämpfen (−20 dB) – empfohlen</option><option value="stark">stark dämpfen (−35 dB)</option></select></label>
       <label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:15px"><input type="checkbox" id="clHp"> Brummen und Trittschall entfernen (Hochpass 80 Hz)</label>
-      <label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:15px"><input type="checkbox" id="clLev"> Lautstärke angleichen (leise und laute Sprecher, max. +12 dB)</label>
+      <label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:15px"><input type="checkbox" id="clLev"> Lautstärke abschnittsweise angleichen (jeder Sprachabschnitt einzeln, −6 bis +15 dB)</label>
       <label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:15px"><input type="checkbox" id="clNorm"> Normalisieren (Spitzenpegel −1 dB, Übersteuerungen weich begrenzt)</label>
       <p class="hint">„✨ Bereinigen“ erzeugt immer eine neue Datei unter „Erstellte Dateien“ – Aufnahmen und Gesamtdateien bleiben unverändert. Läuft vollständig auf diesem Gerät.</p>
     </section>
@@ -261,7 +263,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.31',APP_DATE='30.11.2026';
+const APP_VERSION='1.32',APP_DATE='30.11.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -352,7 +354,7 @@ const SPKHINT='\nMarken wie „[Sprecher 1]“ stammen aus einer automatischen S
 
 /* ---------- Mehrere Aufnahmen je Protokoll: Liste, ZIP, Gesamtdatei ---------- */
 const recT=a=>a?(a.rec||a.t0||0):0;
-const allRecs=p=>p?[...(p.recs||[]),...(p.audio?[p.audio]:[])].sort((a,b)=>recT(a)-recT(b)):[];
+const allRecs=p=>p?[...(p.recs||[]),...(p.audio?[p.audio]:[])].sort((a,b)=>recT(a)-recT(b)||(a.t0||0)-(b.t0||0)||String(a.id).localeCompare(String(b.id))):[];
 const TRIMK='protokolle.trim',trimOn=()=>{try{return localStorage.getItem(TRIMK)!=='0'}catch(_){return true}};
 function recsHTML(p){const L=allRecs(p);if(!L.length)return'';const hm=t=>{if(!t)return'';const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' Uhr'};
   const tot=L.reduce((a,x)=>a+(x.dur||0),0);
@@ -425,7 +427,7 @@ async function mkEncoder(SR){let lame=null;try{asrUI('Lade MP3-Encoder …',0);l
   return{mp3:!!mp3,ext:mp3?'mp3':'wav',
     async put(a){n+=a.length;if(mp3){const B=1152*40;for(let o=0;o<a.length;o+=B){const e=mp3.encodeBuffer(a.subarray(o,o+B));if(e.length)out.push(new Uint8Array(e));if(o%(B*25)===0)await new Promise(r=>setTimeout(r,0))}}else out.push(a.slice())},
     end(){if(mp3){const e=mp3.flush();if(e.length)out.push(new Uint8Array(e));return new Blob(out,{type:'audio/mpeg'})}return wavBlob(out,SR)},dur:()=>n/SR}}
-async function derivedAdd(p,blob,meta){const id=nid();await IDB.put(id,blob);(p.derived=p.derived||[]).push(Object.assign({id,size:blob.size,t0:Date.now()},meta));changed();lsSave();if(cur.id===p.id)renderForm();return id}
+async function derivedAdd(p,blob,meta){const id=nid();await IDB.put(id,blob);(p.derived=p.derived||[]).push(Object.assign({id,size:blob.size,t0:Date.now()},meta));{const r=meta.kind==='join'?id:rootOf(p,id);if(r){VIEW[p.id]={seq:r,ver:id};audId=null}}changed();lsSave();if(cur.id===p.id)renderForm();return id}
 async function recJoin(){const p=cur,L=allRecs(p);if(!L.length)return;if(asrBusy)return toast('Es läuft gerade eine Abschrift');if(recM)return toast('Erst die laufende Aufnahme beenden');
   const SR=IS_IOS?16000:22050;asrBusy=true;asrCancel=false;keepAwake('asr',true);const t0=Date.now();
   try{const enc=await mkEncoder(SR),gap=new Int16Array(Math.round(SR*.6)),src=[],parts=[];let used=0;
@@ -436,7 +438,7 @@ async function recJoin(){const p=cur,L=allRecs(p);if(!L.length)return;if(asrBusy
     if(!used)throw new Error('Keine Audiodaten auf diesem Gerät');
     const blob=enc.end(),name=`Gesamtmitschnitt ${safeName(p.titel)} ${fmtS(p.datum).replace(/\./g,'-')}.${enc.ext}`;
     await derivedAdd(p,blob,{name,dur:+enc.dur().toFixed(2),kind:'join',src,parts});asrHide();
-    log('ok',`Gesamtdatei erstellt: ${used} Aufnahme(n), ${mmss(enc.dur())} min, ${(blob.size/1048576).toFixed(1)} MB, ${mmss((Date.now()-t0)/1000)} min Rechenzeit`);toast('Gesamtdatei erstellt – steht unter „Erstellte Dateien“')}
+    log('ok',`Gesamtdatei erstellt: ${used} Aufnahme(n), ${mmss(enc.dur())} min, ${(blob.size/1048576).toFixed(1)} MB, ${mmss((Date.now()-t0)/1000)} min Rechenzeit`);toast('Gesamtdatei erstellt und ausgewählt')}
   catch(x){asrHide();const m=(x&&x.message)||String(x);if(m==='cancel')toast('Abgebrochen');else{toast('Gesamtdatei fehlgeschlagen');log('error','Gesamtdatei fehlgeschlagen: '+m)}}
   finally{asrBusy=false;keepAwake('asr',false)}}
 async function audTrim(id){const p=cur,src=srcOf(p,id);if(!src)return;if(asrBusy)return toast('Es läuft gerade eine Abschrift');if(recM)return toast('Erst die laufende Aufnahme beenden');
@@ -457,12 +459,13 @@ async function audTrim(id){const p=cur,src=srcOf(p,id);if(!src)return;if(asrBusy
     const blob=enc.end(),name=baseName(src.name)+` (ohne Pausen).${enc.ext}`;
     await derivedAdd(p,blob,{name,dur:+enc.dur().toFixed(2),kind:'trim',src:[id],cut:+t.cut.toFixed(1),how,map:t.map||null});asrHide();
     log('ok',`Version ohne Pausen erstellt (${how}): ${src.name} · ${mmss(tin)} → ${mmss(enc.dur())} min (${mmss(t.cut)} min ohne Sprache entfernt), ${(blob.size/1048576).toFixed(1)} MB, ${mmss((Date.now()-t0)/1000)} min Rechenzeit`);
-    toast(`Ohne Pausen: ${mmss(tin)} → ${mmss(enc.dur())} min – steht unter „Erstellte Dateien“`)}
+    toast(`Ohne Pausen: ${mmss(tin)} → ${mmss(enc.dur())} min – als neue Fassung ausgewählt`)}
   catch(x){asrHide();toast('Pausen entfernen fehlgeschlagen');log('error','Pausen entfernen fehlgeschlagen: '+((x&&x.message)||x))}
   finally{asrBusy=false;keepAwake('asr',false)}}
 const baseName=n=>String(n||'Aufnahme').replace(/\.(mp3|wav|m4a|webm|ogg|aac|mp4)$/i,'');
 /* ---------- Ton bereinigen: Hochpass, Rauschunterdrückung (Spektralsubtraktion), Pegelausgleich, Normalisierung ---------- */
-const CLK='protokolle.clean';const cleanOpt=()=>{let o={};try{o=JSON.parse(localStorage.getItem(CLK)||'{}')||{}}catch(_){}return Object.assign({hp:true,nr:'mittel',lev:true,norm:true},o)};
+const CLK='protokolle.clean';const cleanOpt=()=>{let o={};try{o=JSON.parse(localStorage.getItem(CLK)||'{}')||{}}catch(_){}return Object.assign({hp:true,nr:'mittel',bg:'mittel',lev:true,norm:true},o)};
+async function vadFor(file){try{let v16=await decodeAudio(file,16000);const f=new Float32Array(v16.length);for(let i=0;i<f.length;i++)f[i]=v16[i]/32768;v16=null;if(!asrW||asrState.status!=='bereit')await ensureModel();const r=await wmsg({type:'vad',audio:f},[f.buffer]);return r.prob?vadSpeech(r.prob,512/16000):null}catch(x){log('warn','Silero VAD nicht verfügbar: '+((x&&x.message)||x));return null}}
 const tick=()=>new Promise(r=>setTimeout(r,0));
 function fftPrep(N){const rev=new Uint32Array(N),b=Math.log2(N);for(let i=0;i<N;i++){let x=i,r=0;for(let k=0;k<b;k++){r=(r<<1)|(x&1);x>>=1}rev[i]=r}const cs=new Float32Array(N/2),sn=new Float32Array(N/2);for(let i=0;i<N/2;i++){cs[i]=Math.cos(-2*Math.PI*i/N);sn[i]=Math.sin(-2*Math.PI*i/N)}return{N,rev,cs,sn}}
 function fft(F,re,im,inv){const{N,rev,cs,sn}=F;for(let i=0;i<N;i++){const j=rev[i];if(j>i){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
@@ -477,9 +480,11 @@ async function denoise(x,SR,lvl,prog){const P={leicht:[1.0,.32],mittel:[1.6,.16]
   const idx=Array.from(en.keys()).sort((a,b)=>en[a]-en[b]),q=idx.slice(0,Math.max(10,Math.floor(nF*.1))),pick=q.filter((_,i)=>i%Math.max(1,Math.floor(q.length/400))===0);
   const B=N/2+1,noise=new Float32Array(B),re=new Float32Array(N),im=new Float32Array(N);
   for(const f of pick){const o=f*H;for(let i=0;i<N;i++){re[i]=x[o+i]*win[i];im[i]=0}fft(F,re,im,false);for(let k=0;k<B;k++)noise[k]+=re[k]*re[k]+im[k]*im[k]}for(let k=0;k<B;k++)noise[k]/=pick.length;
-  const out=new Float32Array(x.length),G=new Float32Array(B).fill(1);
+  const out=new Float32Array(x.length),G=new Float32Array(B).fill(1),Sm=Float32Array.from(noise),bMin=new Float32Array(B).fill(Infinity),ring=[],RB=8,RN=8,cur=Float32Array.from(noise);
   for(let f=0;f<nF;f++){const o=f*H;for(let i=0;i<N;i++){re[i]=x[o+i]*win[i];im[i]=0}fft(F,re,im,false);
-    for(let k=0;k<B;k++){const pw=re[k]*re[k]+im[k]*im[k];let g=pw>0?1-AL*noise[k]/pw:FL;if(g<FL)g=FL;g=.55*g+.45*G[k];G[k]=g;re[k]*=g;im[k]*=g;if(k>0&&k<N/2){re[N-k]=re[k];im[N-k]=-im[k]}}
+    for(let k=0;k<B;k++){const pw=re[k]*re[k]+im[k]*im[k];Sm[k]=.8*Sm[k]+.2*pw;if(Sm[k]<bMin[k])bMin[k]=Sm[k]}
+    if((f+1)%RB===0){ring.push(Float32Array.from(bMin));if(ring.length>RN)ring.shift();bMin.fill(Infinity);for(let k=0;k<B;k++){let m=Infinity;for(const r of ring)if(r[k]<m)m=r[k];cur[k]=Math.max(noise[k]*.25,Math.min(m*1.6,noise[k]*8))}}
+    for(let k=0;k<B;k++){const pw=re[k]*re[k]+im[k]*im[k],nk=cur[k];let g=pw>0?1-AL*nk/pw:FL;if(g<FL)g=FL;g=.55*g+.45*G[k];G[k]=g;re[k]*=g;im[k]*=g;if(k>0&&k<N/2){re[N-k]=re[k];im[N-k]=-im[k]}}
     fft(F,re,im,true);for(let i=0;i<N;i++)out[o+i]+=re[i]*win[i];
     if(f%4000===0){prog&&prog(f/nF);await tick()}}
   const tail=(nF-1)*H+N;for(let i=tail;i<x.length;i++)out[i]=x[i]*.3;x.set(out);
@@ -489,31 +494,53 @@ function leveler(x,SR){const bl=Math.round(SR*.05),nB=Math.ceil(x.length/bl),r=n
   const g=new Float32Array(nB);let last=1;for(let b=0;b<nB;b++){let s=0,n=0;for(let k=Math.max(0,b-W);k<Math.min(nB,b+W);k++)if(r[k]>speechThr){s+=r[k]*r[k];n++}
     if(n>=W/3){const rms=Math.sqrt(s/n);last=Math.min(4,Math.max(.35,T/rms))}g[b]=last}
   for(let b=0;b<nB;b++){const g0=g[b],g1=b+1<nB?g[b+1]:g0;for(let i=b*bl,k=0;i<Math.min(x.length,b*bl+bl);i++,k++)x[i]*=g0+(g1-g0)*k/bl}}
+/* Hintergrundgeräusche: außerhalb erkannter Sprache dämpfen (weiche Übergänge, Sprachanfänge geschützt) */
+function bgGate(x,SR,sp,attDb){const g0=Math.pow(10,-attDb/20),bl=Math.round(SR*.01),nB=Math.ceil(x.length/bl),tg=new Float32Array(nB).fill(g0);
+  for(const [a,b] of sp){const i0=Math.max(0,Math.floor((a-.15)/.01)),i1=Math.min(nB,Math.ceil((b+.3)/.01));for(let i=i0;i<i1;i++)tg[i]=1}
+  const g=new Float32Array(nB);let v=g0;const up=1-Math.exp(-1/1.5),dn=1-Math.exp(-1/20);for(let i=0;i<nB;i++){const t=tg[i];v+=(t-v)*(t>v?up:dn);g[i]=v}
+  for(let i=nB-2;i>=0;i--)if(g[i]<g[i+1]&&tg[i+1]===1)g[i]=Math.max(g[i],g[i+1]*.85);
+  for(let i=0;i<nB;i++){const a=g[i],b2=i+1<nB?g[i+1]:a;for(let k=0,j=i*bl;k<bl&&j<x.length;k++,j++)x[j]*=a+(b2-a)*k/bl}}
+/* Abschnittsweise Lautstärke: jeder Sprachabschnitt (max. 4 s) bekommt seine eigene Verstärkung, dazwischen weiche Übergänge; Pausen werden nicht hochgezogen */
+function levelBySpeech(x,SR,sp){const T=.1,rms=(a,b)=>{let q=0;const i0=Math.max(0,Math.floor(a*SR)),i1=Math.min(x.length,Math.floor(b*SR));for(let i=i0;i<i1;i++)q+=x[i]*x[i];return Math.sqrt(q/Math.max(1,i1-i0))};
+  const segs=[];for(const [a,b] of sp.slice().sort((p,q)=>p[0]-q[0])){const l=segs[segs.length-1];if(l&&a-l[1]<.4)l[1]=Math.max(l[1],b);else segs.push([a,b])}
+  const pts=[];let gmin=Infinity,gmax=0;
+  for(const [a,b] of segs){const n=Math.max(1,Math.round((b-a)/4)),w=(b-a)/n;for(let k=0;k<n;k++){const r=rms(a+k*w,a+(k+1)*w);if(r<1e-5)continue;const g=Math.min(5.6,Math.max(.5,T/r));pts.push([a+(k+.5)*w,g,a+k*w,a+(k+1)*w]);gmin=Math.min(gmin,g);gmax=Math.max(gmax,g)}}
+  if(!pts.length)return null;
+  const bl=Math.round(SR*.01),nB=Math.ceil(x.length/bl),R=new Float32Array(nB).fill(NaN);
+  for(const [a,b] of segs){const ps=pts.filter(q=>q[0]>=a&&q[0]<=b);if(!ps.length)continue;for(let i=Math.max(0,Math.floor(a/.01));i<Math.min(nB,Math.ceil(b/.01));i++){const t=i*.01;let k=0;while(k<ps.length-1&&ps[k+1][0]<=t)k++;const p0=ps[k],p1=ps[Math.min(k+1,ps.length-1)];R[i]=t<=p0[0]||p1===p0?p0[1]:p0[1]+(p1[1]-p0[1])*(t-p0[0])/(p1[0]-p0[0])}}
+  let prev=NaN;const nextG=new Float32Array(nB);{let nx=NaN;for(let i=nB-1;i>=0;i--){if(!isNaN(R[i]))nx=R[i];nextG[i]=nx}}
+  for(let i=0;i<nB;i++){if(!isNaN(R[i])){prev=R[i];continue}const l=prev,r=nextG[i];let g=Math.min(isNaN(l)?Infinity:l,isNaN(r)?Infinity:r);if(isNaN(l)||isNaN(r))g=Math.min(g,1);R[i]=isFinite(g)?g:1}
+  const W=8,G=new Float32Array(nB),P=new Float64Array(nB+1);for(let i=0;i<nB;i++)P[i+1]=P[i]+R[i];for(let i=0;i<nB;i++){const a=Math.max(0,i-W),b=Math.min(nB,i+W+1);G[i]=(P[b]-P[a])/(b-a)}
+  for(let i=0;i<nB;i++){const a=G[i],b2=i+1<nB?G[i+1]:a;for(let k=0,q=i*bl;k<bl&&q<x.length;k++,q++)x[q]*=a+(b2-a)*k/bl}
+  return{n:pts.length,min:20*Math.log10(gmin),max:20*Math.log10(gmax)}}
 function limitNorm(x,norm){let pk=0;for(let i=0;i<x.length;i++){const a=Math.abs(x[i]);if(a>pk)pk=a}
   const L=.95;for(let i=0;i<x.length;i++){const a=Math.abs(x[i]);if(a>L)x[i]=Math.sign(x[i])*(L+(1-L)*Math.tanh((a-L)/(1-L)))}
   if(norm){pk=0;for(let i=0;i<x.length;i++){const a=Math.abs(x[i]);if(a>pk)pk=a}const g=pk>0?.89/pk:1;if(g!==1)for(let i=0;i<x.length;i++)x[i]*=g;return 20*Math.log10(g||1)}return 0}
-async function cleanPcm(pcm,SR,o,prog){const x=new Float32Array(pcm.length);for(let i=0;i<x.length;i++)x[i]=pcm[i]/32768;const st=[];
+async function cleanPcm(pcm,SR,o,prog,sp){const x=new Float32Array(pcm.length);for(let i=0;i<x.length;i++)x[i]=pcm[i]/32768;const st=[];
   if(o.hp){highpass(x,SR,80);st.push('Brummen/Trittschall (Hochpass 80 Hz)')}await tick();
-  if(o.nr&&o.nr!=='aus'){const r=await denoise(x,SR,o.nr,f=>prog&&prog(.1+f*.7));if(r)st.push(`Rauschen ${o.nr} (Grundrauschen ${r.noiseDb.toFixed(0)} dB)`)}
-  if(o.lev){leveler(x,SR);st.push('Lautstärke angeglichen')}await tick();
+  if(o.nr&&o.nr!=='aus'){const r=await denoise(x,SR,o.nr,f=>prog&&prog(.1+f*.6));if(r)st.push(`Rauschen ${o.nr} (Grundrauschen ${r.noiseDb.toFixed(0)} dB, nachgeführt)`)}
+  if(o.bg&&o.bg!=='aus'){if(sp){const db={leicht:10,mittel:20,stark:35}[o.bg]||20;bgGate(x,SR,sp,db);st.push(`Hintergrundgeräusche in Pausen −${db} dB`)}else st.push('Hintergrundgeräusche: übersprungen (Spracherkennung nicht verfügbar)')}await tick();
+  if(o.lev){const r=sp&&sp.length?levelBySpeech(x,SR,sp):null;if(r)st.push(`Lautstärke abschnittsweise angeglichen (${r.n} Abschnitte, ${r.min>=0?'+':''}${r.min.toFixed(0)} bis ${r.max>=0?'+':''}${r.max.toFixed(0)} dB)`);else{leveler(x,SR);st.push('Lautstärke angeglichen')}}await tick();
   const ng=limitNorm(x,o.norm);if(o.norm)st.push(`normalisiert (${ng>=0?'+':''}${ng.toFixed(1)} dB)`);
   const out=new Int16Array(x.length);for(let i=0;i<x.length;i++){const v=x[i];out[i]=v>1?32767:v<-1?-32768:Math.round(v*32767)}return{pcm:out,steps:st}}
 async function audClean(id){const p=cur,src=srcOf(p,id);if(!src)return;if(asrBusy)return toast('Es läuft gerade eine Abschrift');if(recM)return toast('Erst die laufende Aufnahme beenden');
   let b=null;try{b=await IDB.get(id)}catch(_){}if(!b)return toast('Datei auf diesem Gerät nicht gefunden');
-  const o=cleanOpt();if(!o.hp&&(!o.nr||o.nr==='aus')&&!o.lev&&!o.norm)return toast('Alle Bereinigungsschritte sind ausgeschaltet (Einstellungen → Ton bereinigen)');
+  const o=cleanOpt();if(!o.hp&&(!o.nr||o.nr==='aus')&&(!o.bg||o.bg==='aus')&&!o.lev&&!o.norm)return toast('Alle Bereinigungsschritte sind ausgeschaltet (Einstellungen → Ton bereinigen)');
   const SR=IS_IOS?16000:22050;asrBusy=true;asrCancel=false;keepAwake('asr',true);const t0=Date.now();
-  try{asrUI('Bereinigen: lese Datei …',.03);let pcm=await decodeAudio(new File([b],src.name,{type:b.type}),SR);
-    const r=await cleanPcm(pcm,SR,o,f=>asrUI(`Bereinigen: entferne Rauschen … ${Math.round(f*100)} %`,f));pcm=null;
+  try{asrUI('Bereinigen: lese Datei …',.03);const file=new File([b],src.name,{type:b.type});
+    let sp=null;if((o.bg&&o.bg!=='aus')||o.lev){asrUI('Bereinigen: erkenne Sprachabschnitte …',.05);sp=await vadFor(file);if(!sp){const sg=segsOf(p,id);if(sg&&sg.length)sp=sg.map(g=>[g.s,g.e])}}
+    let pcm=await decodeAudio(file,SR);
+    const r=await cleanPcm(pcm,SR,o,f=>asrUI(`Bereinigen: entferne Rauschen … ${Math.round(f*100)} %`,f),sp);pcm=null;
     const enc=await mkEncoder(SR);asrUI(`Bereinigen: ${enc.mp3?'kodiere MP3':'schreibe WAV'} …`,.85);await enc.put(r.pcm);
     const blob=enc.end(),name=baseName(src.name)+` (bereinigt).${enc.ext}`;
     await derivedAdd(p,blob,{name,dur:+enc.dur().toFixed(2),kind:'clean',src:[id],steps:r.steps});asrHide();
-    log('ok',`Bereinigt: ${src.name} · ${r.steps.join(', ')} · ${(blob.size/1048576).toFixed(1)} MB, ${mmss((Date.now()-t0)/1000)} min Rechenzeit`);toast('Bereinigte Datei erstellt – steht unter „Erstellte Dateien“')}
+    log('ok',`Bereinigt: ${src.name} · ${r.steps.join(', ')} · ${(blob.size/1048576).toFixed(1)} MB, ${mmss((Date.now()-t0)/1000)} min Rechenzeit`);toast('Bereinigte Fassung erstellt und ausgewählt')}
   catch(x){asrHide();toast('Bereinigen fehlgeschlagen');log('error','Bereinigen fehlgeschlagen: '+((x&&x.message)||x))}
   finally{asrBusy=false;keepAwake('asr',false)}}
 async function derSave(id){const d=(cur.derived||[]).find(x=>x.id===id);let b=null;try{b=await IDB.get(id)}catch(_){}if(!d||!b)return toast('Datei auf diesem Gerät nicht gefunden');
   try{await dl.save({filename:d.name,data:b});toast('Gespeichert: '+d.name);log('ok',`Datei heruntergeladen: ${d.name} (${(b.size/1048576).toFixed(1)} MB)`)}catch(_){toast('Download abgebrochen')}}
 function derDel(id){const p=cur;p.derived=(p.derived||[]).filter(x=>x.id!==id);IDB.del(id).catch(()=>{});if(derUrl[id]){URL.revokeObjectURL(derUrl[id]);delete derUrl[id]}changed();lsSave();renderForm();toast('Datei gelöscht');log('info','Erstellte Datei gelöscht')}
-const derUrl={},derOpen=new Set(),TRIMTIP='Neue Datei erstellen, in der Stellen ohne Sprache (Stille, Klicks, Geräusche) ab 1,5 s entfernt sind – das Original bleibt unverändert',CLEANTIP='Neue Datei mit weniger Rauschen, ohne Brummen und mit ausgeglichener Lautstärke erstellen – das Original bleibt unverändert (Einstellungen → Ton bereinigen)';
+const derUrl={},derOpen=new Set(),TRIMTIP='Neue Datei erstellen, in der Stellen ohne Sprache (Stille, Klicks, Geräusche) ab 1,5 s entfernt sind – das Original bleibt unverändert',CLEANTIP='Neue Fassung mit weniger Rauschen und Hintergrundgeräuschen, ohne Brummen und mit abschnittsweise angeglichener Lautstärke – das Original bleibt unverändert (Einstellungen → Ton bereinigen)';
 /* Text der erstellten Datei: Abschnitte der Einzelaufnahmen auf die Zeitachse der Gesamtdatei (bzw. der Version ohne Pausen) umgerechnet */
 function joinSegs(p,join){const R=allRecs(p);
   let parts=join.parts;if(!parts){let off=0;parts=(join.src||[]).map(id=>{const r=R.find(x=>x.id===id);if(!r)return null;const pt={id,off,dur:r.dur};off+=(r.dur||0)+.6;return pt}).filter(Boolean)}
@@ -1364,8 +1391,8 @@ function micHTML(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMe
   return `<div class="micsel">${micSelHTML()}<button class="btn sm" data-a="micScan" title="Liste aktualisieren" aria-label="Mikrofonliste aktualisieren">↻</button></div>${sys}${note}`}
 document.addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.pre;if(!f)return;preOpen=true;if(e.target.value==='__new'){preNew[f]=true;renderForm();const i=document.getElementById('preIn-'+f);if(i)i.focus();return}delete preNew[f];preApply(f,e.target.value)});
 document.addEventListener('toggle',e=>{if(e.target.id==='preSet')preOpen=e.target.open},true);
-{const o=cleanOpt(),put=()=>{try{localStorage.setItem(CLK,JSON.stringify({nr:$('#clNr').value,hp:$('#clHp').checked,lev:$('#clLev').checked,norm:$('#clNorm').checked}))}catch(_){}log('info','Einstellungen „Ton bereinigen“ geändert')};
-  $('#clNr').value=o.nr;$('#clHp').checked=o.hp;$('#clLev').checked=o.lev;$('#clNorm').checked=o.norm;['clNr','clHp','clLev','clNorm'].forEach(k=>$('#'+k).addEventListener('change',put))}
+{const o=cleanOpt(),put=()=>{try{localStorage.setItem(CLK,JSON.stringify({nr:$('#clNr').value,bg:$('#clBg').value,hp:$('#clHp').checked,lev:$('#clLev').checked,norm:$('#clNorm').checked}))}catch(_){}log('info','Einstellungen „Ton bereinigen“ geändert')};
+  $('#clNr').value=o.nr;$('#clBg').value=o.bg;$('#clHp').checked=o.hp;$('#clLev').checked=o.lev;$('#clNorm').checked=o.norm;['clNr','clBg','clHp','clLev','clNorm'].forEach(k=>$('#'+k).addEventListener('change',put))}
 {const g=$('#diarGlobal');g.checked=diarOn();if(!diarAllowed()){g.disabled=true;$('#diarNote').textContent='auf iPhone und iPad nicht verfügbar – der Speicher reicht dafür nicht'}}
 document.addEventListener('change',e=>{if(e.target.id!=='diarBox'&&e.target.id!=='diarGlobal')return;const o=e.target.id==='diarBox'?$('#diarGlobal'):null;if(o)o.checked=e.target.checked;try{localStorage.setItem(DIARK,e.target.checked?'1':'0')}catch(_){}log('info','Sprechererkennung '+(e.target.checked?'an':'aus'));toast('Sprechererkennung '+(e.target.checked?'an – gilt ab der nächsten Abschrift':'aus'))});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id&&e.target.id.startsWith('preIn-')){e.preventDefault();const b=e.target.parentNode.querySelector('[data-a=preAdd]');if(b)b.click()}});
@@ -1764,49 +1791,82 @@ const IDB=(()=>{let dbp=null;
 const aud=new Audio();aud.preload='auto';
 let audId=null,audUrl=null,audMissing=false,raf=0,wEls=[],wT=[],curW=-1,follow=true,editing=false,lastUserScroll=0,seeking=false;const undoSeg={};
 const tsf=s=>{s=Math.max(0,s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
-function recHTML(p){
-  const A=p.audio;if(!A||!A.segs)return'';
-  let html='',paraStart=-1e9,open=false;
-  A.segs.forEach((g,i)=>{
-    const spc=g.sp&&g.sp!==(A.segs[i-1]||{}).sp;
+/* ---------- Aufnahmen: Sequenzen (Einzelaufnahmen, Gesamtdateien) → Fassungen (Original, ohne Pausen, bereinigt …) → Player + Text ---------- */
+const VIEW={};
+const seqList=p=>[...allRecs(p).map(r=>({id:r.id,kind:'rec',o:r,name:r.name,dur:r.dur})),...(p.derived||[]).filter(d=>d.kind==='join').map(d=>({id:d.id,kind:'join',o:d,name:d.name,dur:d.dur}))];
+function rootOf(p,id,n){n=n||0;if(n>10)return null;const x=srcOf(p,id);if(!x)return null;if(x.kind==='rec'||x.o.kind==='join')return id;return rootOf(p,(x.o.src||[])[0],n+1)}
+const VLAB={trim:'ohne Pausen',clean:'bereinigt'};
+function verLabel(p,d,n){n=n||0;if(n>10)return'';if(!d||d.kind==='join')return'';const up=srcOf(p,(d.src||[])[0]);const pre=up&&up.kind==='der'&&up.o.kind!=='join'?verLabel(p,up.o,n+1):'';return(pre?pre+' + ':'')+VLAB[d.kind]}
+function versionsOf(p,seqId){const s=seqList(p).find(x=>x.id===seqId);if(!s)return[];return[{id:s.id,label:'Original',o:s.o,dur:s.dur,orig:true,kind:s.kind},...(p.derived||[]).filter(d=>d.kind!=='join'&&rootOf(p,d.id)===seqId).map(d=>({id:d.id,label:verLabel(p,d),o:d,dur:d.dur,kind:d.kind}))]}
+function curView(p){const S=seqList(p);if(!S.length)return null;let v=VIEW[p.id]||{};if(!S.some(x=>x.id===v.seq))v={seq:p.audio?p.audio.id:S[0].id};
+  const V=versionsOf(p,v.seq);if(!V.some(x=>x.id===v.ver))v.ver=v.seq;VIEW[p.id]=v;const seq=S.find(x=>x.id===v.seq),ver=V.find(x=>x.id===v.ver);
+  return{seq,ver,V,S,isOrigRec:seq.kind==='rec'&&ver.orig}}
+function recTransHTML(A){let html='',paraStart=-1e9,open=false;
+  (A.segs||[]).forEach((g,i)=>{const spc=g.sp&&g.sp!==(A.segs[i-1]||{}).sp;
     if(spc||g.s-paraStart>=30){if(open)html+='</p>';html+=`<p><a class="ts" data-t="${g.s.toFixed(2)}">${tsf(g.s)}</a> ${spc?`<span class="spk">Sprecher ${g.sp}</span>`:''}`;paraStart=g.s;open=true}
     const parts=g.t.split(/(\s+)/),tot=g.t.replace(/\s+/g,'').length||1;let c=0,inner='';
-    for(const w of parts){if(!w)continue;if(/^\s+$/.test(w)){inner+=' ';continue}
-      const t=g.s+(Math.max(0,(g.e||g.s)-g.s))*(c/tot);c+=w.length;inner+=`<span class="w" data-t="${t.toFixed(2)}">${esc(w)}</span>`}
+    for(const w of parts){if(!w)continue;if(/^\s+$/.test(w)){inner+=' ';continue}const t=g.s+(Math.max(0,(g.e||g.s)-g.s))*(c/tot);c+=w.length;inner+=`<span class="w" data-t="${t.toFixed(2)}">${esc(w)}</span>`}
     html+=`<span class="sg" data-i="${i}">${inner}</span> `});
-  if(open)html+='</p>';
-  return `<section class="sec rec"><h2>Aufnahme <span class="cnt">${esc(A.name)} · ${tsf(A.dur)} min · ${A.segs.length} Abschnitte${A.spk?` · ${A.spk} Sprecher`:''}</span></h2>
-    ${recsHTML(p)}
+  return html+(open?'</p>':'')}
+function recHTML(p){const v=curView(p);if(!v)return'';const hm=t=>{if(!t)return'';const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' Uhr'};
+  const {seq,ver,V,S}=v,orig=v.isOrigRec;if(!orig&&editing)editing=false;
+  const tot=allRecs(p).reduce((a,x)=>a+(x.dur||0),0),nR=allRecs(p).length;
+  const seqRows=S.map((x,i)=>{const nv=versionsOf(p,x.id).length-1;return `<div class="recrow${x.id===seq.id?' on':''}" role="listitem">
+      <button class="rsel" data-a="seqPick" data-id="${esc(x.id)}" aria-pressed="${x.id===seq.id}"><b>${x.kind==='join'?'⧉':allRecs(p).indexOf(x.o)+1}</b><span><span class="rn">${esc(x.kind==='join'?'Gesamtdatei':x.name)}</span><small>${[x.kind==='rec'?hm(x.o.rec):esc(x.name),tsf(x.dur)+' min',x.kind==='rec'?(x.o.segs||[]).length+' Abschnitte':'',x.o.spk?x.o.spk+' Sprecher':'',nv?nv+(nv>1?' Fassungen':' Fassung'):''].filter(Boolean).join(' · ')}</small></span></button>
+      <button class="btn sm ico dl" data-a="fileSave" data-id="${esc(x.id)}" title="Original herunterladen" aria-label="Herunterladen">⬇</button>
+      <button class="btn sm ico" data-a="fileDel" data-id="${esc(x.id)}" title="${x.kind==='join'?'Gesamtdatei':'Aufnahme'} mit allen Fassungen löschen" aria-label="Löschen">🗑</button></div>`}).join('');
+  const verRows=V.map(x=>`<div class="recrow${x.id===ver.id?' on':''}" role="listitem">
+      <button class="rsel" data-a="verPick" data-id="${esc(x.id)}" aria-pressed="${x.id===ver.id}"><b>${x.orig?'●':x.kind==='trim'?'✂':'✨'}</b><span><span class="rn">${esc(x.label)}</span><small>${[tsf(x.dur)+' min',x.o.size?(x.o.size/1048576).toFixed(1)+' MB':'',x.kind==='trim'&&x.o.cut!=null?tsf(x.o.cut)+' min ohne Sprache entfernt':'',x.kind==='clean'&&x.o.steps?esc(x.o.steps.join(', ')):''].filter(Boolean).join(' · ')}</small></span></button>
+      <button class="btn sm ico dl" data-a="fileSave" data-id="${esc(x.id)}" title="Diese Fassung herunterladen" aria-label="Herunterladen">⬇</button>
+      ${x.orig?'<span></span>':`<button class="btn sm ico" data-a="fileDel" data-id="${esc(x.id)}" title="Diese Fassung löschen" aria-label="Löschen">🗑</button>`}</div>`).join('');
+  const segs=orig?null:(seq.kind==='rec'&&ver.orig?seq.o.segs:segsOf(p,ver.id));
+  const transInner=orig?recTransHTML(seq.o):segs&&segs.length?derTransHTML(segs):`<p class="hint" style="margin:0">${ver.o&&ver.o.kind==='trim'&&!ver.o.map?'Diese Fassung wurde mit einer älteren Version erstellt und hat keine Zeitzuordnung – bitte neu erstellen.':'Kein Text vorhanden – die Aufnahmen sind noch nicht abgeschrieben.'}</p>`;
+  return `<section class="sec rec"><h2>Aufnahmen <span class="cnt">${nR} Aufnahme${nR>1?'n':''} · zusammen ${tsf(tot)} min</span></h2>
+    <div class="recs"><div class="reclist" role="list" aria-label="Aufnahmen und Gesamtdateien">${seqRows}</div>
+      <div class="recact">${nR>1?'<button class="btn sm dl" data-a="recZip" title="Alle Original-Aufnahmen in einer ZIP-Datei">⬇ Alle herunterladen (.zip)</button>':''}<button class="btn sm" data-a="recJoin" title="Alle Aufnahmen in zeitlicher Reihenfolge zu einer Datei zusammensetzen">⧉ Gesamtdatei erstellen</button></div>
+      <h3 class="vh">Fassungen von „${esc(seq.kind==='join'?seq.name:seq.name)}“</h3>
+      <div class="reclist" role="list" aria-label="Fassungen">${verRows}</div>
+      <div class="recact"><span class="hint" style="margin:0">Aus „${esc(ver.label)}“ erstellen:</span>${ver.kind!=='trim'?`<button class="btn sm" data-a="audTrim" data-id="${esc(ver.id)}" title="${esc(TRIMTIP)}">✂ Pausen entfernen</button>`:''}${ver.kind!=='clean'?`<button class="btn sm" data-a="audClean" data-id="${esc(ver.id)}" title="${esc(CLEANTIP)}">✨ Bereinigen</button>`:''}</div></div>
     <div class="player">
       <button class="btn ico" data-a="pBack" aria-label="10 Sekunden zurück">↺10</button>
       <button class="btn pri" data-a="pPlay" id="pPlay" aria-label="Abspielen">▶︎</button>
       <button class="btn ico" data-a="pFwd" aria-label="10 Sekunden vor">10↻</button>
-      <span class="ptime"><span id="pTime">0:00</span> / ${tsf(A.dur)}</span>
-      <input type="range" id="pSeek" min="0" max="${(A.dur||0).toFixed(1)}" step="0.1" value="0" aria-label="Position">
+      <span class="ptime"><span id="pTime">0:00</span> / ${tsf(ver.dur)}</span>
+      <input type="range" id="pSeek" min="0" max="${(ver.dur||0).toFixed(1)}" step="0.1" value="0" aria-label="Position">
       <select id="pRate" aria-label="Geschwindigkeit"><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2×</option></select>
       <button class="btn sm${follow?' tog':''}" data-a="pFollow" aria-pressed="${follow}">Mitlaufen</button>
-      <button class="btn sm${editing?' tog':''}" data-a="pEdit" aria-pressed="${editing}">${editing?'Fertig':'Bearbeiten'}</button>
+      ${orig?`<button class="btn sm${editing?' tog':''}" data-a="pEdit" aria-pressed="${editing}">${editing?'Fertig':'Bearbeiten'}</button>`:''}
       ${editing?'<button class="btn sm" data-a="pCaret">▶︎ ab Cursor</button>':''}
     </div>
-    <p class="hint" id="recHint">${editing?'Bearbeiten: Falsch erkannte Wörter direkt im Text korrigieren. „▶︎ ab Cursor“ spielt die Stelle ab, an der der Cursor steht. Mit „Fertig“ speichern.':'Tippe auf ein Wort oder eine Zeitmarke, um die Aufnahme ab dieser Stelle zu hören. Während der Wiedergabe wird das gesprochene Wort markiert und der Text läuft mit. Die Zuordnung ist auf etwa ein bis zwei Sekunden genau.'}</p>
-    <p class="note" id="audMiss" hidden>Die Audiodatei ist auf diesem Gerät nicht gespeichert (z. B. nach dem Laden einer Sicherung). <label class="btn sm">Audiodatei verknüpfen<input type="file" id="relinkIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label></p>
-    <div class="trans${editing?' editing':''}" id="trans">${html}</div>
-    <div class="tools" style="margin-top:10px"><button class="btn sm" data-a="segClean">Wiederholungen entfernen</button>${undoSeg[p.id]?'<button class="btn sm" data-a="segUndo">Rückgängig</button>':''}<button class="btn sm" data-a="segToD">Transkript ins Eingabefeld übernehmen</button><button class="btn sm" data-a="audTrim" data-id="${esc(A.id)}" title="${esc(TRIMTIP)}">✂ Pausen entfernen</button><button class="btn sm" data-a="audClean" data-id="${esc(A.id)}" title="${esc(CLEANTIP)}">✨ Bereinigen</button><button class="btn sm" data-a="recRedo" title="Die gespeicherte Aufnahme mit den aktuellen Einstellungen (Modell, Sprache, Sprecher) noch einmal abschreiben">↻ Neu abschreiben</button></div>
-    ${derivedHTML(p)}
+    <p class="hint" id="recHint">${editing?'Bearbeiten: Falsch erkannte Wörter direkt im Text korrigieren. „▶︎ ab Cursor“ spielt die Stelle ab, an der der Cursor steht. Mit „Fertig“ speichern.':`Es läuft: <b>${esc(ver.label)}</b>${seq.kind==='join'?' der Gesamtdatei':''}. Wort oder Zeitmarke antippen, um ab dieser Stelle zu hören; das gesprochene Wort wird markiert. Genau auf etwa 1–2 Sekunden.${orig?'':' Korrekturen am Text bitte in der Original-Aufnahme – sie erscheinen dann auch hier.'}`}</p>
+    <p class="note" id="audMiss" hidden>Die Audiodatei ist auf diesem Gerät nicht gespeichert (z. B. nach dem Laden einer Sicherung). ${orig?'<label class="btn sm">Audiodatei verknüpfen<input type="file" id="relinkIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label>':''}</p>
+    <div class="trans${editing?' editing':''}" id="trans">${transInner}</div>
+    ${orig?`<div class="tools" style="margin-top:10px"><button class="btn sm" data-a="segClean">Wiederholungen entfernen</button>${undoSeg[p.id]?'<button class="btn sm" data-a="segUndo">Rückgängig</button>':''}<button class="btn sm" data-a="segToD">Transkript ins Eingabefeld übernehmen</button><button class="btn sm" data-a="recRedo" title="Die Aufnahme mit den aktuellen Einstellungen (Modell, Sprache, Sprecher) noch einmal abschreiben">↻ Neu abschreiben</button></div>`:''}
   </section>`;
 }
+function seqPick(id){const p=cur;if(editing){saveEdits();editing=false}aud.pause();const r=allRecs(p).find(x=>x.id===id);
+  if(r&&r!==p.audio){p.recs=(p.recs||[]).filter(x=>x!==r);if(p.audio)p.recs.push(p.audio);p.audio=r;changed()}
+  VIEW[p.id]={seq:id,ver:id};audId=null;renderForm()}
+function verPick(id){const p=cur;if(editing){saveEdits();editing=false}aud.pause();const v=VIEW[p.id]||{};VIEW[p.id]={seq:v.seq,ver:id};audId=null;renderForm()}
+function descOf(p,id){const out=[];(p.derived||[]).forEach(d=>{if((d.src||[]).includes(id)&&d.kind!=='join'){out.push(d.id,...descOf(p,d.id))}});return out}
+function fileDel(id){const p=cur,ds=descOf(p,id),r=allRecs(p).find(x=>x.id===id);aud.pause();
+  ds.forEach(x=>{IDB.del(x).catch(()=>{});if(derUrl[x]){URL.revokeObjectURL(derUrl[x]);delete derUrl[x]}});p.derived=(p.derived||[]).filter(d=>d.id!==id&&!ds.includes(d.id));
+  if(r){if(r===p.audio){delete p.audio;if(p.recs&&p.recs.length){p.recs.sort((a,b)=>recT(a)-recT(b));p.audio=p.recs.pop()}}else p.recs=(p.recs||[]).filter(x=>x!==r);editing=false}
+  IDB.del(id).catch(()=>{});audId=null;changed();lsSave();renderForm();toast((r?'Aufnahme gelöscht (ihr Text im Eingabefeld bleibt)':'Gelöscht')+(ds.length?` – inkl. ${ds.length} Fassung${ds.length>1?'en':''}`:''));log('info',`Gelöscht: ${r?r.name:id}${ds.length?' + '+ds.length+' Fassung(en)':''}`)}
+async function fileSave(id){const x=srcOf(cur,id);let b=null;try{b=await IDB.get(id)}catch(_){}if(!x||!b)return toast('Datei auf diesem Gerät nicht gefunden');
+  try{await dl.save({filename:x.name,data:b});toast('Gespeichert: '+x.name);log('ok',`Heruntergeladen: ${x.name} (${(b.size/1048576).toFixed(1)} MB)`)}catch(_){toast('Download abgebrochen')}}
 async function bindRec(){
   const tr=$('#trans');wEls=[];wT=[];curW=-1;
-  if(!tr||!cur.audio){return}
+  if(!tr||!cur.audio){return}const V=curView(cur),PID=V?V.ver.id:cur.audio.id,PNAME=V?V.ver.o.name:cur.audio.name;
   if(editing){tr.querySelectorAll('.sg').forEach(s=>s.contentEditable='true')}
   wEls=[...tr.querySelectorAll('.w')];wT=wEls.map(e=>+e.dataset.t);
   const rate=$('#pRate');rate.value=String(aud.playbackRate||1);
   playUI();
-  if(audId!==cur.audio.id){
-    aud.pause();if(audUrl){URL.revokeObjectURL(audUrl);audUrl=null}audId=cur.audio.id;audMissing=false;
-    let blob=null;try{blob=await IDB.get(cur.audio.id)}catch(x){log('warn','Audiospeicher nicht lesbar: '+((x&&x.message)||x))}
-    if(audId!==cur.audio.id)return;
-    if(blob){audUrl=URL.createObjectURL(blob);aud.src=audUrl;aud.load()}else{audMissing=true;aud.removeAttribute('src');log('warn','Audiodatei zu „'+cur.audio.name+'“ ist auf diesem Gerät nicht vorhanden')}
+  if(audId!==PID){
+    aud.pause();if(audUrl){URL.revokeObjectURL(audUrl);audUrl=null}audId=PID;audMissing=false;
+    let blob=null;try{blob=await IDB.get(PID)}catch(x){log('warn','Audiospeicher nicht lesbar: '+((x&&x.message)||x))}
+    if(audId!==PID)return;
+    if(blob){audUrl=URL.createObjectURL(blob);aud.src=audUrl;aud.load()}else{audMissing=true;aud.removeAttribute('src');log('warn','Audiodatei zu „'+PNAME+'“ ist auf diesem Gerät nicht vorhanden')}
   }
   const m=$('#audMiss');if(m)m.hidden=!audMissing;
   hl(aud.currentTime||0,false);
@@ -1869,6 +1929,10 @@ app.addEventListener('click',e=>{
   else if(a==='segUndo'){const u=undoSeg[cur.id];if(u){cur.audio.segs=u;delete undoSeg[cur.id];changed();renderForm();toast('Rückgängig gemacht')}}
   else if(a==='segToD'){if(editing){saveEdits();editing=false}const t=segsText(cur.audio.segs);undoClean[cur.id]=cur.diktat||'';cur.diktat=`${cur.audio.hdr||`[Abschrift: ${cur.audio.name} · ${tsf(cur.audio.dur)} min]`}\n${t}`;changed();renderForm();toast('Transkript ins Eingabefeld übernommen – „Bereinigung rückgängig“ stellt den alten Text her');log('info','Transkript ins Eingabefeld übernommen')}
   else if(a==='recRedo'){recRedo();return}
+  else if(a==='seqPick'){seqPick(b.dataset.id);return}
+  else if(a==='verPick'){verPick(b.dataset.id);return}
+  else if(a==='fileSave'){fileSave(b.dataset.id);return}
+  else if(a==='fileDel'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Löschen?';b.classList.remove('ico');setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='🗑';b.classList.add('ico')}},3500);return}fileDel(b.dataset.id);return}
   else if(a==='recPick'){recSelect(+b.dataset.i);return}
   else if(a==='recZip'){recZip();return}
   else if(a==='recJoin'){recJoin();return}
