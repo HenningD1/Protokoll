@@ -21,7 +21,17 @@ async function detect(audio){const t=await lib();const inp=await pipe.processor(
   const L=out.logits,V=L.dims[L.dims.length-1],d=L.data,o=d.length-V;let best=null,bv=-Infinity;const sc={};
   for(const c in LANGS){const i=id('<|'+c+'|>');if(i==null)continue;const v=Number(d[o+i]);sc[c]=+v.toFixed(2);if(v>bv){bv=v;best=c}}
   return{lang:best,scores:sc}}
-let LANG='de';
+let LANG='de',SEG=null;
+async function diar(audio){const t=await lib();
+  if(!SEG){const id='onnx-community/pyannote-segmentation-3.0',pc=p=>{if(p&&p.file&&(p.status==='progress'||p.status==='done'))postMessage({type:'dl',file:'spk/'+p.file,loaded:p.loaded||0,total:p.total||0,status:p.status})};
+    note('info','Lade Sprechererkennung (pyannote-segmentation-3.0) …');
+    const proc=await t.AutoProcessor.from_pretrained(id,{progress_callback:pc});
+    const model=await t.AutoModelForAudioFrameClassification.from_pretrained(id,{device:'wasm',dtype:'fp32',progress_callback:pc});
+    SEG={proc,model};note('ok','Sprechererkennung geladen')}
+  const inputs=await SEG.proc(audio);const out=await SEG.model(inputs);
+  const pp=SEG.proc.post_process_speaker_diarization?SEG.proc.post_process_speaker_diarization.bind(SEG.proc):SEG.proc.feature_extractor.post_process_speaker_diarization.bind(SEG.proc.feature_extractor);
+  const res=pp(out.logits,audio.length)[0]||[],lab=(SEG.model.config&&SEG.model.config.id2label)||{};
+  return res.map(x=>({s:+(+x.start).toFixed(2),e:+(+x.end).toFixed(2),l:String(lab[x.id]!=null?lab[x.id]:x.id),c:+(+x.confidence||0).toFixed(2)}))}
 async function run(audio,ts){const o=await pipe(audio,Object.assign({language:LANGS[LANG]||'german',task:'transcribe',chunk_length_s:30,stride_length_s:5},ts?{return_timestamps:true}:{}));return{text:((o&&o.text)||'').trim(),chunks:ts&&o&&Array.isArray(o.chunks)?o.chunks.map(c=>({s:c.timestamp?c.timestamp[0]:null,e:c.timestamp?c.timestamp[1]:null,t:c.text})):null}}
 let tsOk=true;
 async function runTS(audio){if(tsOk){try{return await run(audio,true)}catch(x){tsOk=false;note('warn','Zeitmarken nicht verfügbar – Abschrift ohne Verknüpfung: '+String((x&&x.message)||x).slice(0,150))}}return await run(audio,false)}
@@ -33,6 +43,7 @@ onmessage=async e=>{const m=e.data;try{
       try{await load(m.model,d);dev=d;postMessage({type:'ready',dev:d,lib:VER});return}catch(x){err=x;pipe=null;key='';note('warn','Laden mit '+d+' fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}}
     throw err;
   }
+  if(m.type==='diar'){let r=null;try{r=await diar(m.audio)}catch(x){note('warn','Sprechererkennung fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}postMessage({type:'diar',segs:r});return}
   if(m.type==='detect'){let r={lang:null,scores:null};try{r=await detect(m.audio)}catch(x){note('warn','Automatische Spracherkennung fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}postMessage({type:'lang',lang:r.lang,scores:r.scores});return}
   if(m.type==='run'){
     if(m.lang)LANG=m.lang;
