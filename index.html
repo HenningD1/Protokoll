@@ -205,6 +205,13 @@ aside h2{font-size:18px}
     <label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:15px"><input type="checkbox" id="diarGlobal"> <span>Sprecher unterscheiden („Sprecher 1“, „Sprecher 2“ …) bei Aufnahme und Audiodatei <span class="hint" id="diarNote" style="display:block;margin:0">nur am PC/Mac – lädt beim ersten Mal ein kleines Zusatzmodell</span></span></label>
     <p class="hint">Das Modell wird beim ersten Mal aus dem Internet geladen und danach im Browser zwischengespeichert. Die Aufnahme selbst verlässt das Gerät nicht.</p>
     </section>
+    <section class="card"><h2>Ton bereinigen <span class="cnt">für „✨ Bereinigen“</span></h2>
+      <label class="f" style="margin-bottom:6px"><span>Rauschunterdrückung</span><select id="clNr"><option value="aus">aus</option><option value="leicht">leicht – natürlicher Klang</option><option value="mittel">mittel – empfohlen</option><option value="stark">stark – bei Lüfter, Beamer, Straße</option></select></label>
+      <label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:15px"><input type="checkbox" id="clHp"> Brummen und Trittschall entfernen (Hochpass 80 Hz)</label>
+      <label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:15px"><input type="checkbox" id="clLev"> Lautstärke angleichen (leise und laute Sprecher, max. +12 dB)</label>
+      <label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:15px"><input type="checkbox" id="clNorm"> Normalisieren (Spitzenpegel −1 dB, Übersteuerungen weich begrenzt)</label>
+      <p class="hint">„✨ Bereinigen“ erzeugt immer eine neue Datei unter „Erstellte Dateien“ – Aufnahmen und Gesamtdateien bleiben unverändert. Läuft vollständig auf diesem Gerät.</p>
+    </section>
     <section class="card"><h2>KI-Funktionen <span class="cnt">optional</span></h2>
     <p class="hint">Ohne Schlüssel: im Diktat „🤖 KI-Auftrag kopieren“, in Claude, ChatGPT oder Gemini einfügen und die Antwort mit „📥 KI-Antwort einfügen“ übernehmen. Mit eigenem Claude-API-Schlüssel (console.anthropic.com → API Keys) erscheint zusätzlich „✨ Mit KI auswerten“, das alles in einem Schritt erledigt. Der Schlüssel bleibt nur in diesem Browser; die Kosten laufen über dein Anthropic-Konto.</p>
     <div class="keyrow"><input type="password" id="apikey" placeholder="sk-ant-…" autocomplete="off" aria-label="API-Schlüssel"><button class="btn sm" id="keySave">Speichern</button><button class="btn sm" id="keyDel">Entfernen</button></div>
@@ -254,7 +261,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.30',APP_DATE='30.11.2026';
+const APP_VERSION='1.31',APP_DATE='30.11.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -432,40 +439,92 @@ async function recJoin(){const p=cur,L=allRecs(p);if(!L.length)return;if(asrBusy
     log('ok',`Gesamtdatei erstellt: ${used} Aufnahme(n), ${mmss(enc.dur())} min, ${(blob.size/1048576).toFixed(1)} MB, ${mmss((Date.now()-t0)/1000)} min Rechenzeit`);toast('Gesamtdatei erstellt – steht unter „Erstellte Dateien“')}
   catch(x){asrHide();const m=(x&&x.message)||String(x);if(m==='cancel')toast('Abgebrochen');else{toast('Gesamtdatei fehlgeschlagen');log('error','Gesamtdatei fehlgeschlagen: '+m)}}
   finally{asrBusy=false;keepAwake('asr',false)}}
-async function derTrim(id){const p=cur,d=(p.derived||[]).find(x=>x.id===id);if(!d)return;if(asrBusy)return toast('Es läuft gerade eine Abschrift');
+async function audTrim(id){const p=cur,src=srcOf(p,id);if(!src)return;if(asrBusy)return toast('Es läuft gerade eine Abschrift');if(recM)return toast('Erst die laufende Aufnahme beenden');
   let b=null;try{b=await IDB.get(id)}catch(_){}if(!b)return toast('Datei auf diesem Gerät nicht gefunden');
   const SR=IS_IOS?16000:22050;asrBusy=true;asrCancel=false;keepAwake('asr',true);const t0=Date.now();
-  try{asrUI('Ohne Pausen: lese Gesamtdatei …',.05);const file=new File([b],d.name,{type:b.type});
+  try{asrUI('Ohne Pausen: lese Datei …',.05);const file=new File([b],src.name,{type:b.type});
     let sp=null,how='';
     try{let v16=await decodeAudio(file,16000);const f=new Float32Array(v16.length);for(let i=0;i<f.length;i++)f[i]=v16[i]/32768;v16=null;
       if(!asrW||asrState.status!=='bereit'){await ensureModel()}
       const r=await wmsg({type:'vad',audio:f},[f.buffer]);if(r.prob){sp=vadSpeech(r.prob,512/16000);how='Silero VAD'}}
     catch(x){log('warn','Silero VAD nicht verfügbar: '+((x&&x.message)||x))}
-    if(!sp){const parts=d.parts||[];const all=[];for(const pt of parts){const r=allRecs(p).find(x=>x.id===pt.id);(r&&r.segs||[]).forEach(g=>{if((g.t||'').trim())all.push([pt.off+g.s,pt.off+(g.e||g.s)])})}
-      if(all.length){sp=all;how='Zeitmarken der Abschrift'}}
+    if(!sp){const sg=segsOf(p,id);if(sg&&sg.length){sp=sg.map(g=>[g.s,g.e]);how='Zeitmarken der Abschrift'}}
     let pcm=await decodeAudio(file,SR);const tin=pcm.length/SR;let t;
     if(sp){asrUI('Ohne Pausen: schneide …',.65);await new Promise(r=>setTimeout(r,0));t=cutBySpeech(pcm,SR,sp)}
     else{how='Lautstärke (Ersatzverfahren)';t=trimSilence(pcm,SR)}
     pcm=null;log('info',`Pausen-Erkennung: ${how}${sp?` – ${sp.length} Sprachabschnitte`:''}`);
     const enc=await mkEncoder(SR);asrUI(`Ohne Pausen: ${enc.mp3?'kodiere MP3':'schreibe WAV'} …`,.75);await enc.put(t.pcm);
-    const blob=enc.end(),name=d.name.replace(/\.(mp3|wav)$/i,'')+` (ohne Pausen).${enc.ext}`;
+    const blob=enc.end(),name=baseName(src.name)+` (ohne Pausen).${enc.ext}`;
     await derivedAdd(p,blob,{name,dur:+enc.dur().toFixed(2),kind:'trim',src:[id],cut:+t.cut.toFixed(1),how,map:t.map||null});asrHide();
-    log('ok',`Version ohne Pausen erstellt (${how}): ${mmss(tin)} → ${mmss(enc.dur())} min (${mmss(t.cut)} min ohne Sprache entfernt), ${(blob.size/1048576).toFixed(1)} MB, ${mmss((Date.now()-t0)/1000)} min Rechenzeit`);
-    toast(`Ohne Pausen: ${mmss(tin)} → ${mmss(enc.dur())} min`)}
+    log('ok',`Version ohne Pausen erstellt (${how}): ${src.name} · ${mmss(tin)} → ${mmss(enc.dur())} min (${mmss(t.cut)} min ohne Sprache entfernt), ${(blob.size/1048576).toFixed(1)} MB, ${mmss((Date.now()-t0)/1000)} min Rechenzeit`);
+    toast(`Ohne Pausen: ${mmss(tin)} → ${mmss(enc.dur())} min – steht unter „Erstellte Dateien“`)}
   catch(x){asrHide();toast('Pausen entfernen fehlgeschlagen');log('error','Pausen entfernen fehlgeschlagen: '+((x&&x.message)||x))}
+  finally{asrBusy=false;keepAwake('asr',false)}}
+const baseName=n=>String(n||'Aufnahme').replace(/\.(mp3|wav|m4a|webm|ogg|aac|mp4)$/i,'');
+/* ---------- Ton bereinigen: Hochpass, Rauschunterdrückung (Spektralsubtraktion), Pegelausgleich, Normalisierung ---------- */
+const CLK='protokolle.clean';const cleanOpt=()=>{let o={};try{o=JSON.parse(localStorage.getItem(CLK)||'{}')||{}}catch(_){}return Object.assign({hp:true,nr:'mittel',lev:true,norm:true},o)};
+const tick=()=>new Promise(r=>setTimeout(r,0));
+function fftPrep(N){const rev=new Uint32Array(N),b=Math.log2(N);for(let i=0;i<N;i++){let x=i,r=0;for(let k=0;k<b;k++){r=(r<<1)|(x&1);x>>=1}rev[i]=r}const cs=new Float32Array(N/2),sn=new Float32Array(N/2);for(let i=0;i<N/2;i++){cs[i]=Math.cos(-2*Math.PI*i/N);sn[i]=Math.sin(-2*Math.PI*i/N)}return{N,rev,cs,sn}}
+function fft(F,re,im,inv){const{N,rev,cs,sn}=F;for(let i=0;i<N;i++){const j=rev[i];if(j>i){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  for(let size=2;size<=N;size<<=1){const h=size>>1,st=N/size;for(let i=0;i<N;i+=size)for(let j=0;j<h;j++){const wr=cs[j*st],wi=inv?-sn[j*st]:sn[j*st],a=i+j,b2=a+h,xr=re[b2]*wr-im[b2]*wi,xi=re[b2]*wi+im[b2]*wr;re[b2]=re[a]-xr;im[b2]=im[a]-xi;re[a]+=xr;im[a]+=xi}}
+  if(inv)for(let i=0;i<N;i++){re[i]/=N;im[i]/=N}}
+function highpass(x,SR,fc){const w=2*Math.PI*fc/SR,c=Math.cos(w),al=Math.sin(w)/(2*Math.SQRT1_2),a0=1+al,b0=(1+c)/2/a0,b1=-(1+c)/a0,b2=b0,a1=-2*c/a0,a2=(1-al)/a0;let x1=0,x2=0,y1=0,y2=0;
+  for(let i=0;i<x.length;i++){const v=x[i],y=b0*v+b1*x1+b2*x2-a1*y1-a2*y2;x2=x1;x1=v;y2=y1;y1=y;x[i]=y}}
+async function denoise(x,SR,lvl,prog){const P={leicht:[1.0,.32],mittel:[1.6,.16],stark:[2.4,.08]}[lvl]||[1.6,.16],AL=P[0],FL=P[1];
+  const N=SR>=22050?1024:512,H=N/2,F=fftPrep(N),win=new Float32Array(N);for(let i=0;i<N;i++)win[i]=Math.sqrt(.5-.5*Math.cos(2*Math.PI*i/N));
+  const nF=Math.max(0,Math.floor((x.length-N)/H)+1);if(nF<8)return null;
+  const en=new Float32Array(nF);for(let f=0;f<nF;f++){let q=0;const o=f*H;for(let i=0;i<N;i+=4)q+=x[o+i]*x[o+i];en[f]=q}
+  const idx=Array.from(en.keys()).sort((a,b)=>en[a]-en[b]),q=idx.slice(0,Math.max(10,Math.floor(nF*.1))),pick=q.filter((_,i)=>i%Math.max(1,Math.floor(q.length/400))===0);
+  const B=N/2+1,noise=new Float32Array(B),re=new Float32Array(N),im=new Float32Array(N);
+  for(const f of pick){const o=f*H;for(let i=0;i<N;i++){re[i]=x[o+i]*win[i];im[i]=0}fft(F,re,im,false);for(let k=0;k<B;k++)noise[k]+=re[k]*re[k]+im[k]*im[k]}for(let k=0;k<B;k++)noise[k]/=pick.length;
+  const out=new Float32Array(x.length),G=new Float32Array(B).fill(1);
+  for(let f=0;f<nF;f++){const o=f*H;for(let i=0;i<N;i++){re[i]=x[o+i]*win[i];im[i]=0}fft(F,re,im,false);
+    for(let k=0;k<B;k++){const pw=re[k]*re[k]+im[k]*im[k];let g=pw>0?1-AL*noise[k]/pw:FL;if(g<FL)g=FL;g=.55*g+.45*G[k];G[k]=g;re[k]*=g;im[k]*=g;if(k>0&&k<N/2){re[N-k]=re[k];im[N-k]=-im[k]}}
+    fft(F,re,im,true);for(let i=0;i<N;i++)out[o+i]+=re[i]*win[i];
+    if(f%4000===0){prog&&prog(f/nF);await tick()}}
+  const tail=(nF-1)*H+N;for(let i=tail;i<x.length;i++)out[i]=x[i]*.3;x.set(out);
+  let nP=0;for(let k=0;k<B;k++)nP+=noise[k];return{noiseDb:10*Math.log10(nP/(N*N)*2+1e-12)}}
+function leveler(x,SR){const bl=Math.round(SR*.05),nB=Math.ceil(x.length/bl),r=new Float32Array(nB);for(let b=0;b<nB;b++){let q=0,n=0;for(let i=b*bl;i<Math.min(x.length,b*bl+bl);i++){q+=x[i]*x[i];n++}r[b]=Math.sqrt(q/Math.max(1,n))}
+  const srt=Float32Array.from(r).sort(),floor=srt[Math.floor(nB*.1)]||0,speechThr=Math.max(floor*3,1e-4),T=.1,W=30;
+  const g=new Float32Array(nB);let last=1;for(let b=0;b<nB;b++){let s=0,n=0;for(let k=Math.max(0,b-W);k<Math.min(nB,b+W);k++)if(r[k]>speechThr){s+=r[k]*r[k];n++}
+    if(n>=W/3){const rms=Math.sqrt(s/n);last=Math.min(4,Math.max(.35,T/rms))}g[b]=last}
+  for(let b=0;b<nB;b++){const g0=g[b],g1=b+1<nB?g[b+1]:g0;for(let i=b*bl,k=0;i<Math.min(x.length,b*bl+bl);i++,k++)x[i]*=g0+(g1-g0)*k/bl}}
+function limitNorm(x,norm){let pk=0;for(let i=0;i<x.length;i++){const a=Math.abs(x[i]);if(a>pk)pk=a}
+  const L=.95;for(let i=0;i<x.length;i++){const a=Math.abs(x[i]);if(a>L)x[i]=Math.sign(x[i])*(L+(1-L)*Math.tanh((a-L)/(1-L)))}
+  if(norm){pk=0;for(let i=0;i<x.length;i++){const a=Math.abs(x[i]);if(a>pk)pk=a}const g=pk>0?.89/pk:1;if(g!==1)for(let i=0;i<x.length;i++)x[i]*=g;return 20*Math.log10(g||1)}return 0}
+async function cleanPcm(pcm,SR,o,prog){const x=new Float32Array(pcm.length);for(let i=0;i<x.length;i++)x[i]=pcm[i]/32768;const st=[];
+  if(o.hp){highpass(x,SR,80);st.push('Brummen/Trittschall (Hochpass 80 Hz)')}await tick();
+  if(o.nr&&o.nr!=='aus'){const r=await denoise(x,SR,o.nr,f=>prog&&prog(.1+f*.7));if(r)st.push(`Rauschen ${o.nr} (Grundrauschen ${r.noiseDb.toFixed(0)} dB)`)}
+  if(o.lev){leveler(x,SR);st.push('Lautstärke angeglichen')}await tick();
+  const ng=limitNorm(x,o.norm);if(o.norm)st.push(`normalisiert (${ng>=0?'+':''}${ng.toFixed(1)} dB)`);
+  const out=new Int16Array(x.length);for(let i=0;i<x.length;i++){const v=x[i];out[i]=v>1?32767:v<-1?-32768:Math.round(v*32767)}return{pcm:out,steps:st}}
+async function audClean(id){const p=cur,src=srcOf(p,id);if(!src)return;if(asrBusy)return toast('Es läuft gerade eine Abschrift');if(recM)return toast('Erst die laufende Aufnahme beenden');
+  let b=null;try{b=await IDB.get(id)}catch(_){}if(!b)return toast('Datei auf diesem Gerät nicht gefunden');
+  const o=cleanOpt();if(!o.hp&&(!o.nr||o.nr==='aus')&&!o.lev&&!o.norm)return toast('Alle Bereinigungsschritte sind ausgeschaltet (Einstellungen → Ton bereinigen)');
+  const SR=IS_IOS?16000:22050;asrBusy=true;asrCancel=false;keepAwake('asr',true);const t0=Date.now();
+  try{asrUI('Bereinigen: lese Datei …',.03);let pcm=await decodeAudio(new File([b],src.name,{type:b.type}),SR);
+    const r=await cleanPcm(pcm,SR,o,f=>asrUI(`Bereinigen: entferne Rauschen … ${Math.round(f*100)} %`,f));pcm=null;
+    const enc=await mkEncoder(SR);asrUI(`Bereinigen: ${enc.mp3?'kodiere MP3':'schreibe WAV'} …`,.85);await enc.put(r.pcm);
+    const blob=enc.end(),name=baseName(src.name)+` (bereinigt).${enc.ext}`;
+    await derivedAdd(p,blob,{name,dur:+enc.dur().toFixed(2),kind:'clean',src:[id],steps:r.steps});asrHide();
+    log('ok',`Bereinigt: ${src.name} · ${r.steps.join(', ')} · ${(blob.size/1048576).toFixed(1)} MB, ${mmss((Date.now()-t0)/1000)} min Rechenzeit`);toast('Bereinigte Datei erstellt – steht unter „Erstellte Dateien“')}
+  catch(x){asrHide();toast('Bereinigen fehlgeschlagen');log('error','Bereinigen fehlgeschlagen: '+((x&&x.message)||x))}
   finally{asrBusy=false;keepAwake('asr',false)}}
 async function derSave(id){const d=(cur.derived||[]).find(x=>x.id===id);let b=null;try{b=await IDB.get(id)}catch(_){}if(!d||!b)return toast('Datei auf diesem Gerät nicht gefunden');
   try{await dl.save({filename:d.name,data:b});toast('Gespeichert: '+d.name);log('ok',`Datei heruntergeladen: ${d.name} (${(b.size/1048576).toFixed(1)} MB)`)}catch(_){toast('Download abgebrochen')}}
 function derDel(id){const p=cur;p.derived=(p.derived||[]).filter(x=>x.id!==id);IDB.del(id).catch(()=>{});if(derUrl[id]){URL.revokeObjectURL(derUrl[id]);delete derUrl[id]}changed();lsSave();renderForm();toast('Datei gelöscht');log('info','Erstellte Datei gelöscht')}
-const derUrl={},derOpen=new Set();
+const derUrl={},derOpen=new Set(),TRIMTIP='Neue Datei erstellen, in der Stellen ohne Sprache (Stille, Klicks, Geräusche) ab 1,5 s entfernt sind – das Original bleibt unverändert',CLEANTIP='Neue Datei mit weniger Rauschen, ohne Brummen und mit ausgeglichener Lautstärke erstellen – das Original bleibt unverändert (Einstellungen → Ton bereinigen)';
 /* Text der erstellten Datei: Abschnitte der Einzelaufnahmen auf die Zeitachse der Gesamtdatei (bzw. der Version ohne Pausen) umgerechnet */
-function derSegs(p,d){const R=allRecs(p),join=d.kind==='join'?d:(p.derived||[]).find(x=>x.id===(d.src||[])[0]);if(!join)return null;
+function joinSegs(p,join){const R=allRecs(p);
   let parts=join.parts;if(!parts){let off=0;parts=(join.src||[]).map(id=>{const r=R.find(x=>x.id===id);if(!r)return null;const pt={id,off,dur:r.dur};off+=(r.dur||0)+.6;return pt}).filter(Boolean)}
   const out=[];parts.forEach((pt,k)=>{const r=R.find(x=>x.id===pt.id);if(!r)return;const ri=R.indexOf(r)+1;
     (r.segs||[]).forEach((g,j)=>{if(!(g.t||'').trim())return;out.push({s:pt.off+g.s,e:pt.off+(g.e||g.s),t:g.t,sp:g.sp?(parts.length>1?`${g.sp} · Aufn. ${ri}`:String(g.sp)):'',part:j===0?`Aufnahme ${ri}${r.rec?' · '+new Date(r.rec).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':''}`:''})})});
-  if(d.kind==='trim'){if(!d.map)return null;const M=d.map,mt=t=>{for(const [a,b,o] of M){if(t<a)return o;if(t<=b)return o+(t-a)}const l=M[M.length-1];return l?l[2]+(l[1]-l[0]):t};
-    return out.map(g=>({...g,s:mt(g.s),e:mt(g.e)}))}
   return out}
+const srcOf=(p,id)=>{const r=allRecs(p).find(x=>x.id===id);if(r)return{kind:'rec',name:r.name,o:r};const d=(p.derived||[]).find(x=>x.id===id);return d?{kind:'der',name:d.name,o:d}:null};
+function segsOf(p,id,depth){const x=srcOf(p,id);if(!x)return null;if(x.kind==='rec')return(x.o.segs||[]).filter(g=>(g.t||'').trim()).map(g=>({s:g.s,e:g.e||g.s,t:g.t,sp:g.sp?String(g.sp):''}));return derSegs(p,x.o,(depth||0)+1)}
+function derSegs(p,d,depth){if((depth||0)>8)return null;if(d.kind==='join')return joinSegs(p,d);const base=segsOf(p,(d.src||[])[0],depth);if(!base)return null;
+  if(d.kind==='trim'){if(!d.map)return null;const M=d.map,mt=t=>{for(const [a,b,o] of M){if(t<a)return o;if(t<=b)return o+(t-a)}const l=M[M.length-1];return l?l[2]+(l[1]-l[0]):t};return base.map(g=>({...g,s:mt(g.s),e:mt(g.e)}))}
+  return base}
 function derTransHTML(segs){let h='',ps=-1e9,open=false,lastSp=null;
   segs.forEach(g=>{const spc=g.sp&&g.sp!==lastSp;if(g.part||spc||g.s-ps>=30){if(open)h+='</p>';if(g.part)h+=`<h4 class="dpart">${esc(g.part)}</h4>`;h+=`<p><a class="ts" data-t="${g.s.toFixed(2)}">${tsf(g.s)}</a> ${spc?`<span class="spk">Sprecher ${esc(g.sp)}</span>`:''}`;ps=g.s;open=true}
     if(g.sp)lastSp=g.sp;const parts=g.t.split(/(\s+)/),tot=g.t.replace(/\s+/g,'').length||1;let c=0;
@@ -478,10 +537,10 @@ function derHl(au){if(!au._w||!au._w.length)return;const t=au.currentTime,T=au._
   if(k===au._cur)return;if(au._cur>=0&&au._w[au._cur])au._w[au._cur].classList.remove('on');au._cur=k;if(k<0)return;const el=au._w[k];el.classList.add('on');
   const box=el.closest('.dtrans');if(box&&!au.paused&&Date.now()-(box._us||0)>4000){const r=el.offsetTop-box.offsetTop,top=box.scrollTop;if(r<top+20||r>top+box.clientHeight-60)box.scrollTop=Math.max(0,r-box.clientHeight/3)}}
 function derivedHTML(p){const D=p.derived||[];if(!D.length)return'';
-  return `<div class="derived"><h3>Erstellte Dateien</h3>${D.map(d=>`<div class="der"><div class="dertop"><b>${esc(d.name)}</b><span class="hint" style="margin:0">${tsf(d.dur)} min · ${(d.size/1048576).toFixed(1)} MB${d.kind==='trim'&&d.cut!=null?` · ${tsf(d.cut)} min ohne Sprache entfernt${d.how?' ('+esc(d.how)+')':''}`:''}</span></div>
+  return `<div class="derived"><h3>Erstellte Dateien</h3>${D.map(d=>`<div class="der"><div class="dertop"><b>${esc(d.name)}</b><span class="hint" style="margin:0">${tsf(d.dur)} min · ${(d.size/1048576).toFixed(1)} MB${d.kind==='trim'&&d.cut!=null?` · ${tsf(d.cut)} min ohne Sprache entfernt${d.how?' ('+esc(d.how)+')':''}`:''}${d.kind==='clean'&&d.steps?' · '+esc(d.steps.join(', ')):''}</span></div>
     <audio controls preload="none" data-did="${esc(d.id)}"></audio>
     <details class="dtxt" data-did="${esc(d.id)}"${derOpen.has(d.id)?' open':''}><summary>Text mit Ton verknüpft</summary><div class="trans dtrans" data-did="${esc(d.id)}"></div></details>
-    <div class="tools">${d.kind==='join'?`<button class="btn sm" data-a="derTrim" data-id="${esc(d.id)}" title="Neue Datei erstellen, in der Stellen ohne Sprache (Stille, Klicks, Geräusche) ab 1,5 s entfernt sind – die Gesamtdatei bleibt unverändert">✂ Pausen entfernen</button>`:''}<button class="btn sm dl" data-a="derSave" data-id="${esc(d.id)}">⬇ Herunterladen</button><button class="btn sm" data-a="derDel" data-id="${esc(d.id)}">Löschen</button></div></div>`).join('')}</div>`}
+    <div class="tools">${d.kind!=='trim'?`<button class="btn sm" data-a="audTrim" data-id="${esc(d.id)}" title="${esc(TRIMTIP)}">✂ Pausen entfernen</button>`:''}${d.kind!=='clean'?`<button class="btn sm" data-a="audClean" data-id="${esc(d.id)}" title="${esc(CLEANTIP)}">✨ Bereinigen</button>`:''}<button class="btn sm dl" data-a="derSave" data-id="${esc(d.id)}">⬇ Herunterladen</button><button class="btn sm" data-a="derDel" data-id="${esc(d.id)}">Löschen</button></div></div>`).join('')}</div>`}
 async function bindDerived(){for(const el of document.querySelectorAll('audio[data-did]')){const id=el.dataset.did;
     el.addEventListener('timeupdate',()=>derHl(el));el.addEventListener('seeked',()=>derHl(el));let raf=0;const loop=()=>{derHl(el);if(!el.paused)raf=requestAnimationFrame(loop)};el.addEventListener('play',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);document.querySelectorAll('audio').forEach(o=>{if(o!==el&&!o.paused)o.pause()})});
     if(derOpen.has(id))derFill(id);
@@ -1305,6 +1364,8 @@ function micHTML(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMe
   return `<div class="micsel">${micSelHTML()}<button class="btn sm" data-a="micScan" title="Liste aktualisieren" aria-label="Mikrofonliste aktualisieren">↻</button></div>${sys}${note}`}
 document.addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.pre;if(!f)return;preOpen=true;if(e.target.value==='__new'){preNew[f]=true;renderForm();const i=document.getElementById('preIn-'+f);if(i)i.focus();return}delete preNew[f];preApply(f,e.target.value)});
 document.addEventListener('toggle',e=>{if(e.target.id==='preSet')preOpen=e.target.open},true);
+{const o=cleanOpt(),put=()=>{try{localStorage.setItem(CLK,JSON.stringify({nr:$('#clNr').value,hp:$('#clHp').checked,lev:$('#clLev').checked,norm:$('#clNorm').checked}))}catch(_){}log('info','Einstellungen „Ton bereinigen“ geändert')};
+  $('#clNr').value=o.nr;$('#clHp').checked=o.hp;$('#clLev').checked=o.lev;$('#clNorm').checked=o.norm;['clNr','clHp','clLev','clNorm'].forEach(k=>$('#'+k).addEventListener('change',put))}
 {const g=$('#diarGlobal');g.checked=diarOn();if(!diarAllowed()){g.disabled=true;$('#diarNote').textContent='auf iPhone und iPad nicht verfügbar – der Speicher reicht dafür nicht'}}
 document.addEventListener('change',e=>{if(e.target.id!=='diarBox'&&e.target.id!=='diarGlobal')return;const o=e.target.id==='diarBox'?$('#diarGlobal'):null;if(o)o.checked=e.target.checked;try{localStorage.setItem(DIARK,e.target.checked?'1':'0')}catch(_){}log('info','Sprechererkennung '+(e.target.checked?'an':'aus'));toast('Sprechererkennung '+(e.target.checked?'an – gilt ab der nächsten Abschrift':'aus'))});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id&&e.target.id.startsWith('preIn-')){e.preventDefault();const b=e.target.parentNode.querySelector('[data-a=preAdd]');if(b)b.click()}});
@@ -1730,7 +1791,7 @@ function recHTML(p){
     <p class="hint" id="recHint">${editing?'Bearbeiten: Falsch erkannte Wörter direkt im Text korrigieren. „▶︎ ab Cursor“ spielt die Stelle ab, an der der Cursor steht. Mit „Fertig“ speichern.':'Tippe auf ein Wort oder eine Zeitmarke, um die Aufnahme ab dieser Stelle zu hören. Während der Wiedergabe wird das gesprochene Wort markiert und der Text läuft mit. Die Zuordnung ist auf etwa ein bis zwei Sekunden genau.'}</p>
     <p class="note" id="audMiss" hidden>Die Audiodatei ist auf diesem Gerät nicht gespeichert (z. B. nach dem Laden einer Sicherung). <label class="btn sm">Audiodatei verknüpfen<input type="file" id="relinkIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label></p>
     <div class="trans${editing?' editing':''}" id="trans">${html}</div>
-    <div class="tools" style="margin-top:10px"><button class="btn sm" data-a="segClean">Wiederholungen entfernen</button>${undoSeg[p.id]?'<button class="btn sm" data-a="segUndo">Rückgängig</button>':''}<button class="btn sm" data-a="segToD">Transkript ins Eingabefeld übernehmen</button><button class="btn sm" data-a="recRedo" title="Die gespeicherte Aufnahme mit den aktuellen Einstellungen (Modell, Sprache, Sprecher) noch einmal abschreiben">↻ Neu abschreiben</button></div>
+    <div class="tools" style="margin-top:10px"><button class="btn sm" data-a="segClean">Wiederholungen entfernen</button>${undoSeg[p.id]?'<button class="btn sm" data-a="segUndo">Rückgängig</button>':''}<button class="btn sm" data-a="segToD">Transkript ins Eingabefeld übernehmen</button><button class="btn sm" data-a="audTrim" data-id="${esc(A.id)}" title="${esc(TRIMTIP)}">✂ Pausen entfernen</button><button class="btn sm" data-a="audClean" data-id="${esc(A.id)}" title="${esc(CLEANTIP)}">✨ Bereinigen</button><button class="btn sm" data-a="recRedo" title="Die gespeicherte Aufnahme mit den aktuellen Einstellungen (Modell, Sprache, Sprecher) noch einmal abschreiben">↻ Neu abschreiben</button></div>
     ${derivedHTML(p)}
   </section>`;
 }
@@ -1811,7 +1872,8 @@ app.addEventListener('click',e=>{
   else if(a==='recPick'){recSelect(+b.dataset.i);return}
   else if(a==='recZip'){recZip();return}
   else if(a==='recJoin'){recJoin();return}
-  else if(a==='derTrim'){derTrim(b.dataset.id);return}
+  else if(a==='audTrim'){audTrim(b.dataset.id);return}
+  else if(a==='audClean'){audClean(b.dataset.id);return}
   else if(a==='derSave'){derSave(b.dataset.id);return}
   else if(a==='derDel'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich löschen?';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Löschen'}},3500);return}derDel(b.dataset.id);return}
   else if(a==='recSave'){recSave();return}
