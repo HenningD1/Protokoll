@@ -103,6 +103,16 @@ h2{font-size:22px;line-height:1.1;margin:0 0 14px;display:flex;align-items:basel
 .optbody{display:grid;gap:12px;padding:4px 14px 14px;border-top:1px solid var(--line);padding-top:12px}
 .orow{display:grid;grid-template-columns:7em minmax(0,1fr);gap:10px;align-items:start}.olab{font-size:13px;font-weight:700;color:var(--mute);padding-top:9px;text-transform:uppercase;letter-spacing:.04em}
 @media(max-width:600px){.orow{grid-template-columns:1fr;gap:4px}.olab{padding-top:0}}
+.vurow{display:grid;grid-template-columns:auto minmax(120px,1fr) auto;gap:6px 10px;align-items:center;margin:10px 0 0;padding:8px 12px;border-radius:12px;background:var(--raise);border:1px solid var(--line)}
+.vulab{font-size:12.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.vu{display:flex;align-items:center;gap:8px;min-width:0}.vu .meter{position:relative;flex:1;height:12px;border-radius:6px;background:var(--well);overflow:hidden}
+.vu .meter i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#2e7d32 0 70%,#eab308 70% 88%,#b3261e 88%);background-size:var(--mw,100%) 100%}
+.vu .meter b{position:absolute;right:0;top:0;bottom:0;width:7px}.vu .meter b.on{background:#b3261e}
+.vudb{font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--mute);min-width:44px;text-align:right}
+.vust{grid-column:1/-1;font-size:13.5px;font-weight:600;color:var(--mute)}.vurow .btn{grid-column:3;grid-row:1}
+.vurow[data-st=ok] .vust{color:#2e7d32}.vurow[data-st=low] .vust{color:#a16207}.vurow[data-st=clip] .vust{color:#b3261e}
+.vurow[data-st=bad]{border:2px solid #b3261e;background:color-mix(in oklab,#b3261e 10%,var(--raise))}.vurow[data-st=bad] .vust{color:#b3261e;font-size:15px;animation:rb 1.2s infinite}
+@media(prefers-reduced-motion:reduce){.vurow[data-st=bad] .vust{animation:none}}
 .recs{display:grid;gap:8px;margin:0 0 10px}.reclist{display:grid;gap:3px;padding:3px;border-radius:12px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line)}.recrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:3px;border-radius:9px}.recrow.on{background:var(--raise);box-shadow:0 1px 2px rgba(0,0,0,.14),0 0 0 1px var(--line)}.rsel{display:flex;gap:10px;align-items:center;min-height:44px;padding:4px 8px;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;border-radius:8px;min-width:0}.rsel>b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--well);font-size:13px;flex:none}.recrow.on .rsel>b{background:var(--ink);color:var(--bg)}.rsel>span{display:grid;min-width:0}.rsel .rn{font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rsel small{color:var(--mute);font-size:12.5px}.dtxt>summary{cursor:pointer;font-weight:600;font-size:14.5px;padding:4px 0}.dtrans{max-height:50vh;margin-top:6px;font-size:16px}.dtrans .w{cursor:pointer;border-radius:3px}.dtrans .w.on{background:var(--acc);color:#111}.dpart{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:10px 0 4px}.dpart:first-child{margin-top:0}
 .vh{font-size:14px;margin:14px 0 6px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.recrow>span:empty{width:40px}
 .derived{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}.derived h3{font-size:15px;margin:0 0 8px}.der{display:grid;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--raise);margin-bottom:8px}.dertop{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.der audio{width:100%;height:36px}
@@ -263,7 +273,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.32',APP_DATE='30.11.2026';
+const APP_VERSION='1.33',APP_DATE='01.12.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -632,6 +642,7 @@ function renderForm(){
       ${recSupported()?`<button class="cap recgo" data-a="recGo"${recM?' disabled':''}>${recM?'<b>● Aufnahme läuft</b><small>siehe unten</small>':'<b>⏺ Aufnehmen</b><small>Whisper · offline · mit Ton</small>'}</button>`:''}
       <label class="cap"><b>🎵 Audiodatei</b><small>MP3, M4A, WAV abschreiben</small><input type="file" id="audioIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label>
     </div>
+    ${vuHTML()}
     ${recBarHTML()}
     <textarea data-p="diktat" rows="7" aria-label="Eingabetext" placeholder="${lec?'Abschrift oder Stichpunkte …':'z. B.: Zu TOP 1 Prüfstand: Klimakammer ist geliefert, Inbetriebnahme läuft. Aufgabe für Frau Hoffmann: Thermoelemente bis Freitag nachbestellen. Beschluss: M2 wird um zwei Wochen verschoben …'}">${esc(p.diktat||'')}</textarea>
     <div class="live" id="live-diktat"></div>
@@ -1247,6 +1258,7 @@ app.addEventListener('click',e=>{
   if(a==='preDel'){const S=preGet(),k=b.dataset.pk,v=preVal(cur,b.dataset.f);S[k]=(S[k]||[]).filter(x=>x!==v);prePut(S);preOpen=true;renderForm();toast('Aus der Auswahlliste entfernt (im Protokoll bleibt der Wert stehen)');return}
   if(a==='preAdd'){const f=b.dataset.f,inp=document.getElementById('preIn-'+f),v=inp&&inp.value.trim();if(!v)return toast('Erst einen Wert eingeben');delete preNew[f];preStore(b.dataset.pk,v);preOpen=true;preApply(f,v);return}
   if(a==='preCancel'){delete preNew[b.dataset.f];preOpen=true;renderForm();return}
+  if(a==='vuTest'){vuTest();return}
   if(a==='micScan'){micScan(true);return}
   if(a==='recGo'){recStart();return}
   if(a==='recPause'){recPause();return}
@@ -1396,7 +1408,7 @@ document.addEventListener('toggle',e=>{if(e.target.id==='preSet')preOpen=e.targe
 {const g=$('#diarGlobal');g.checked=diarOn();if(!diarAllowed()){g.disabled=true;$('#diarNote').textContent='auf iPhone und iPad nicht verfügbar – der Speicher reicht dafür nicht'}}
 document.addEventListener('change',e=>{if(e.target.id!=='diarBox'&&e.target.id!=='diarGlobal')return;const o=e.target.id==='diarBox'?$('#diarGlobal'):null;if(o)o.checked=e.target.checked;try{localStorage.setItem(DIARK,e.target.checked?'1':'0')}catch(_){}log('info','Sprechererkennung '+(e.target.checked?'an':'aus'));toast('Sprechererkennung '+(e.target.checked?'an – gilt ab der nächsten Abschrift':'aus'))});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id&&e.target.id.startsWith('preIn-')){e.preventDefault();const b=e.target.parentNode.querySelector('[data-a=preAdd]');if(b)b.click()}});
-document.addEventListener('change',e=>{if(e.target.id!=='micSel')return;const v=e.target.value;if(v==='__scan'){e.target.value=micId();micScan(true);return}micSet(v);const m=MICS.find(x=>x.id===v)||(SYSLAB[v]?{label:SYSLAB[v]}:null);log('info','Eingangsquelle gewählt: '+(m?m.label:'Standard (System)')+(v&&!dictTrackOK()?' – gilt für Aufnahmen; Live-Diktat nutzt hier das System-Mikrofon':''));toast('Mikrofon: '+(m?m.label:'Standard'));renderForm()});
+document.addEventListener('change',e=>{if(e.target.id!=='micSel')return;const v=e.target.value;if(v==='__scan'){e.target.value=micId();micScan(true);return}if(MET.tag==='test')meterStop('test');micSet(v);const m=MICS.find(x=>x.id===v)||(SYSLAB[v]?{label:SYSLAB[v]}:null);log('info','Eingangsquelle gewählt: '+(m?m.label:'Standard (System)')+(v&&!dictTrackOK()?' – gilt für Aufnahmen; Live-Diktat nutzt hier das System-Mikrofon':''));toast('Mikrofon: '+(m?m.label:'Standard'));renderForm()});
 if(navigator.mediaDevices){micScan(false);try{navigator.mediaDevices.addEventListener('devicechange',()=>micScan(false))}catch(_){}}
 function makeDictation(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
@@ -1419,7 +1431,7 @@ function makeDictation(){
       else if(SYSLAB[micId()])toast('Computerton fürs Live-Diktat braucht Chrome/Edge ab Version 135 – Standardmikrofon');
       build();return new Promise((res,rej)=>{startRes=res;startRej=rej;try{go()}catch(err){want=false;rel();keepAwake('dict',false);rej({code:'failed'})}})},
     stop(){want=false;keepAwake('dict',false);try{rec&&rec.stop()}catch(_){}return Promise.resolve()},
-    onPartial(f){onP=f},onFinal(f){onF=f},onState(f){onS=f}
+    onPartial(f){onP=f},onFinal(f){onF=f},onState(f){onS=f},get stream(){return dStream}
   };
 }
 async function initCaps(){
@@ -1431,7 +1443,7 @@ async function initCaps(){
   if(d){dict=d;document.body.classList.add('has-dict');
     d.onPartial(({text})=>{const l=liveEl();if(l)l.textContent=text});
     d.onFinal(({text})=>{if(!dictP||!text)return;const v=getP(cur,dictP);if(v==null)return;const nv=(v&&!/\s$/.test(v)?v+' ':v)+text.trim();setP(cur,dictP,nv);document.querySelectorAll(`[data-p="${dictP}"]`).forEach(t=>{t.value=nv;t.scrollTop=t.scrollHeight});changed()});
-    d.onState(({state})=>{const was=listening;listening=state==='listening';if(listening&&!was)log('info','Diktat gestartet ('+(dictP||'')+')');if(!listening&&was)log('info','Diktat beendet');if(!listening){const l=liveEl();if(l)l.textContent='';dictP=null}micUI()});
+    d.onState(({state})=>{const was=listening;listening=state==='listening';if(listening&&!was){log('info','Diktat gestartet ('+(dictP||'')+')');dictMeter()}if(!listening&&was){log('info','Diktat beendet');meterStop('dict')}if(!listening){const l=liveEl();if(l)l.textContent='';dictP=null}micUI()});
   }
   ki=makeKI();setKI();
 }
@@ -1595,13 +1607,41 @@ const recEl=()=>recM?((recPauseAt||Date.now())-recT0-recPausedMs)/1000:0;
 const recMetaGet=()=>{try{return JSON.parse(localStorage.getItem(RECK)||'null')}catch(_){return null}};
 const recMetaPut=m=>{try{m?localStorage.setItem(RECK,JSON.stringify(m)):localStorage.removeItem(RECK)}catch(_){}};
 function recBarHTML(){
-  if(recM){const pz=recM.state==='paused';return `<div class="recbar${pz?' pz':''}" id="recbar"><div class="rt"><span class="dot"></span><span id="recTime">${tsf(recEl())}</span><span>${pz?'Pausiert':'Aufnahme läuft'}</span><span class="lvl" title="Pegel"><i id="recLvl"></i></span></div>
+  if(recM){const pz=recM.state==='paused';return `<div class="recbar${pz?' pz':''}" id="recbar"><div class="rt"><span class="dot"></span><span id="recTime">${tsf(recEl())}</span><span>${pz?'Pausiert':'Aufnahme läuft'}</span></div>
     <p class="hint" style="margin:6px 0 0">Bildschirm anlassen und die App im Vordergrund lassen – iPhone und Browser schalten das Mikrofon sonst ab. Die Aufnahme wird alle 5 Sekunden gesichert.</p>
     <div class="rb"><button class="btn sm" data-a="recPause">${pz?'▶ Fortsetzen':'⏸ Pause'}</button><button class="btn sm pri" data-a="recStop">⏹ Beenden &amp; abschreiben</button><button class="btn sm" data-a="recDrop">Verwerfen</button></div></div>`}
   const m=recMetaGet();if(m&&m.n>0&&!recM)return `<div class="note">Eine Aufnahme vom ${esc(fmtD(iso(new Date(m.start))))}, ${esc(hhmm(new Date(m.start)))} Uhr (ca. ${esc(tsf((m.last-m.start)/1000))} min) wurde unterbrochen und ist noch gespeichert. <button class="btn sm" data-a="recRecover">Abschreiben</button> <button class="btn sm" data-a="recForget">Löschen</button></div>`;
   return''}
-function recUI(){const t=document.getElementById('recTime');if(t)t.textContent=tsf(recEl());
-  if(recAn){const a=new Float32Array(recAn.fftSize);recAn.getFloatTimeDomainData(a);let q=0;for(const v of a)q+=v*v;const r=Math.sqrt(q/a.length),l=document.getElementById('recLvl');if(l)l.style.width=Math.min(100,Math.round(Math.sqrt(r)*160))+'%'}}
+/* ---------- Pegelanzeige: zeigt, ob Ton ankommt (Aufnahme, Live-Diktat, Pegel prüfen) ---------- */
+const MET={ac:null,an:null,buf:null,raf:0,tag:'',own:null,lvl:0,clipUntil:0,lastSound:0,start:0,warned:false,silentAll:true,src:''};
+const QUIET_DB=-55,WARN_S=6;
+function vuHTML(){const on=!!MET.an,busy=!!recM||listening;
+  return `<div class="vurow"><span class="vulab">Eingang</span><div class="vu"><div class="meter"><i id="vuBar"></i><b id="vuClip"></b></div><span class="vudb" id="vuDb">${on?'':'–'}</span></div>
+    <span class="vust" id="vuSt">${on?'':'aus'}</span>${busy?'':`<button class="btn sm" data-a="vuTest" aria-pressed="${MET.tag==='test'}">${MET.tag==='test'?'■ Prüfung beenden':'🎚 Pegel prüfen'}</button>`}</div>`}
+async function meterStart(stream,tag,own){meterStop();if(!stream)return;try{const AC=window.AudioContext||window.webkitAudioContext;MET.ac=new AC();if(MET.ac.state==='suspended')await MET.ac.resume().catch(()=>{});
+    MET.an=MET.ac.createAnalyser();MET.an.fftSize=2048;MET.buf=new Float32Array(MET.an.fftSize);MET.ac.createMediaStreamSource(stream).connect(MET.an)}catch(x){log('warn','Pegelanzeige nicht möglich: '+((x&&x.message)||x));MET.an=null;return}
+  Object.assign(MET,{tag,own:own||null,lvl:0,clipUntil:0,lastSound:0,start:performance.now(),warned:false,silentAll:true,src:((stream.getAudioTracks()[0]||{}).label)||''});
+  const sw=document.querySelector('.vurow');if(sw)sw.outerHTML=vuHTML();cancelAnimationFrame(MET.raf);MET.raf=requestAnimationFrame(meterLoop)}
+function meterStop(tag){if(tag&&MET.tag!==tag)return;cancelAnimationFrame(MET.raf);MET.raf=0;try{MET.ac&&MET.ac.close()}catch(_){}try{MET.own&&MET.own()}catch(_){}
+  Object.assign(MET,{ac:null,an:null,own:null,tag:''});const r=document.querySelector('.vurow');if(r)r.outerHTML=vuHTML()}
+function meterLoop(){if(!MET.an)return;const now=performance.now();MET.an.getFloatTimeDomainData(MET.buf);let pk=0;for(let i=0;i<MET.buf.length;i++){const a=Math.abs(MET.buf[i]);if(a>pk)pk=a}
+  if(pk>0)MET.silentAll=false;MET.lvl=Math.max(pk,MET.lvl*.92);const db=MET.lvl>1e-6?20*Math.log10(MET.lvl):-Infinity,fr=Math.max(0,Math.min(1,(db+60)/60));
+  if(pk>=.99)MET.clipUntil=now+1500;if(20*Math.log10(pk||1e-9)>QUIET_DB)MET.lastSound=now;
+  const bar=document.getElementById('vuBar');if(bar){bar.style.width=(fr*100)+'%';bar.style.setProperty('--mw',fr>0?(100/fr)+'%':'100%')}
+  const cl=document.getElementById('vuClip');if(cl)cl.classList.toggle('on',MET.clipUntil>now);
+  const dbe=document.getElementById('vuDb');if(dbe)dbe.textContent=isFinite(db)?db.toFixed(0)+' dB':'–∞';
+  const quiet=(now-Math.max(MET.lastSound,MET.start))/1000,st=document.getElementById('vuSt'),row=document.querySelector('.vurow');
+  let txt,cls;if(MET.clipUntil>now){txt='übersteuert – leiser stellen';cls='clip'}else if(quiet<1.5){txt='✓ Ton kommt an';cls='ok'}else if(quiet<WARN_S){txt='leise …';cls='low'}else{txt=MET.silentAll?'⚠ Kein Signal – Quelle prüfen (stumm, falsches Gerät oder Ton nicht freigegeben)':`⚠ Seit ${Math.floor(quiet)} s kein Ton – Mikrofon/Quelle prüfen`;cls='bad'}
+  if(st)st.textContent=txt;if(row)row.dataset.st=cls;
+  if(cls==='bad'&&!MET.warned&&(MET.tag==='rec'||MET.tag==='dict')){MET.warned=true;toast(MET.tag==='rec'?'⚠ Die Aufnahme empfängt keinen Ton – Mikrofon bzw. Quelle prüfen!':'⚠ Das Diktat empfängt keinen Ton – Mikrofon prüfen!');log('warn',`${MET.tag==='rec'?'Aufnahme':'Diktat'}: seit ${WARN_S} s kein Ton${MET.silentAll?' (Signal komplett stumm)':''} – Quelle: ${MET.src||'unbekannt'}`)}
+  if(cls==='ok'&&MET.warned){MET.warned=false;log('info',`${MET.tag==='rec'?'Aufnahme':'Diktat'}: Ton kommt wieder an`)}
+  MET.raf=requestAnimationFrame(meterLoop)}
+async function dictMeter(){if(MET.tag==='test')meterStop('test');const st=dict&&dict.stream;if(st&&st.getAudioTracks().length)return meterStart(st,'dict');
+  if(IS_IOS){const r=document.querySelector('.vurow');if(r){r.dataset.st='na';const s=document.getElementById('vuSt');if(s)s.textContent='auf dem iPhone während des Live-Diktats nicht messbar – Text erscheint, sobald Ton ankommt'}return}
+  try{const ms=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});if(!listening){ms.getTracks().forEach(t=>t.stop());return}meterStart(ms,'dict',()=>ms.getTracks().forEach(t=>t.stop()))}catch(_){}}
+async function vuTest(){if(MET.tag==='test'){meterStop('test');return}if(recM||listening)return;
+  try{const inp=await getInput();await meterStart(inp.stream,'test',inp.stop);log('info','Pegel prüfen: '+inp.label);if(inp.watch)inp.watch.addEventListener('ended',()=>meterStop('test'))}catch(x){toast(inputErr(x))}}
+function recUI(){const t=document.getElementById('recTime');if(t)t.textContent=tsf(recEl())}
 async function recStart(){
   if(recM)return;if(asrBusy)return toast('Es läuft gerade eine Abschrift – danach aufnehmen');
   if(recMetaGet()&&recMetaGet().n>0)return toast('Erst die unterbrochene Aufnahme abschreiben oder löschen');
@@ -1614,7 +1654,7 @@ async function recStart(){
   recM.ondataavailable=e=>{if(!e.data||!e.data.size||recDropping)return;const i=recChunks.length;recChunks.push(e.data);IDB.put('recbuf-'+recSid+'-'+i,e.data).then(()=>{if(recMeta&&recMeta.sid===recSid&&!recDropping){recMeta.n=Math.max(recMeta.n,i+1);recMeta.last=Date.now()-recPausedMs;recMetaPut(recMeta)}}).catch(x=>log('warn','Zwischenspeichern der Aufnahme fehlgeschlagen: '+((x&&x.message)||x)))};
   recM.onstop=()=>recFinish();
   const tr=inp.watch;if(tr){tr.onended=()=>{if(recM&&recM.state!=='inactive'){log('warn',SYSLAB[micId()]?'Freigabe beendet – Aufnahme wird abgeschlossen':'Mikrofon wurde vom System beendet (z. B. Anruf, Bildschirmsperre oder App gewechselt) – Aufnahme wird abgeschlossen');toast((SYSLAB[micId()]?'Freigabe beendet':'Mikrofon wurde beendet')+' – Aufnahme wird abgeschrieben');recStop()}};tr.onmute=()=>log('warn','Mikrofon stumm geschaltet (App im Hintergrund?) – in dieser Zeit fehlt Ton');tr.onunmute=()=>log('info','Mikrofon wieder aktiv')}
-  try{const AC=window.AudioContext||window.webkitAudioContext;recAC=new AC();recAn=recAC.createAnalyser();recAn.fftSize=1024;recAC.createMediaStreamSource(recS).connect(recAn)}catch(_){recAC=recAn=null}
+  if(MET.tag==='test')meterStop('test');meterStart(recS,'rec');
   keepAwake('rec',true);recWake=!!navigator.wakeLock;
   recM.start(5000);recTick=setInterval(recUI,250);
   log('ok',`Aufnahme gestartet (${recMeta.mime}, ${inp.label}${recWake?', Bildschirm bleibt an':''})`);if(!MICS.some(m=>!/^Mikrofon \d+$/.test(m.label)))micScan(false);renderForm();recUI();
@@ -1622,7 +1662,7 @@ async function recStart(){
 function recPause(){if(!recM)return;if(recM.state==='recording'){recM.pause();recPauseAt=Date.now();log('info','Aufnahme pausiert bei '+tsf(recEl()))}else if(recM.state==='paused'){recPausedMs+=Date.now()-recPauseAt;recPauseAt=0;recM.resume();log('info','Aufnahme fortgesetzt')}renderForm();recUI()}
 function recStop(){if(!recM||recStopping)return;recStopping=true;if(recPauseAt){recPausedMs+=Date.now()-recPauseAt;recPauseAt=0}try{recM.state!=='inactive'?recM.stop():recFinish()}catch(_){recFinish()}}
 function recDiscard(){if(!recM)return;recDropping=true;recStop()}
-function recRelease(){clearInterval(recTick);recTick=0;try{recInStop?recInStop():recS&&recS.getTracks().forEach(t=>t.stop())}catch(_){}recInStop=null;try{recAC&&recAC.close()}catch(_){}keepAwake('rec',false);recS=recAC=recAn=recWake=null}
+function recRelease(){clearInterval(recTick);recTick=0;try{recInStop?recInStop():recS&&recS.getTracks().forEach(t=>t.stop())}catch(_){}recInStop=null;try{recAC&&recAC.close()}catch(_){}keepAwake('rec',false);meterStop('rec');recS=recAC=recAn=recWake=null}
 async function recClearBuf(m){m=m||recMetaGet();recMetaPut(null);if(!m)return;for(let i=0;i<(m.n||0)+2;i++)try{await IDB.del('recbuf-'+m.sid+'-'+i)}catch(_){}}
 const recName=(d,mime)=>`Aufnahme ${fmtS(iso(d))} ${hhmm(d).replace(':','-')}.${/mp4|aac|m4a/.test(mime)?'m4a':/ogg/.test(mime)?'ogg':'webm'}`;
 async function recFinish(){
