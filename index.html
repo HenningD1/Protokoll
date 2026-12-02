@@ -273,7 +273,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.33',APP_DATE='01.12.2026';
+const APP_VERSION='1.34',APP_DATE='02.12.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -559,7 +559,7 @@ function joinSegs(p,join){const R=allRecs(p);
   return out}
 const srcOf=(p,id)=>{const r=allRecs(p).find(x=>x.id===id);if(r)return{kind:'rec',name:r.name,o:r};const d=(p.derived||[]).find(x=>x.id===id);return d?{kind:'der',name:d.name,o:d}:null};
 function segsOf(p,id,depth){const x=srcOf(p,id);if(!x)return null;if(x.kind==='rec')return(x.o.segs||[]).filter(g=>(g.t||'').trim()).map(g=>({s:g.s,e:g.e||g.s,t:g.t,sp:g.sp?String(g.sp):''}));return derSegs(p,x.o,(depth||0)+1)}
-function derSegs(p,d,depth){if((depth||0)>8)return null;if(d.kind==='join')return joinSegs(p,d);const base=segsOf(p,(d.src||[])[0],depth);if(!base)return null;
+function derSegs(p,d,depth){if((depth||0)>8)return null;if(d.segs&&d.segs.length)return d.segs.filter(g=>(g.t||'').trim()).map(g=>({s:g.s,e:g.e||g.s,t:g.t,sp:g.sp?String(g.sp):''}));if(d.kind==='join')return joinSegs(p,d);const base=segsOf(p,(d.src||[])[0],depth);if(!base)return null;
   if(d.kind==='trim'){if(!d.map)return null;const M=d.map,mt=t=>{for(const [a,b,o] of M){if(t<a)return o;if(t<=b)return o+(t-a)}const l=M[M.length-1];return l?l[2]+(l[1]-l[0]):t};return base.map(g=>({...g,s:mt(g.s),e:mt(g.e)}))}
   return base}
 function derTransHTML(segs){let h='',ps=-1e9,open=false,lastSp=null;
@@ -1701,7 +1701,7 @@ const hhmm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).pa
 async function transcribe(file,opt){opt=opt||{};
   if(asrBusy)return toast('Es läuft bereits eine Abschrift');
   if(!window.Worker||!window.OfflineAudioContext)return toast('Dieser Browser kann keine Audiodateien abschreiben');
-  asrBusy=true;asrCancel=false;dlFiles={};const pid=opt.pid&&docs[opt.pid]?opt.pid:cur.id;
+  asrBusy=true;asrCancel=false;dlFiles={};const pid=opt.pid&&docs[opt.pid]?opt.pid:cur.id,TG=()=>{const P=docs[pid];return P?(opt.der?(P.derived||[]).find(d=>d.id===opt.der):P.audio):null};
   keepAwake('asr',true);
   try{
     if(file.size>150*1048576)toast('Sehr große Datei – auf dem Handy kann der Speicher knapp werden');
@@ -1715,8 +1715,8 @@ async function transcribe(file,opt){opt=opt||{};
     log('info',`Audiodatei gelesen: ${file.name} · ${mmss(total)} min · ${(file.size/1048576).toFixed(1)} MB`);
     if(preloadP){quietLoad=false;asrUI('Sprachmodell wird gerade vorgeladen …',0);try{await preloadP}catch(_){}}
     const model=await ensureModel();
-    let aid=nid();
-    try{await IDB.put(aid,file.slice(0,file.size,file.type));log('ok','Audiodatei im Browser gespeichert (für die Verknüpfung mit dem Text)')}
+    let aid=opt.der?null:nid();
+    if(!opt.der)try{await IDB.put(aid,file.slice(0,file.size,file.type));log('ok','Audiodatei im Browser gespeichert (für die Verknüpfung mit dem Text)')}
     catch(x){log('warn','Audiodatei konnte nicht gespeichert werden – Wiedergabe erst nach erneutem Verknüpfen: '+((x&&x.message)||x))}
     let lang=getLang();const autoL=lang==='auto';
     if(autoL){asrUI('Erkenne die Sprache …',0);const st=Math.min(Math.floor(total*0.1),60)*16000,n=Math.min(30*16000,pcm.length-st),sl=new Float32Array(Math.max(n,0));for(let i=0;i<sl.length;i++)sl[i]=pcm[st+i]/32768;
@@ -1725,9 +1725,9 @@ async function transcribe(file,opt){opt=opt||{};
       toast('Erkannte Sprache: '+LN[lang])}
     else log('info','Sprache der Abschrift: '+LN[lang]);
     const ri=opt.start?{start:opt.start,src:opt.redo?'aus der ersten Abschrift':'Aufnahme in der App'}:opt.redo?{start:null,src:''}:await recInfo(file,total),endD=ri.start?new Date(+ri.start+total*1000):null;
-    const hdr=`[Abschrift: ${file.name} · ${mmss(total)} min${ri.start?` · aufgenommen am ${fmtD(iso(ri.start))}, ${hhmm(ri.start)}–${hhmm(endD)} Uhr (${ri.src})`:' · Aufnahmezeit unbekannt'}${lang!=='de'||autoL?` · Sprache: ${LN[lang]}${autoL?' (automatisch erkannt)':''}`:''}]`;
+    const hdr=opt.der?`[Abschrift: ${file.name} · ${mmss(total)} min · Fassung „${opt.verLabel||''}“${lang!=='de'||autoL?` · Sprache: ${LN[lang]}${autoL?' (automatisch erkannt)':''}`:''}]`:`[Abschrift: ${file.name} · ${mmss(total)} min${ri.start?` · aufgenommen am ${fmtD(iso(ri.start))}, ${hhmm(ri.start)}–${hhmm(endD)} Uhr (${ri.src})`:' · Aufnahmezeit unbekannt'}${lang!=='de'||autoL?` · Sprache: ${LN[lang]}${autoL?' (automatisch erkannt)':''}`:''}]`;
     log(ri.start?'ok':'warn',ri.start?`Aufnahmezeit erkannt: ${fmtD(iso(ri.start))} ${hhmm(ri.start)}–${hhmm(endD)} (${ri.src})`:'Keine Aufnahmezeit in der Datei gefunden');
-    {const P=docs[pid];if(P){if(P.audio&&P.audio.id){if(opt.redo){IDB.del(P.audio.id).catch(()=>{})}else{(P.recs=P.recs||[]).push(P.audio);log('info',`Bisherige Aufnahme bleibt erhalten – dieses Protokoll hat jetzt ${P.recs.length+1} Aufnahmen`)}}P.audio={id:aid,name:file.name,dur:+total.toFixed(2),segs:[],hdr,rec:ri.start?+ri.start:(opt.redo&&opt.t0?opt.t0:null),t0:opt.t0||Date.now()};
+    {const P=docs[pid];if(P){if(opt.der){const d=TG();if(d){if(d.hdr)opt.oldHdr=d.hdr;d.segs=[];d.hdr=hdr;delete d.spk}}else{if(P.audio&&P.audio.id){if(opt.redo){IDB.del(P.audio.id).catch(()=>{})}else{(P.recs=P.recs||[]).push(P.audio);log('info',`Bisherige Aufnahme bleibt erhalten – dieses Protokoll hat jetzt ${P.recs.length+1} Aufnahmen`)}}P.audio={id:aid,name:file.name,dur:+total.toFixed(2),segs:[],hdr,rec:ri.start?+ri.start:(opt.redo&&opt.t0?opt.t0:null),t0:opt.t0||Date.now()}}
       if(opt.redo&&opt.oldHdr&&P.diktat&&P.diktat.includes(opt.oldHdr)){undoClean[pid]=P.diktat;const i=P.diktat.indexOf(opt.oldHdr),j=P.diktat.indexOf('\n[Abschrift:',i+opt.oldHdr.length);P.diktat=(P.diktat.slice(0,i)+(j>=0?P.diktat.slice(j+1):'')).replace(/\n{3,}/g,'\n\n').trim();log('info','Bisherige Abschrift dieser Aufnahme im Eingabefeld ersetzt (rückgängig über „Bereinigung rückgängig“)')}
       if(!opt.rec&&!opt.redo&&(!P.titel||P.titelAuto)){const ft=fileTitle(file.name);if(ft){P.titel=ft;P.titelAuto=true;log('info','Titel aus dem Dateinamen übernommen: '+ft)}}
       if(ri.start&&!P.beginn){P.datum=iso(ri.start);P.beginn=hhmm(ri.start);P.ende=hhmm(endD);log('info','Datum, Beginn und Ende aus der Aufnahme übernommen')}
@@ -1751,18 +1751,18 @@ async function transcribe(file,opt){opt=opt||{};
       const r=await wmsg({type:'run',audio:chunk,model,lang},[chunk.buffer]);
       if(r.dev&&devName(r.dev)!==asrState.dev){log('warn','WebGPU-Fehler bei der Erkennung – weiter auf der CPU');asrState.dev=devName(r.dev);asrStatus()}
       log('ok',`Abschnitt ${mmss(a/16000)}–${mmss(b/16000)} abgeschrieben (${((Date.now()-tb)/1000).toFixed(1)} s Rechenzeit, ${(r.text||'').length} Zeichen)`);
-      {const segs=docs[pid]&&docs[pid].audio&&docs[pid].audio.segs;
+      {const segs=TG()&&TG().segs;
        if(segs){const off=a/16000,end=b/16000;
         if(r.chunks&&r.chunks.length){r.chunks.forEach((c,k)=>{const t=(c.t||'').trim();if(!t)return;
           let s0=c.s!=null?c.s+off:null;if(s0==null){const pr=segs[segs.length-1];s0=pr?pr.e:off}
           let e0=c.e!=null?c.e+off:(r.chunks[k+1]&&r.chunks[k+1].s!=null?r.chunks[k+1].s+off:end);
           s0=Math.min(Math.max(s0,off),end);e0=Math.min(Math.max(e0,s0),end);const g={s:+s0.toFixed(2),e:+e0.toFixed(2),t};if(D){const sp=spNum(spkOf(D,s0,e0));g.sp=sp||lastSp||undefined;if(g.sp)lastSp=g.sp}segs.push(g)})}
         else if(r.text)segs.push({s:+off.toFixed(2),e:+end.toFixed(2),t:r.text})}}
-      if(D){const segs=docs[pid]&&docs[pid].audio&&docs[pid].audio.segs,nb=(segs||[]).filter(g=>g.s>=a/16000-.01&&g.s<b/16000);const prev=(segs||[]).filter(g=>g.s<a/16000-.01).pop();
+      if(D){const segs=TG()&&TG().segs,nb=(segs||[]).filter(g=>g.s>=a/16000-.01&&g.s<b/16000);const prev=(segs||[]).filter(g=>g.s<a/16000-.01).pop();
         let txt=segsText(nb);if(prev&&prev.sp&&nb[0]&&nb[0].sp===prev.sp)txt=txt.replace(/^\[Sprecher \d+\] /,'');appendD(pid,txt||r.text)}
       else appendD(pid,r.text);done=b/16000;
     }
-    asrHide();toast('Abschrift fertig'+(spN?` – ${spN} Sprecher erkannt`:'')+' – jetzt prüfen und mit KI auswerten');if(spN){const P=docs[pid];if(P&&P.audio)P.audio.spk=spN}if(cur.id===pid)renderForm();if(autoCleanOn())setTimeout(()=>{cleanDiktat(pid,true);cleanSegs(pid,true)},1200);{const P=docs[pid];if(P&&P.audio)log('ok',`Transkript mit ${P.audio.segs.length} zeitverknüpften Abschnitten gespeichert`)}log('ok',`Abschrift fertig: ${mmss(total)} min Audio in ${mmss((Date.now()-t0)/1000)} min`);
+    asrHide();toast('Abschrift fertig'+(spN?` – ${spN} Sprecher erkannt`:'')+' – jetzt prüfen und mit KI auswerten');if(spN){const g=TG();if(g)g.spk=spN}changed();lsSave();if(cur.id===pid){audId=null;renderForm()}if(autoCleanOn())setTimeout(()=>{cleanDiktat(pid,true);if(!opt.der)cleanSegs(pid,true)},1200);{const g=TG();if(g&&g.segs)log('ok',`Transkript${opt.der?' der Fassung „'+(opt.verLabel||'')+'“':''} mit ${g.segs.length} zeitverknüpften Abschnitten gespeichert`)}log('ok',`Abschrift fertig: ${mmss(total)} min Audio in ${mmss((Date.now()-t0)/1000)} min`);
   }catch(e){
     asrHide();const m=(e&&e.message)||'';if(asrCancel)log('warn','Abschrift vom Nutzer abgebrochen');else if(m!=='decode'&&!m.startsWith('load:'))log('error','Abschrift fehlgeschlagen: '+m);
     toast(asrCancel?'Abschrift abgebrochen – bisheriger Text bleibt erhalten':m==='decode'?'Audiodatei konnte nicht gelesen werden':m.startsWith('load:')?'Spracherkennung konnte nicht geladen werden – Internetverbindung prüfen':'Abschrift fehlgeschlagen'+(m?': '+m.slice(0,80):''));
@@ -1856,7 +1856,7 @@ function recHTML(p){const v=curView(p);if(!v)return'';const hm=t=>{if(!t)return'
       <button class="btn sm ico dl" data-a="fileSave" data-id="${esc(x.id)}" title="Original herunterladen" aria-label="Herunterladen">⬇</button>
       <button class="btn sm ico" data-a="fileDel" data-id="${esc(x.id)}" title="${x.kind==='join'?'Gesamtdatei':'Aufnahme'} mit allen Fassungen löschen" aria-label="Löschen">🗑</button></div>`}).join('');
   const verRows=V.map(x=>`<div class="recrow${x.id===ver.id?' on':''}" role="listitem">
-      <button class="rsel" data-a="verPick" data-id="${esc(x.id)}" aria-pressed="${x.id===ver.id}"><b>${x.orig?'●':x.kind==='trim'?'✂':'✨'}</b><span><span class="rn">${esc(x.label)}</span><small>${[tsf(x.dur)+' min',x.o.size?(x.o.size/1048576).toFixed(1)+' MB':'',x.kind==='trim'&&x.o.cut!=null?tsf(x.o.cut)+' min ohne Sprache entfernt':'',x.kind==='clean'&&x.o.steps?esc(x.o.steps.join(', ')):''].filter(Boolean).join(' · ')}</small></span></button>
+      <button class="rsel" data-a="verPick" data-id="${esc(x.id)}" aria-pressed="${x.id===ver.id}"><b>${x.orig?'●':x.kind==='trim'?'✂':'✨'}</b><span><span class="rn">${esc(x.label)}</span><small>${[tsf(x.dur)+' min',x.o.size?(x.o.size/1048576).toFixed(1)+' MB':'',x.kind==='trim'&&x.o.cut!=null?tsf(x.o.cut)+' min ohne Sprache entfernt':'',x.kind==='clean'&&x.o.steps?esc(x.o.steps.join(', ')):'',x.orig?(x.o.segs&&x.o.segs.length?x.o.segs.length+' Abschnitte':x.kind==='rec'?'noch nicht abgeschrieben':''):(x.o.segs&&x.o.segs.length?'eigene Abschrift':'')].filter(Boolean).join(' · ')}</small></span></button>
       <button class="btn sm ico dl" data-a="fileSave" data-id="${esc(x.id)}" title="Diese Fassung herunterladen" aria-label="Herunterladen">⬇</button>
       ${x.orig?'<span></span>':`<button class="btn sm ico" data-a="fileDel" data-id="${esc(x.id)}" title="Diese Fassung löschen" aria-label="Löschen">🗑</button>`}</div>`).join('');
   const segs=orig?null:(seq.kind==='rec'&&ver.orig?seq.o.segs:segsOf(p,ver.id));
@@ -1881,9 +1881,16 @@ function recHTML(p){const v=curView(p);if(!v)return'';const hm=t=>{if(!t)return'
     <p class="hint" id="recHint">${editing?'Bearbeiten: Falsch erkannte Wörter direkt im Text korrigieren. „▶︎ ab Cursor“ spielt die Stelle ab, an der der Cursor steht. Mit „Fertig“ speichern.':`Es läuft: <b>${esc(ver.label)}</b>${seq.kind==='join'?' der Gesamtdatei':''}. Wort oder Zeitmarke antippen, um ab dieser Stelle zu hören; das gesprochene Wort wird markiert. Genau auf etwa 1–2 Sekunden.${orig?'':' Korrekturen am Text bitte in der Original-Aufnahme – sie erscheinen dann auch hier.'}`}</p>
     <p class="note" id="audMiss" hidden>Die Audiodatei ist auf diesem Gerät nicht gespeichert (z. B. nach dem Laden einer Sicherung). ${orig?'<label class="btn sm">Audiodatei verknüpfen<input type="file" id="relinkIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label>':''}</p>
     <div class="trans${editing?' editing':''}" id="trans">${transInner}</div>
-    ${orig?`<div class="tools" style="margin-top:10px"><button class="btn sm" data-a="segClean">Wiederholungen entfernen</button>${undoSeg[p.id]?'<button class="btn sm" data-a="segUndo">Rückgängig</button>':''}<button class="btn sm" data-a="segToD">Transkript ins Eingabefeld übernehmen</button><button class="btn sm" data-a="recRedo" title="Die Aufnahme mit den aktuellen Einstellungen (Modell, Sprache, Sprecher) noch einmal abschreiben">↻ Neu abschreiben</button></div>`:''}
+    <div class="tools" style="margin-top:10px">${orig?`<button class="btn sm" data-a="segClean">Wiederholungen entfernen</button>${undoSeg[p.id]?'<button class="btn sm" data-a="segUndo">Rückgängig</button>':''}<button class="btn sm" data-a="segToD">Transkript ins Eingabefeld übernehmen</button>`:''}
+      ${(()=>{const has=orig?(seq.o.segs||[]).length>0:!!(ver.o.segs&&ver.o.segs.length);return `<button class="btn sm${has?'':' pri'}" data-a="${orig?'recRedo':'verAsr'}" data-id="${esc(ver.id)}" title="„${esc(ver.label)}“ mit den aktuellen Einstellungen abschreiben">${has?'↻ Neu abschreiben':'📝 '+(orig?'Abschreiben':'Diese Fassung abschreiben')}</button>`})()}</div>
+    <p class="hint" style="margin:6px 0 0">Abschreiben mit: ${esc(asrSettingsTxt())} – ändern unter „Inhalt erfassen“ → Einstellungen bzw. Einstellungen → Spracherkennung.${!orig?(ver.o.segs&&ver.o.segs.length?' Diese Fassung hat eine eigene Abschrift.':' Der Text oben ist aus dem Original übernommen und auf diese Fassung umgerechnet.'):''}</p>
   </section>`;
 }
+async function verTranscribe(id){const p=cur,d=(p.derived||[]).find(x=>x.id===id);if(!d)return;if(asrBusy)return toast('Es läuft bereits eine Abschrift');if(recM)return toast('Erst die laufende Aufnahme beenden');
+  let b=null;try{b=await IDB.get(id)}catch(_){}if(!b)return toast('Datei auf diesem Gerät nicht gefunden');if(editing){saveEdits();editing=false}aud.pause();
+  const lab=d.kind==='join'?'Gesamtdatei':verLabel(p,d);log('info',`Fassung abschreiben: ${d.name} (${asrSettingsTxt()})`);
+  await transcribe(new File([b],d.name,{type:b.type||'audio/mpeg'}),{der:id,redo:true,start:null,pid:p.id,verLabel:lab})}
+const asrSettingsTxt=()=>`Modell ${asrShort(asrModel())} · Sprache ${{de:'Deutsch',en:'Englisch',auto:'automatisch'}[getLang()]} · Sprecher ${diarOn()?'an':diarAllowed()?'aus':'– (nur PC/Mac)'}`;
 function seqPick(id){const p=cur;if(editing){saveEdits();editing=false}aud.pause();const r=allRecs(p).find(x=>x.id===id);
   if(r&&r!==p.audio){p.recs=(p.recs||[]).filter(x=>x!==r);if(p.audio)p.recs.push(p.audio);p.audio=r;changed()}
   VIEW[p.id]={seq:id,ver:id};audId=null;renderForm()}
@@ -1971,6 +1978,7 @@ app.addEventListener('click',e=>{
   else if(a==='recRedo'){recRedo();return}
   else if(a==='seqPick'){seqPick(b.dataset.id);return}
   else if(a==='verPick'){verPick(b.dataset.id);return}
+  else if(a==='verAsr'){verTranscribe(b.dataset.id);return}
   else if(a==='fileSave'){fileSave(b.dataset.id);return}
   else if(a==='fileDel'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Löschen?';b.classList.remove('ico');setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='🗑';b.classList.add('ico')}},3500);return}fileDel(b.dataset.id);return}
   else if(a==='recPick'){recSelect(+b.dataset.i);return}
