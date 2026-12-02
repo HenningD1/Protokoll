@@ -233,6 +233,7 @@ aside h2{font-size:18px}
         <div class="aubox"><h3><svg class="cinch" aria-hidden="true"><use href="#i-cinch"/></svg> Externer Eingang</h3><select id="auExt" aria-label="Externer Eingang"></select>
           <div class="vu"><div class="meter"><i id="auExtBar"></i></div><span class="vudb" id="auExtDb">–</span></div>
           <label class="slid"><span>Verstärkung</span><input type="range" id="auGExt" min="-24" max="24" step="0.5"><b id="auGExtV"></b></label>
+          <div class="lvrow" id="auShareRow" hidden><button class="btn sm" id="auShare"></button><span class="hint" id="auShareSt"></span></div>
           <div class="lvrow"><button class="btn sm" id="auLvExt" data-lv="ext" title="5 Sekunden typischen Ton laufen lassen (z. B. Meeting) – die Verstärkung wird automatisch eingestellt">🎚 Einpegeln</button><span class="hint" id="auLvExtR"></span></div></div>
       </div>
       <div class="f" style="margin:12px 0 4px"><span>Aufnehmen von</span><div class="seg" role="group" aria-label="Aufnehmen von" id="auMode"><button data-m="mic">🎙 Mikrofon</button><button data-m="ext"><svg class="cinch" aria-hidden="true"><use href="#i-cinch"/></svg> Extern</button><button data-m="mix">🎙 + <svg class="cinch" aria-hidden="true"><use href="#i-cinch"/></svg> Beides gemischt</button></div></div>
@@ -322,7 +323,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.39',APP_DATE='02.12.2026';
+const APP_VERSION='1.40',APP_DATE='02.12.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -1503,19 +1504,38 @@ function audSummary(){const A=audEff(),mic=A.mic?(devLabel(A.mic)||'eigenes Mikr
   return A.mode==='mic'?mic:A.mode==='ext'?ext:mic+' + '+ext}
 async function openMic(A,au){if(A.agc===false)au=Object.assign({},au,{autoGainControl:false});let st=null;if(A.mic){try{st=await navigator.mediaDevices.getUserMedia({audio:Object.assign({deviceId:{exact:A.mic}},au)})}catch(x){if(x&&(x.name==='NotAllowedError'||x.name==='SecurityError'))throw x;log('warn','Gewähltes Mikrofon nicht verfügbar ('+((x&&x.name)||x)+') – Standardmikrofon');toast('Gewähltes Mikrofon nicht gefunden – Standardmikrofon')}}
   if(!st)st=await navigator.mediaDevices.getUserMedia({audio:au});const t=st.getAudioTracks()[0];return{st,stop:()=>st.getTracks().forEach(x=>x.stop()),label:(t&&t.label)||'Standardmikrofon',watch:t}}
-async function openExt(A){if(A.ext==='__display'){if(!sysOK())throw Object.assign(new Error('Computerton geht nur in Chrome/Edge am Computer'),{name:'NotSupported'});
+/* Externer Eingang bleibt geöffnet: Eine Bildschirm-/Tab-Freigabe wird nur einmal abgefragt und dann für Pegel, Mithören, Tests, Diktat und Aufnahmen weiterverwendet (jeder Nutzer bekommt eine Kopie der Spur), bis sie beendet wird. Virtuelle Kabel/Geräte bleiben offen, solange „Mithören“ an ist. */
+const EXT={id:'',st:null,track:null,stopSrc:null,label:'',users:0,gen:0};
+const extLive=()=>!!(EXT.track&&EXT.track.readyState==='live');
+function extClose(why){if(!EXT.st)return;const st=EXT.stopSrc;EXT.id='';EXT.st=EXT.track=EXT.stopSrc=null;EXT.users=0;EXT.gen++;try{st&&st()}catch(_){}if(why)log('info',why);monSync();setTimeout(()=>{if(typeof auRender==='function')auRender()},0)}
+async function extOpenSrc(A){if(extLive()&&EXT.id===A.ext)return EXT;extClose();let st,stopSrc,label,track;
+  if(A.ext==='__display'){if(!sysOK())throw Object.assign(new Error('Computerton geht nur in Chrome/Edge am Computer'),{name:'NotSupported'});
     const ds=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,suppressLocalAudioPlayback:false},systemAudio:'include',selfBrowserSurface:'exclude',surfaceSwitching:'include'});
-    ds.getVideoTracks().forEach(t=>{t.enabled=false});const at=ds.getAudioTracks()[0];if(!at){ds.getTracks().forEach(t=>t.stop());throw Object.assign(new Error('Beim Teilen wurde kein Ton freigegeben'),{name:'NoAudio'})}
-    return{st:new MediaStream([at]),stop:()=>ds.getTracks().forEach(t=>t.stop()),label:'Systemton ('+(at.label||'geteilt')+')',watch:at}}
-  const st=await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:A.ext},echoCancellation:false,noiseSuppression:false,autoGainControl:false}});const t=st.getAudioTracks()[0];
-  return{st,stop:()=>st.getTracks().forEach(x=>x.stop()),label:(t&&t.label)||'externer Eingang',watch:t}}
-async function startMonitor(A,stream){if(!A.mon||!stream)return null;try{const ctx=new (window.AudioContext||window.webkitAudioContext)();if(A.monOut&&ctx.setSinkId)await ctx.setSinkId(A.monOut).catch(x=>log('warn','Ausgabegerät nicht wählbar: '+((x&&x.message)||x)));
-    const g=ctx.createGain();g.gain.value=A.monVol;ctx.createMediaStreamSource(stream).connect(g).connect(ctx.destination);if(ctx.state==='suspended')await ctx.resume().catch(()=>{});
-    log('info','Mithören aktiv'+(A.monOut?' über '+((OUTS.find(o=>o.id===A.monOut)||{}).label||'gewähltes Ausgabegerät'):''));return()=>{try{ctx.close()}catch(_){}}}catch(x){log('warn','Mithören nicht möglich: '+((x&&x.message)||x));return null}}
-async function getInput(au,o){o=o||{};const A0=audEff(),A=Object.assign({},A0);if(o.noDisplay&&A.ext==='__display'){if(A.mode==='ext')A.mode='mic';else if(A.mode==='mix')A.mode='mic'}if(o.noMon)A.mon=false;au=au||{channelCount:1,echoCancellation:false,noiseSuppression:true,autoGainControl:true};
+    ds.getVideoTracks().forEach(t=>{t.enabled=false});track=ds.getAudioTracks()[0];if(!track){ds.getTracks().forEach(t=>t.stop());throw Object.assign(new Error('Beim Teilen wurde kein Ton freigegeben'),{name:'NoAudio'})}
+    ds.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>{if(EXT.track===track)extClose('Freigabe beendet')}));
+    st=new MediaStream([track]);stopSrc=()=>ds.getTracks().forEach(t=>t.stop());label='Systemton ('+(track.label||'geteilt')+')';log('info','Freigabe gestartet: '+label+' – bleibt bestehen, bis sie beendet wird')}
+  else{st=await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:A.ext},echoCancellation:false,noiseSuppression:false,autoGainControl:false}});track=st.getAudioTracks()[0];stopSrc=()=>st.getTracks().forEach(x=>x.stop());label=(track&&track.label)||'externer Eingang'}
+  Object.assign(EXT,{id:A.ext,st,track,stopSrc,label,users:0,gen:EXT.gen+1});
+  track.addEventListener('ended',()=>{if(EXT.track!==track)return;const d=EXT.id==='__display';extClose(d?'Freigabe beendet':'Externer Eingang wurde vom System beendet');toast(d?'Freigabe beendet':'Externer Eingang getrennt')});
+  monSync();setTimeout(()=>{if(typeof auRender==='function')auRender()},0);return EXT}
+const extKeep=()=>{const A=audGet();return EXT.id==='__display'||(A.mon&&A.mode!=='mic')};
+async function openExt(A){const S=await extOpenSrc(A),c=S.track.clone(),gen=S.gen;S.users++;let done=false;
+  return{st:new MediaStream([c]),stop:()=>{if(done)return;done=true;c.stop();if(EXT.gen===gen&&--EXT.users<=0&&!extKeep())extClose()},label:S.label,watch:c}}
+const MONI={ctx:null,g:null,track:null,out:null};
+function monApply(){if(!MONI.ctx)return;const A=audGet();MONI.g.gain.setTargetAtTime(A.gExt*A.monVol,MONI.ctx.currentTime,.02);
+  if(MONI.out!==A.monOut&&MONI.ctx.setSinkId){MONI.out=A.monOut;MONI.ctx.setSinkId(A.monOut||'').catch(x=>log('warn','Ausgabegerät nicht wählbar: '+((x&&x.message)||x)))}}
+async function monSync(){const A=audEff(),want=A.mon&&A.mode!=='mic'&&extLive();
+  if(!want){if(MONI.ctx){try{MONI.ctx.close()}catch(_){}MONI.ctx=MONI.g=MONI.track=null;log('info','Mithören aus')}return}
+  if(MONI.ctx&&MONI.track===EXT.track)return monApply();if(MONI.ctx){try{MONI.ctx.close()}catch(_){}}
+  try{const ctx=new (window.AudioContext||window.webkitAudioContext)(),g=ctx.createGain();MONI.ctx=ctx;MONI.g=g;MONI.track=EXT.track;MONI.out=null;g.gain.value=A.gExt*A.monVol;
+    ctx.createMediaStreamSource(EXT.st).connect(g).connect(ctx.destination);monApply();if(ctx.state==='suspended')await ctx.resume().catch(()=>{});
+    log('info','Mithören dauerhaft aktiv'+(A.monOut?' über '+((OUTS.find(o=>o.id===A.monOut)||{}).label||'gewähltes Ausgabegerät'):''))}catch(x){log('warn','Mithören nicht möglich: '+((x&&x.message)||x))}}
+async function monEnsure(){const A=audEff();if(A.mon&&A.mode!=='mic'&&A.ext&&A.ext!=='__display'&&!extLive()){try{await extOpenSrc(A)}catch(x){log('warn','Externer Eingang fürs Mithören nicht verfügbar: '+((x&&x.name)||x))}}else monSync()}
+document.addEventListener('pointerdown',()=>{if(MONI.ctx&&MONI.ctx.state==='suspended')MONI.ctx.resume().catch(()=>{})});
+async function getInput(au,o){o=o||{};const A0=audEff(),A=Object.assign({},A0);if(o.noDisplay&&A.ext==='__display'&&!(extLive()&&EXT.id==='__display')){if(A.mode==='ext')A.mode='mic';else if(A.mode==='mix')A.mode='mic'}if(o.noMon)A.mon=false;au=au||{channelCount:1,echoCancellation:false,noiseSuppression:true,autoGainControl:true};
   let m=null,e=null,mon=null;
   try{if(A.mode!=='ext')m=await openMic(A,A.mode==='mix'?Object.assign({},au,{echoCancellation:true}):au);if(A.mode!=='mic')e=await openExt(A)}catch(x){m&&m.stop();e&&e.stop();throw x}
-  if(e)mon=await startMonitor(A,e.st);
+  if(e)monSync();
   const parts={mic:m&&m.st,ext:e&&e.st},stopAll=()=>{m&&m.stop();e&&e.stop();mon&&mon()};
   const needMix=A.mode==='mix'||(m&&A.gMic!==1)||(e&&A.gExt!==1);
   if(!needMix){const one=m||e;return{stream:one.st,stop:stopAll,label:(m?'Mikrofon: ':'Extern: ')+one.label,watch:one.watch,parts}}
@@ -1551,7 +1571,7 @@ function auRender(){const A=audGet(),opt=(v,l,sel)=>`<option value="${esc(v)}"${
   const vc=MICS.filter(m=>VCABLE.test(m.label)),other=MICS.filter(m=>!VCABLE.test(m.label));
   $('#auExt').innerHTML=opt('','– kein externer Eingang –',A.ext)+(sysOK()?opt('__display',`🖥 Systemton / Tab-Ton (Freigabe in ${browserInfo.name})`,A.ext):'')+(vc.length?`<optgroup label="Virtuelle Kabel">${vc.map(m=>opt(m.id,m.label,A.ext)).join('')}</optgroup>`:'')+(other.length?`<optgroup label="Weitere Eingänge">${other.map(m=>opt(m.id,m.label,A.ext)).join('')}</optgroup>`:'')+(hasL?'':opt('__scan','Geräte anzeigen …',''));
   $('#auOut').innerHTML=opt('','Standard-Ausgabe',A.monOut)+OUTS.map(o=>opt(o.id,o.label,A.monOut)).join('');$('#auOut').disabled=!OUTS.length;
-  $('#auGMic').value=lin2db(A.gMic);$('#auGMicV').textContent=fmtGain(lin2db(A.gMic));$('#auGExt').value=lin2db(A.gExt);$('#auGExtV').textContent=fmtGain(lin2db(A.gExt));$('#auAgc').checked=A.agc!==false;
+  $('#auGMic').value=lin2db(A.gMic);$('#auGMicV').textContent=fmtGain(lin2db(A.gMic));$('#auGExt').value=lin2db(A.gExt);$('#auGExtV').textContent=fmtGain(lin2db(A.gExt));$('#auAgc').checked=A.agc!==false;{const d=A.ext==='__display'&&sysOK(),on=extLive()&&EXT.id==='__display';$('#auShareRow').hidden=!d;$('#auShare').textContent=on?'■ Freigabe beenden':'🖥 Freigabe starten';$('#auShareSt').innerHTML=on?'<span class="okv">● Freigabe aktiv</span> – bleibt für Pegel, Mithören, Tests und Aufnahmen bestehen':'Chrome fragt einmal, danach bleibt die Freigabe bestehen'}
   if(!LVL.on){const mOff=A.mode==='ext',eOff=A.mode==='mic'||!A.ext;$('#auLvMic').disabled=mOff;$('#auLvMic').title=mOff?'Mikrofon ist bei „Extern“ nicht aktiv':'5 Sekunden normal sprechen – die Verstärkung wird automatisch eingestellt';$('#auLvExt').disabled=eOff;$('#auLvExt').title=!A.ext?'Zuerst einen externen Eingang wählen':eOff?'Externer Eingang ist bei „Mikrofon“ nicht aktiv':'5 Sekunden typischen Ton laufen lassen (z. B. Meeting) – die Verstärkung wird automatisch eingestellt'}$('#auMonVol').value=A.monVol;$('#auMonVolV').textContent=Math.round(A.monVol*100)+' %';
   $('#auMon').checked=A.mon;$('#auTracks').checked=A.tracks;$('#auTracks').disabled=A.mode!=='mix';
   const eff=audEff();document.querySelectorAll('#auMode button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.m===A.mode);b.disabled=b.dataset.m!=='mic'&&!A.ext});
@@ -1559,6 +1579,7 @@ function auRender(){const A=audGet(),opt=(v,l,sel)=>`<option value="${esc(v)}"${
   if(A.ext==='__display')h.push(`Beim Start fragt ${browserInfo.name}, was geteilt wird: <b>Tab</b> mit „Tab-Audio teilen“ oder <b>ganzer Bildschirm</b> mit „Systemaudio teilen“ (je nach Betriebssystem). Es wird nur Ton aufgezeichnet.`);
   else if(A.ext&&VCABLE.test(devLabel(A.ext)||''))h.push('Virtuelles Kabel: In der Meeting-App (Teams, Zoom, Browser …) das Kabel als <b>Lautsprecher/Ausgabe</b> einstellen – dann kommt der Ton der anderen hier an. Damit du sie trotzdem hörst, „Mithören“ auf deine Kopfhörer einschalten.');
   else if(!vc.length&&!IS_IOS)h.push('Kein virtuelles Kabel gefunden. Installierte Kabel (z. B. VB-Cable, BlackHole oder dein eigenes Kabel) erscheinen hier automatisch – ggf. „↻ Geräte aktualisieren“.');
+  if(A.mon&&A.ext==='__display')h.push('Mithören beim <b>Systemton</b> nur auf ein <b>anderes</b> Ausgabegerät legen: Den Systemton hörst du ohnehin direkt, über dasselbe Gerät wird er doppelt (und kann zurück in die Freigabe laufen).');
   if(A.mode==='mix')h.push('Bei „Beides“ am besten Kopfhörer nutzen, sonst nimmt das Mikrofon die Lautsprecher doppelt auf.');
   if(A.mon&&!OUTS.length)h.push('Dieser Browser kann kein Ausgabegerät wählen – Mithören läuft über die Standard-Ausgabe.');
   if(IS_IOS)h.push('Auf iPhone/iPad gibt es nur das Mikrofon (bzw. ein angeschlossenes Headset); externe Eingänge und Ausgabewahl stellt iOS nicht bereit.');
@@ -1593,7 +1614,7 @@ async function ttRecord(){if(TT.busy)return;if(recM||listening)return toast('Ers
 async function ttSpeaker(){try{const A=audGet(),ctx=new (window.AudioContext||window.webkitAudioContext)();if(A.monOut&&ctx.setSinkId)await ctx.setSinkId(A.monOut).catch(()=>{});
   const t=ctx.currentTime+.05;[523.25,659.25,783.99,1046.5].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.28);g.gain.linearRampToValueAtTime(.25,t+i*.28+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.28+.6);o.connect(g).connect(ctx.destination);o.start(t+i*.28);o.stop(t+i*.28+.65)});
   toast('Testton über '+(A.monOut?((OUTS.find(o=>o.id===A.monOut)||{}).label||'gewähltes Gerät'):'Standard-Ausgabe'));setTimeout(()=>{try{ctx.close()}catch(_){}},2200)}catch(x){toast('Lautsprechertest nicht möglich')}}
-function auSet(k,v){const A=audGet();A[k]=v;audPut(A);const re=AUT.on;if(AUT.on)auTestStop();if(re||!$('#vLog').hidden)setTimeout(()=>auTestStart(true),80);auRender();if(cur)renderForm();log('info','Ton-Einstellung: '+k+' = '+(typeof v==='string'?(devLabel(v)||v||'Standard'):v))}
+function auSet(k,v){const A=audGet();A[k]=v;audPut(A);if(k==='monVol'||k==='monOut'){monApply();auRender();log('info','Ton-Einstellung: '+k+' = '+(typeof v==='string'?((OUTS.find(o=>o.id===v)||{}).label||'Standard'):v));return}if(k==='mon'||k==='mode'){if(!extKeep()&&EXT.id&&!EXT.users)extClose();monEnsure()}const re=AUT.on;if(AUT.on)auTestStop();if(re||!$('#vLog').hidden)setTimeout(()=>auTestStart(true),80);auRender();if(cur)renderForm();log('info','Ton-Einstellung: '+k+' = '+(typeof v==='string'?(devLabel(v)||v||'Standard'):v))}
 async function auTestStart(auto){if(recM||listening){if(!auto)toast('Erst Aufnahme bzw. Diktat beenden');return}if(AUT.on)return;if(MET.tag==='test')meterStop('test');
   try{const inp=await getInput(null,auto?{noDisplay:true,noMon:true}:null);AUT.auto=!!auto;const ctx=new (window.AudioContext||window.webkitAudioContext)();AUT.an={};const A1=audGet();for(const k of ['mic','ext']){if(!inp.parts[k])continue;const an=ctx.createAnalyser();an.fftSize=2048;const g=ctx.createGain();g.gain.value=k==='mic'?A1.gMic:A1.gExt;ctx.createMediaStreamSource(inp.parts[k]).connect(g).connect(an);AUT.an[k]={an,g,buf:new Float32Array(2048),lvl:0}}
     if(ctx.state==='suspended')await ctx.resume().catch(()=>{});AUT.on=true;AUT.stop=()=>{inp.stop();try{ctx.close()}catch(_){}};meterStart(inp.stream,'test');
@@ -1602,7 +1623,7 @@ async function auTestStart(auto){if(recM||listening){if(!auto)toast('Erst Aufnah
       AUT.raf=requestAnimationFrame(loop)};loop();if(!auto)log('info','Pegel prüfen (Einstellungen): '+inp.label);auRender()}
   catch(x){if(auto){log('info','Live-Pegel in den Einstellungen nicht möglich: '+((x&&x.name)||x));return}toast(inputErr(x));log('warn','Pegel prüfen nicht möglich: '+((x&&x.message)||x))}}
 /* Einpegeln wie im Recorder: 5 s Signal messen (Spitzen vor der Verstärkung), laute Passagen auf −12 dBFS, absolute Spitze höchstens −3 dBFS */
-function auSetGain(k,g){const A=audGet();A[k]=g;audPut(A);const x=AUT.an[k==='gMic'?'mic':'ext'];if(x&&x.g)x.g.gain.setTargetAtTime(g,x.g.context.currentTime,.01);auRender();if(cur)renderForm();log('info','Ton-Einstellung: '+k+' = '+fmtGain(lin2db(g)))}
+function auSetGain(k,g){const A=audGet();A[k]=g;audPut(A);if(k==='gExt')monApply();const x=AUT.an[k==='gMic'?'mic':'ext'];if(x&&x.g)x.g.gain.setTargetAtTime(g,x.g.context.currentTime,.01);auRender();if(cur)renderForm();log('info','Ton-Einstellung: '+k+' = '+fmtGain(lin2db(g)))}
 async function auLevel(part){if(LVL.on)return;if(recM||listening)return toast('Erst Aufnahme bzw. Diktat beenden');if(TT.busy)return;
   const A=audGet(),K=part==='mic'?'Mic':'Ext',btn=$('#auLv'+K),res=$('#auLv'+K+'R'),nm=part==='mic'?'Mikrofon':'Externer Eingang';
   if(part==='mic'&&A.mode==='ext')return toast('Mikrofon ist bei „Extern“ nicht aktiv');if(part==='ext'&&(A.mode==='mic'||!A.ext))return toast(A.ext?'Externer Eingang ist bei „Mikrofon“ nicht aktiv':'Zuerst einen externen Eingang wählen');
@@ -1627,13 +1648,15 @@ async function auLevel(part){if(LVL.on)return;if(recM||listening)return toast('E
   finally{LVL.on=false;btn.classList.remove('run');btn.textContent='🎚 Einpegeln';auRender()}}
 function auTestStop(){AUT.on=false;cancelAnimationFrame(AUT.raf);try{AUT.stop&&AUT.stop()}catch(_){}AUT.stop=null;meterStop('test');['Mic','Ext'].forEach(k=>{$('#au'+k+'Bar').style.width='0';$('#au'+k+'Db').textContent='–'});auRender()}
 $('#auMic').addEventListener('change',e=>{if(e.target.value==='__scan'){micScan(true);return}auSet('mic',e.target.value)});
-$('#auExt').addEventListener('change',e=>{if(e.target.value==='__scan'){micScan(true);return}const v=e.target.value;const A=audGet();A.ext=v;if(!v)A.mode='mic';else if(A.mode==='mic')A.mode='mix';audPut(A);if(AUT.on)auTestStop();if(!$('#vLog').hidden)setTimeout(()=>auTestStart(true),80);auRender();if(cur)renderForm();log('info','Externer Eingang: '+(v==='__display'?'Systemton/Tab-Ton':(devLabel(v)||'keiner')))});
+$('#auExt').addEventListener('change',e=>{if(e.target.value==='__scan'){micScan(true);return}const v=e.target.value;const A=audGet();A.ext=v;if(!v)A.mode='mic';else if(A.mode==='mic')A.mode='mix';audPut(A);if(EXT.id&&EXT.id!==v)extClose('Externer Eingang gewechselt – vorherige Quelle geschlossen');monEnsure();if(AUT.on)auTestStop();if(!$('#vLog').hidden)setTimeout(()=>auTestStart(true),80);auRender();if(cur)renderForm();log('info','Externer Eingang: '+(v==='__display'?'Systemton/Tab-Ton':(devLabel(v)||'keiner')))});
 $('#auMode').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b&&!b.disabled)auSet('mode',b.dataset.m)});
 $('#auOut').addEventListener('change',e=>auSet('monOut',e.target.value));
 [['auGMic','gMic','mic'],['auGExt','gExt','ext']].forEach(([id,k,part])=>{const el=$('#'+id);
-  el.addEventListener('input',()=>{const d=+el.value;$('#'+id+'V').textContent=fmtGain(d);const x=AUT.an[part];if(x&&x.g)x.g.gain.setTargetAtTime(db2lin(d),x.g.context.currentTime,.01)});
+  el.addEventListener('input',()=>{const d=+el.value;$('#'+id+'V').textContent=fmtGain(d);const x=AUT.an[part];if(x&&x.g)x.g.gain.setTargetAtTime(db2lin(d),x.g.context.currentTime,.01);if(part==='ext'&&MONI.ctx)MONI.g.gain.setTargetAtTime(db2lin(d)*audGet().monVol,MONI.ctx.currentTime,.02)});
   el.addEventListener('change',()=>{auSetGain(k,db2lin(+el.value));$('#auLv'+(part==='mic'?'Mic':'Ext')+'R').textContent=''})});
-[['auMonVol','monVol']].forEach(([id,k])=>{$('#'+id).addEventListener('input',e=>{$('#'+id+'V').textContent=Math.round(e.target.value*100)+' %'});$('#'+id).addEventListener('change',e=>auSet(k,+e.target.value))});
+[['auMonVol','monVol']].forEach(([id,k])=>{$('#'+id).addEventListener('input',e=>{$('#'+id+'V').textContent=Math.round(e.target.value*100)+' %';if(MONI.ctx)MONI.g.gain.setTargetAtTime(audGet().gExt*(+e.target.value),MONI.ctx.currentTime,.02)});$('#'+id).addEventListener('change',e=>auSet(k,+e.target.value))});
+$('#auShare').addEventListener('click',async()=>{if(extLive()&&EXT.id==='__display'){if(recM)return toast('Erst die Aufnahme beenden');extClose('Freigabe beendet (Einstellungen)');if(AUT.on)auTestStop();setTimeout(()=>auTestStart(true),80);return}
+  try{await extOpenSrc(Object.assign({},audGet(),{ext:'__display'}));const A=audGet();if(A.mode==='mic'){A.mode='mix';audPut(A)}if(AUT.on)auTestStop();setTimeout(()=>auTestStart(true),80);auRender()}catch(x){toast(inputErr(x))}});
 $('#auAgc').addEventListener('change',e=>{auSet('agc',e.target.checked);$('#auLvMicR').textContent=''});
 document.querySelectorAll('[data-lv]').forEach(b=>b.addEventListener('click',()=>auLevel(b.dataset.lv)));
 $('#auMon').addEventListener('change',e=>auSet('mon',e.target.checked));$('#auTracks').addEventListener('change',e=>auSet('tracks',e.target.checked));
@@ -1647,7 +1670,7 @@ $('#tLog').addEventListener('click',auRender);setTimeout(auRender,0);
 document.addEventListener('change',e=>{if(e.target.id!=='diarBox'&&e.target.id!=='diarGlobal')return;const o=e.target.id==='diarBox'?$('#diarGlobal'):null;if(o)o.checked=e.target.checked;try{localStorage.setItem(DIARK,e.target.checked?'1':'0')}catch(_){}log('info','Sprechererkennung '+(e.target.checked?'an':'aus'));toast('Sprechererkennung '+(e.target.checked?'an – gilt ab der nächsten Abschrift':'aus'))});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id&&e.target.id.startsWith('preIn-')){e.preventDefault();const b=e.target.parentNode.querySelector('[data-a=preAdd]');if(b)b.click()}});
 document.addEventListener('change',e=>{if(e.target.id!=='micSel')return;const v=e.target.value;if(v==='__scan'){e.target.value=micId();micScan(true);return}if(MET.tag==='test')meterStop('test');micSet(v);const m=MICS.find(x=>x.id===v)||(SYSLAB[v]?{label:SYSLAB[v]}:null);log('info','Eingangsquelle gewählt: '+(m?m.label:'Standard (System)')+(v&&!dictTrackOK()?' – gilt für Aufnahmen; Live-Diktat nutzt hier das System-Mikrofon':''));toast('Mikrofon: '+(m?m.label:'Standard'));renderForm()});
-if(navigator.mediaDevices){micScan(false);try{navigator.mediaDevices.addEventListener('devicechange',()=>micScan(false))}catch(_){}}
+if(navigator.mediaDevices){micScan(false);setTimeout(monEnsure,400);try{navigator.mediaDevices.addEventListener('devicechange',()=>micScan(false))}catch(_){}}
 function makeDictation(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
   let rec=null,want=false,pending='',onP=()=>{},onF=()=>{},onS=()=>{},startRes=null,startRej=null,dStream=null;
