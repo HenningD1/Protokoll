@@ -104,9 +104,12 @@ h2{font-size:22px;line-height:1.1;margin:0 0 14px;display:flex;align-items:basel
 .orow{display:grid;grid-template-columns:7em minmax(0,1fr);gap:10px;align-items:start}.olab{font-size:13px;font-weight:700;color:var(--mute);padding-top:9px;text-transform:uppercase;letter-spacing:.04em}
 @media(max-width:600px){.orow{grid-template-columns:1fr;gap:4px}.olab{padding-top:0}}
 .vtab{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:6px}.vtab th{text-align:left;font-size:12.5px;color:var(--mute);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}.vtab td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:middle}.vtab td:last-child{text-align:right;width:1%}
+.ttools{margin-top:12px}
 .spkex{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}.spkex .btn{min-height:32px;padding:0 9px;font-size:13px;font-variant-numeric:tabular-nums}.spkdot{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--well);font-weight:700;font-size:14px}
 .spkp{margin:10px 0 6px}.spkrow{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(120px,200px) auto;gap:8px;align-items:center}.spkinfo{display:grid;min-width:0}.spkinfo small{color:var(--mute);font-size:12.5px}.spkrow input[data-spk]{min-height:40px}
 @media(max-width:600px){.spkrow{grid-template-columns:auto 1fr}.spkrow input[data-spk]{grid-column:1/-1}}
+.ttest{border-top:1px solid var(--line);margin-top:14px}.ttrun{display:flex;gap:8px;align-items:center;font-weight:600;margin-top:8px}.ttrun .dot{width:12px;height:12px;border-radius:50%;background:#b3261e;animation:rb 1.2s infinite}.ttrep{margin-top:8px;display:grid;gap:8px}.ttrow{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.ttrow span{display:block;font-size:13px;color:var(--mute);margin:2px 0 4px}.ttrow ul{margin:0;padding-left:0;list-style:none}.ttrow li{font-weight:600;font-size:14.5px}.tt-ok{color:#2e7d32}.tt-warn{color:#a16207}.tt-bad{color:#b3261e}
+.cinch{width:3em;height:1.15em;vertical-align:-.25em;flex:none}
 .audgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.aubox{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.aubox h3{margin:0;font-size:15px}.slid{display:grid;grid-template-columns:auto 1fr 3.5em;gap:8px;align-items:center;font-size:14px}.slid input{padding:0;border:0;background:none;min-height:28px;accent-color:var(--ink)}.slid b{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}#audCard.flash{box-shadow:0 0 0 3px var(--acc)}#auMode{display:flex;flex-wrap:wrap}
 .vurow{display:grid;grid-template-columns:auto minmax(120px,1fr) auto;gap:6px 10px;align-items:center;margin:10px 0 0;padding:8px 12px;border-radius:12px;background:var(--raise);border:1px solid var(--line)}
 .vulab{font-size:12.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
@@ -184,6 +187,21 @@ aside h2{font-size:18px}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="cgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".35" stop-color="#e9bf2e"/><stop offset=".7" stop-color="#b8860b"/><stop offset="1" stop-color="#f0cf55"/></linearGradient>
+  <linearGradient id="cgP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c4"/><stop offset=".5" stop-color="#d9a91c"/><stop offset="1" stop-color="#9c7206"/></linearGradient>
+  <pattern id="cgK" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H2.4M0 0V2.4" stroke="#8a6408" stroke-width=".45" opacity=".55"/></pattern>
+  <symbol id="i-cinch" viewBox="0 0 64 24">
+    <rect x="1.5" y="10.4" width="15" height="3.2" rx="1.6" fill="url(#cgP)"/>
+    <path d="M11 6.8h10v10.4H11a1.2 1.2 0 0 1-1.2-1.2V8a1.2 1.2 0 0 1 1.2-1.2z" fill="url(#cgG)"/>
+    <path d="M12.5 8.8h6.8M12.5 15.2h6.8" stroke="#8a6408" stroke-width=".7" opacity=".7"/>
+    <rect x="20.5" y="4" width="25" height="16" rx="2.2" fill="url(#cgG)"/>
+    <rect x="20.5" y="4" width="25" height="16" rx="2.2" fill="url(#cgK)"/>
+    <rect x="33" y="4" width="2.3" height="16" fill="#c4161c"/><rect x="38.2" y="4" width="2.3" height="16" fill="#c4161c"/>
+    <rect x="45" y="6.6" width="17" height="10.8" rx="1.6" fill="url(#cgG)"/>
+    <path d="M47 6.8v10.4M49 6.8v10.4M51 6.8v10.4M53 6.8v10.4M55 6.8v10.4M57 6.8v10.4M59 6.8v10.4" stroke="#9c7206" stroke-width=".8" opacity=".8"/>
+    <rect x="20.5" y="4" width="41.5" height="16" rx="2.2" fill="none" stroke="#7a5600" stroke-width=".6" opacity=".5"/>
+  </symbol></defs></svg>
 <header>
   <div class="bar">
     <div class="brand">Protokoll <span class="ver" id="verTag"></span></div>
@@ -210,16 +228,20 @@ aside h2{font-size:18px}
         <div class="aubox"><h3>🎙 Eigenes Mikrofon</h3><select id="auMic" aria-label="Eigenes Mikrofon"></select>
           <div class="vu"><div class="meter"><i id="auMicBar"></i></div><span class="vudb" id="auMicDb">–</span></div>
           <label class="slid"><span>Verstärkung</span><input type="range" id="auGMic" min="0" max="2" step="0.05"><b id="auGMicV"></b></label></div>
-        <div class="aubox"><h3>🔌 Externer Eingang</h3><select id="auExt" aria-label="Externer Eingang"></select>
+        <div class="aubox"><h3><svg class="cinch" aria-hidden="true"><use href="#i-cinch"/></svg> Externer Eingang</h3><select id="auExt" aria-label="Externer Eingang"></select>
           <div class="vu"><div class="meter"><i id="auExtBar"></i></div><span class="vudb" id="auExtDb">–</span></div>
           <label class="slid"><span>Verstärkung</span><input type="range" id="auGExt" min="0" max="2" step="0.05"><b id="auGExtV"></b></label></div>
       </div>
-      <div class="f" style="margin:12px 0 4px"><span>Aufnehmen von</span><div class="seg" role="group" aria-label="Aufnehmen von" id="auMode"><button data-m="mic">🎙 Mikrofon</button><button data-m="ext">🔌 Extern</button><button data-m="mix">🎙 + 🔌 Beides gemischt</button></div></div>
+      <div class="f" style="margin:12px 0 4px"><span>Aufnehmen von</span><div class="seg" role="group" aria-label="Aufnehmen von" id="auMode"><button data-m="mic">🎙 Mikrofon</button><button data-m="ext"><svg class="cinch" aria-hidden="true"><use href="#i-cinch"/></svg> Extern</button><button data-m="mix">🎙 + <svg class="cinch" aria-hidden="true"><use href="#i-cinch"/></svg> Beides gemischt</button></div></div>
       <label class="chkrow"><input type="checkbox" id="auTracks"> Bei „Beides“ zusätzlich getrennte Spuren speichern („nur Mikrofon“ / „nur Extern“ als Fassungen) – hilft bei der Zuordnung, wer spricht</label>
       <h3 class="vh" style="margin-top:14px">🎧 Mithören (externer Eingang)</h3>
       <label class="chkrow"><input type="checkbox" id="auMon"> Externen Eingang während Aufnahme/Prüfung auf einem Ausgabegerät mithören – nötig, wenn das Meeting auf ein virtuelles Kabel ausgegeben wird</label>
       <div class="audgrid" style="margin-top:6px"><label class="f"><span>Ausgabegerät</span><select id="auOut"></select></label><label class="slid"><span>Lautstärke</span><input type="range" id="auMonVol" min="0" max="1.5" step="0.05"><b id="auMonVolV"></b></label></div>
-      <div class="tools" style="margin-top:10px"><button class="btn sm pri" id="auTest">🎚 Pegel prüfen</button><button class="btn sm" id="auScan">↻ Geräte aktualisieren</button></div>
+      <div class="tools" style="margin-top:10px"><button class="btn sm" id="auTest">🎚 Pegel prüfen</button><button class="btn sm" id="auScan">↻ Geräte aktualisieren</button><span class="hint" id="auLive" style="margin:0"></span></div>
+      <div class="ttest"><h3 class="vh" style="margin-top:14px">🧪 Testaufnahme (wie der Teams-Testanruf)</h3>
+        <p class="hint" style="margin:0 0 8px">Nimmt mit den Einstellungen oben 8 Sekunden auf, spielt sie über das gewählte Ausgabegerät vor und bewertet Pegel, Rauschen und Übersteuerung.</p>
+        <div class="tools"><button class="btn sm pri" id="ttRec">🎤 Testaufnahme starten</button><button class="btn sm" id="ttSpk">🔊 Lautsprecher testen</button><button class="btn sm" id="ttPlay" hidden>▶︎ Erneut anhören</button></div>
+        <div id="ttOut"></div></div>
       <p class="hint" id="auHint"></p>
     </section>
     <section class="card"><h2>Spracherkennung <span class="cnt">Whisper · läuft auf diesem Gerät</span></h2>
@@ -297,7 +319,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.37',APP_DATE='02.12.2026';
+const APP_VERSION='1.38',APP_DATE='02.12.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -1402,7 +1424,7 @@ $('#imp').addEventListener('change',async e=>{
     if(!n)throw 0;lsSave();open(last.id);toast(n+' Protokoll(e) geladen');log('ok',`Sicherung geladen: ${n} Protokoll(e) aus ${f.name}`)}
   catch(_){toast('Datei ist keine gültige Protokoll-Sicherung');log('error','Sicherung konnte nicht gelesen werden: '+f.name)}
 });
-function showTab(v){const w=v==='log'?'log':v?'out':'edit';$('#tEdit').setAttribute('aria-selected',w==='edit');$('#tOut').setAttribute('aria-selected',w==='out');$('#tLog').setAttribute('aria-selected',w==='log');$('#vEdit').hidden=w!=='edit';$('#vOut').hidden=w!=='out';$('#vLog').hidden=w!=='log';if(w==='out')renderOut();if(w==='log'){renderStatus();renderLog()}window.scrollTo(0,0)}
+function showTab(v){const w=v==='log'?'log':v?'out':'edit';if(typeof AUT!=='undefined'){if(w==='log'&&!AUT.on&&!TT.busy)setTimeout(()=>auTestStart(true),60);else if(w!=='log'&&AUT.on&&AUT.auto)auTestStop()}$('#tEdit').setAttribute('aria-selected',w==='edit');$('#tOut').setAttribute('aria-selected',w==='out');$('#tLog').setAttribute('aria-selected',w==='log');$('#vEdit').hidden=w!=='edit';$('#vOut').hidden=w!=='out';$('#vLog').hidden=w!=='log';if(w==='out')renderOut();if(w==='log'){renderStatus();renderLog()}window.scrollTo(0,0)}
 $('#tEdit').addEventListener('click',()=>showTab(false));
 $('#tOut').addEventListener('click',()=>showTab(true));
 $('#tLog').addEventListener('click',()=>showTab('log'));
@@ -1438,7 +1460,7 @@ async function awakeSync(){const want=AWAKE.size>0&&document.visibilityState==='
   if(want&&!awakeLock&&navigator.wakeLock){try{awakeLock=await navigator.wakeLock.request('screen');awakeLock.addEventListener('release',()=>{awakeLock=null});}catch(x){log('info','Bildschirm kann nicht wach gehalten werden: '+((x&&x.name)||x))}}
   else if(!want&&awakeLock&&AWAKE.size===0){try{await awakeLock.release()}catch(_){}awakeLock=null}}
 const keepAwake=(k,on)=>{on?AWAKE.add(k):AWAKE.delete(k);awakeSync()};
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')awakeSync();else if(AWAKE.has('dict'))log('warn','App in den Hintergrund gewechselt – das Live-Diktat pausiert, bis sie wieder im Vordergrund ist')});
+document.addEventListener('visibilitychange',()=>{if(typeof AUT!=='undefined'&&AUT.on&&AUT.auto&&document.visibilityState!=='visible')auTestStop();if(document.visibilityState==='visible'&&typeof AUT!=='undefined'&&!$('#vLog').hidden&&!AUT.on)auTestStart(true);if(document.visibilityState==='visible')awakeSync();else if(AWAKE.has('dict'))log('warn','App in den Hintergrund gewechselt – das Live-Diktat pausiert, bis sie wieder im Vordergrund ist')});
 /* ---------- Mikrofonwahl ---------- */
 const MICK='protokolle.mic';let MICS=[];
 const micId=()=>{try{return localStorage.getItem(MICK)||''}catch(_){return''}};
@@ -1486,7 +1508,7 @@ async function openExt(A){if(A.ext==='__display'){if(!sysOK())throw Object.assig
 async function startMonitor(A,stream){if(!A.mon||!stream)return null;try{const ctx=new (window.AudioContext||window.webkitAudioContext)();if(A.monOut&&ctx.setSinkId)await ctx.setSinkId(A.monOut).catch(x=>log('warn','Ausgabegerät nicht wählbar: '+((x&&x.message)||x)));
     const g=ctx.createGain();g.gain.value=A.monVol;ctx.createMediaStreamSource(stream).connect(g).connect(ctx.destination);if(ctx.state==='suspended')await ctx.resume().catch(()=>{});
     log('info','Mithören aktiv'+(A.monOut?' über '+((OUTS.find(o=>o.id===A.monOut)||{}).label||'gewähltes Ausgabegerät'):''));return()=>{try{ctx.close()}catch(_){}}}catch(x){log('warn','Mithören nicht möglich: '+((x&&x.message)||x));return null}}
-async function getInput(au){const A=audEff();au=au||{channelCount:1,echoCancellation:false,noiseSuppression:true,autoGainControl:true};
+async function getInput(au,o){o=o||{};const A0=audEff(),A=Object.assign({},A0);if(o.noDisplay&&A.ext==='__display'){if(A.mode==='ext')A.mode='mic';else if(A.mode==='mix')A.mode='mic'}if(o.noMon)A.mon=false;au=au||{channelCount:1,echoCancellation:false,noiseSuppression:true,autoGainControl:true};
   let m=null,e=null,mon=null;
   try{if(A.mode!=='ext')m=await openMic(A,A.mode==='mix'?Object.assign({},au,{echoCancellation:true}):au);if(A.mode!=='mic')e=await openExt(A)}catch(x){m&&m.stop();e&&e.stop();throw x}
   if(e)mon=await startMonitor(A,e.st);
@@ -1523,7 +1545,7 @@ $('#tLog').addEventListener('click',voiceListRender);voiceListRender();
 function auRender(){const A=audGet(),opt=(v,l,sel)=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(l)}</option>`,hasL=MICS.some(m=>!/^Mikrofon \d+$/.test(m.label));
   $('#auMic').innerHTML=opt('','Standard (System)',A.mic)+MICS.filter(m=>!VCABLE.test(m.label)).map(m=>opt(m.id,m.label,A.mic)).join('')+(hasL?'':opt('__scan','Geräte anzeigen …',''));
   const vc=MICS.filter(m=>VCABLE.test(m.label)),other=MICS.filter(m=>!VCABLE.test(m.label));
-  $('#auExt').innerHTML=opt('','– kein externer Eingang –',A.ext)+(sysOK()?opt('__display',`🖥 Systemton / Tab-Ton (Freigabe in ${browserInfo.name})`,A.ext):'')+(vc.length?`<optgroup label="Virtuelle Kabel">${vc.map(m=>opt(m.id,'🔌 '+m.label,A.ext)).join('')}</optgroup>`:'')+(other.length?`<optgroup label="Weitere Eingänge">${other.map(m=>opt(m.id,m.label,A.ext)).join('')}</optgroup>`:'')+(hasL?'':opt('__scan','Geräte anzeigen …',''));
+  $('#auExt').innerHTML=opt('','– kein externer Eingang –',A.ext)+(sysOK()?opt('__display',`🖥 Systemton / Tab-Ton (Freigabe in ${browserInfo.name})`,A.ext):'')+(vc.length?`<optgroup label="Virtuelle Kabel">${vc.map(m=>opt(m.id,m.label,A.ext)).join('')}</optgroup>`:'')+(other.length?`<optgroup label="Weitere Eingänge">${other.map(m=>opt(m.id,m.label,A.ext)).join('')}</optgroup>`:'')+(hasL?'':opt('__scan','Geräte anzeigen …',''));
   $('#auOut').innerHTML=opt('','Standard-Ausgabe',A.monOut)+OUTS.map(o=>opt(o.id,o.label,A.monOut)).join('');$('#auOut').disabled=!OUTS.length;
   $('#auGMic').value=A.gMic;$('#auGMicV').textContent=Math.round(A.gMic*100)+' %';$('#auGExt').value=A.gExt;$('#auGExtV').textContent=Math.round(A.gExt*100)+' %';$('#auMonVol').value=A.monVol;$('#auMonVolV').textContent=Math.round(A.monVol*100)+' %';
   $('#auMon').checked=A.mon;$('#auTracks').checked=A.tracks;$('#auTracks').disabled=A.mode!=='mix';
@@ -1536,25 +1558,54 @@ function auRender(){const A=audGet(),opt=(v,l,sel)=>`<option value="${esc(v)}"${
   if(A.mon&&!OUTS.length)h.push('Dieser Browser kann kein Ausgabegerät wählen – Mithören läuft über die Standard-Ausgabe.');
   if(IS_IOS)h.push('Auf iPhone/iPad gibt es nur das Mikrofon (bzw. ein angeschlossenes Headset); externe Eingänge und Ausgabewahl stellt iOS nicht bereit.');
   if(!dictTrackOK()&&audCustom())h.push('Das Live-Diktat nutzt in diesem Browser immer das System-Mikrofon; die Auswahl gilt für ⏺ Aufnehmen und die Pegelprüfung.');
-  $('#auHint').innerHTML=h.join(' ');$('#auTest').textContent=AUT.on?'■ Prüfung beenden':'🎚 Pegel prüfen'}
-const AUT={on:false,stop:null,raf:0,an:{}};
-function auSet(k,v){const A=audGet();A[k]=v;audPut(A);if(AUT.on)auTestStop();auRender();if(cur)renderForm();log('info','Ton-Einstellung: '+k+' = '+(typeof v==='string'?(devLabel(v)||v||'Standard'):v))}
-async function auTestStart(){if(recM||listening)return toast('Erst Aufnahme bzw. Diktat beenden');if(MET.tag==='test')meterStop('test');
-  try{const inp=await getInput();const ctx=new (window.AudioContext||window.webkitAudioContext)();AUT.an={};for(const k of ['mic','ext']){if(!inp.parts[k])continue;const an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(inp.parts[k]).connect(an);AUT.an[k]={an,buf:new Float32Array(2048),lvl:0}}
+  $('#auHint').innerHTML=h.join(' ');$('#auTest').textContent=AUT.on&&!AUT.auto?'■ Prüfung beenden':AUT.on?'🎚 Mit Freigabe/Mithören prüfen':'🎚 Pegel prüfen';$('#auLive').textContent=AUT.on?(AUT.auto?'● Live-Pegel aktiv, solange diese Seite offen ist'+(audGet().ext==='__display'&&audGet().mode!=='mic'?' (Systemton erst nach Freigabe – „Mit Freigabe prüfen“)':''):'● Prüfung mit allen Einstellungen'):(recM||listening?'Pegel wird während Aufnahme/Diktat unter „Inhalt erfassen“ angezeigt':'Live-Pegel aus')}
+const AUT={on:false,stop:null,raf:0,an:{},auto:false};
+const TT={busy:false,blob:null,url:null};
+async function ttPlayOn(el){const A=audGet();if(A.monOut&&el.setSinkId)try{await el.setSinkId(A.monOut)}catch(x){log('warn','Ausgabegerät für die Wiedergabe nicht wählbar: '+((x&&x.message)||x))}return el.play()}
+function ttStats(fr,clip){if(!fr.length)return null;const s=fr.map(x=>x.r).sort((a,b)=>a-b),q=f=>s[Math.min(s.length-1,Math.floor(s.length*f))],db=v=>v>1e-7?20*Math.log10(v):-120;
+  const noise=db(q(.1)),speech=db(q(.9)),peak=db(fr.reduce((m,x)=>Math.max(m,x.pk),0)),snr=speech-noise;const out=[];
+  if(speech<-50)out.push(['bad','Kein Ton erkannt – Mikrofon stumm, falsches Gerät oder Ton nicht freigegeben']);
+  else{if(speech<-38)out.push(['warn','Zu leise – näher ans Mikrofon oder Verstärkung erhöhen']);if(clip>3||peak>-.5)out.push(['bad','Übersteuert – Verstärkung verringern oder etwas Abstand halten']);
+    if(noise>-45)out.push(['warn','Viel Hintergrundgeräusch – ruhigerer Ort oder später „✨ Bereinigen“']);if(snr<15&&speech>=-50)out.push(['warn','Sprache hebt sich kaum vom Hintergrund ab']);if(!out.length)out.push(['ok','Gut – Pegel, Rauschabstand und Spitzen im grünen Bereich'])}
+  return{noise,speech,peak,snr,clip,out}}
+function ttRow(lab,r){if(!r)return'';return `<div class="ttrow"><b>${lab}</b><span>Sprache ${r.speech<-90?'< −90':r.speech.toFixed(0)} dB · Grundrauschen ${r.noise<-90?'< −90':r.noise.toFixed(0)} dB · Abstand ${r.snr>60?'> 60':r.snr.toFixed(0)} dB · Spitze ${r.peak.toFixed(1)} dB</span><ul>${r.out.map(([c,t])=>`<li class="tt-${c}">${c==='ok'?'✓':c==='warn'?'!':'✗'} ${esc(t)}</li>`).join('')}</ul></div>`}
+async function ttRecord(){if(TT.busy)return;if(recM||listening)return toast('Erst Aufnahme bzw. Diktat beenden');const wasAuto=AUT.on&&AUT.auto;if(AUT.on)auTestStop();TT.busy=true;const btn=$('#ttRec'),out=$('#ttOut');btn.disabled=true;
+  let inp;try{inp=await getInput()}catch(x){TT.busy=false;btn.disabled=false;toast(inputErr(x));return}
+  try{const ctx=new (window.AudioContext||window.webkitAudioContext)(),an={},fr={},clip={};for(const k of ['mic','ext'])if(inp.parts[k]){const a=ctx.createAnalyser();a.fftSize=2048;ctx.createMediaStreamSource(inp.parts[k]).connect(a);an[k]={a,buf:new Float32Array(2048)};fr[k]=[];clip[k]=0}
+    if(ctx.state==='suspended')await ctx.resume().catch(()=>{});
+    const mime=recPick(),mr=new MediaRecorder(inp.stream,mime?{mimeType:mime}:{}),ch=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+    const done=new Promise(r=>mr.onstop=r);mr.start(250);const T0=performance.now(),DUR=8000;
+    await new Promise(res=>{const tick=()=>{const el=performance.now()-T0;for(const k in an){an[k].a.getFloatTimeDomainData(an[k].buf);let q=0,pk=0;for(const v of an[k].buf){q+=v*v;const a=Math.abs(v);if(a>pk)pk=a;if(a>=.99)clip[k]++}fr[k].push({r:Math.sqrt(q/2048),pk})}
+        out.innerHTML=`<div class="ttrun"><span class="dot"></span> Aufnahme läuft – sprich ein paar Sätze in normaler Lautstärke … noch ${Math.ceil((DUR-el)/1000)} s</div>`;if(el>=DUR)return res();setTimeout(tick,50)};tick()});
+    mr.stop();await done;inp.stop();try{ctx.close()}catch(_){}
+    const R={};for(const k in fr)R[k]=ttStats(fr[k],clip[k]);
+    const blob=new Blob(ch,{type:(mime||'audio/webm').split(';')[0]});if(TT.url)URL.revokeObjectURL(TT.url);TT.blob=blob;TT.url=URL.createObjectURL(blob);
+    out.innerHTML=`<div class="ttrep">${ttRow('🎙 Eigenes Mikrofon',R.mic)}${ttRow('<svg class="cinch" aria-hidden="true"><use href="#i-cinch"/></svg> Externer Eingang',R.ext)}<p class="hint" style="margin:6px 0 0">Jetzt wird die Aufnahme vorgespielt – so klingt es in der Abschrift. Hörst du nichts, stimmt das Ausgabegerät nicht (Lautsprechertest).</p></div>`;
+    log('info','Testaufnahme: '+Object.entries(R).map(([k,r])=>r?`${k} Sprache ${r.speech.toFixed(0)} dB, Rauschen ${r.noise.toFixed(0)} dB, Spitze ${r.peak.toFixed(1)} dB – ${r.out.map(x=>x[1]).join('; ')}`:'').join(' | '));
+    $('#ttPlay').hidden=false;const el=new Audio(TT.url);await ttPlayOn(el).catch(()=>{})}
+  catch(x){try{inp.stop()}catch(_){}out.innerHTML='';toast('Testaufnahme fehlgeschlagen');log('error','Testaufnahme fehlgeschlagen: '+((x&&x.message)||x))}
+  finally{TT.busy=false;btn.disabled=false;if(wasAuto||!$('#vLog').hidden)setTimeout(()=>auTestStart(true),200)}}
+async function ttSpeaker(){try{const A=audGet(),ctx=new (window.AudioContext||window.webkitAudioContext)();if(A.monOut&&ctx.setSinkId)await ctx.setSinkId(A.monOut).catch(()=>{});
+  const t=ctx.currentTime+.05;[523.25,659.25,783.99,1046.5].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.28);g.gain.linearRampToValueAtTime(.25,t+i*.28+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.28+.6);o.connect(g).connect(ctx.destination);o.start(t+i*.28);o.stop(t+i*.28+.65)});
+  toast('Testton über '+(A.monOut?((OUTS.find(o=>o.id===A.monOut)||{}).label||'gewähltes Gerät'):'Standard-Ausgabe'));setTimeout(()=>{try{ctx.close()}catch(_){}},2200)}catch(x){toast('Lautsprechertest nicht möglich')}}
+function auSet(k,v){const A=audGet();A[k]=v;audPut(A);const re=AUT.on;if(AUT.on)auTestStop();if(re||!$('#vLog').hidden)setTimeout(()=>auTestStart(true),80);auRender();if(cur)renderForm();log('info','Ton-Einstellung: '+k+' = '+(typeof v==='string'?(devLabel(v)||v||'Standard'):v))}
+async function auTestStart(auto){if(recM||listening){if(!auto)toast('Erst Aufnahme bzw. Diktat beenden');return}if(AUT.on)return;if(MET.tag==='test')meterStop('test');
+  try{const inp=await getInput(null,auto?{noDisplay:true,noMon:true}:null);AUT.auto=!!auto;const ctx=new (window.AudioContext||window.webkitAudioContext)();AUT.an={};for(const k of ['mic','ext']){if(!inp.parts[k])continue;const an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(inp.parts[k]).connect(an);AUT.an[k]={an,buf:new Float32Array(2048),lvl:0}}
     if(ctx.state==='suspended')await ctx.resume().catch(()=>{});AUT.on=true;AUT.stop=()=>{inp.stop();try{ctx.close()}catch(_){}};meterStart(inp.stream,'test');
     const loop=()=>{if(!AUT.on)return;for(const k of ['mic','ext']){const bar=$('#au'+(k==='mic'?'Mic':'Ext')+'Bar'),db=$('#au'+(k==='mic'?'Mic':'Ext')+'Db'),x=AUT.an[k];if(!x){bar.style.width='0';db.textContent='–';continue}
         x.an.getFloatTimeDomainData(x.buf);let pk=0;for(const v of x.buf){const a=Math.abs(v);if(a>pk)pk=a}x.lvl=Math.max(pk,x.lvl*.92);const d=x.lvl>1e-6?20*Math.log10(x.lvl):-Infinity,fr=Math.max(0,Math.min(1,(d+60)/60));bar.style.width=(fr*100)+'%';bar.style.setProperty('--mw',fr>0?(100/fr)+'%':'100%');db.textContent=isFinite(d)?d.toFixed(0)+' dB':'–∞'}
-      AUT.raf=requestAnimationFrame(loop)};loop();log('info','Pegel prüfen (Einstellungen): '+inp.label);auRender()}
-  catch(x){toast(inputErr(x));log('warn','Pegel prüfen nicht möglich: '+((x&&x.message)||x))}}
+      AUT.raf=requestAnimationFrame(loop)};loop();if(!auto)log('info','Pegel prüfen (Einstellungen): '+inp.label);auRender()}
+  catch(x){if(auto){log('info','Live-Pegel in den Einstellungen nicht möglich: '+((x&&x.name)||x));return}toast(inputErr(x));log('warn','Pegel prüfen nicht möglich: '+((x&&x.message)||x))}}
 function auTestStop(){AUT.on=false;cancelAnimationFrame(AUT.raf);try{AUT.stop&&AUT.stop()}catch(_){}AUT.stop=null;meterStop('test');['Mic','Ext'].forEach(k=>{$('#au'+k+'Bar').style.width='0';$('#au'+k+'Db').textContent='–'});auRender()}
 $('#auMic').addEventListener('change',e=>{if(e.target.value==='__scan'){micScan(true);return}auSet('mic',e.target.value)});
-$('#auExt').addEventListener('change',e=>{if(e.target.value==='__scan'){micScan(true);return}const v=e.target.value;const A=audGet();A.ext=v;if(!v)A.mode='mic';else if(A.mode==='mic')A.mode='mix';audPut(A);if(AUT.on)auTestStop();auRender();if(cur)renderForm();log('info','Externer Eingang: '+(v==='__display'?'Systemton/Tab-Ton':(devLabel(v)||'keiner')))});
+$('#auExt').addEventListener('change',e=>{if(e.target.value==='__scan'){micScan(true);return}const v=e.target.value;const A=audGet();A.ext=v;if(!v)A.mode='mic';else if(A.mode==='mic')A.mode='mix';audPut(A);if(AUT.on)auTestStop();if(!$('#vLog').hidden)setTimeout(()=>auTestStart(true),80);auRender();if(cur)renderForm();log('info','Externer Eingang: '+(v==='__display'?'Systemton/Tab-Ton':(devLabel(v)||'keiner')))});
 $('#auMode').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b&&!b.disabled)auSet('mode',b.dataset.m)});
 $('#auOut').addEventListener('change',e=>auSet('monOut',e.target.value));
 [['auGMic','gMic'],['auGExt','gExt'],['auMonVol','monVol']].forEach(([id,k])=>{$('#'+id).addEventListener('input',e=>{$('#'+id+'V').textContent=Math.round(e.target.value*100)+' %'});$('#'+id).addEventListener('change',e=>auSet(k,+e.target.value))});
 $('#auMon').addEventListener('change',e=>auSet('mon',e.target.checked));$('#auTracks').addEventListener('change',e=>auSet('tracks',e.target.checked));
-$('#auTest').addEventListener('click',()=>AUT.on?auTestStop():auTestStart());$('#auScan').addEventListener('click',()=>micScan(true));
-$('#tLog').addEventListener('click',auRender);auRender();
+$('#auTest').addEventListener('click',async()=>{if(AUT.on&&!AUT.auto){auTestStop();setTimeout(()=>auTestStart(true),80);return}if(AUT.on)auTestStop();auTestStart()});$('#auScan').addEventListener('click',()=>micScan(true));
+$('#ttRec').addEventListener('click',ttRecord);$('#ttSpk').addEventListener('click',ttSpeaker);$('#ttPlay').addEventListener('click',()=>{if(TT.url)ttPlayOn(new Audio(TT.url)).catch(()=>{})});
+$('#tLog').addEventListener('click',auRender);setTimeout(auRender,0);
 {const m=$('#spkMode');m.value=spkMode();const upd=()=>{$('#spkModeRow').style.display=diarAllowed()?'':'none';m.disabled=!diarOn()};upd();
   m.addEventListener('change',()=>{try{localStorage.setItem(SPKMK,m.value)}catch(_){}log('info','Sprecher-Analyse: '+(m.value==='voice'?'Stimm-Fingerabdruck (WavLM)':'nur Segmentierung (pyannote)'));toast('Gilt ab der nächsten Abschrift – bestehende Aufnahmen mit „↻ Neu abschreiben“');if(cur&&cur.audio)renderForm()});
   document.addEventListener('change',e=>{if(e.target.id==='diarGlobal'||e.target.id==='diarBox')upd()})}
@@ -2053,10 +2104,11 @@ function recHTML(p){const v=curView(p);if(!v)return'';const hm=t=>{if(!t)return'
     </div>
     <p class="hint" id="recHint">${editing?'Bearbeiten: Falsch erkannte Wörter direkt im Text korrigieren. „▶︎ ab Cursor“ spielt die Stelle ab, an der der Cursor steht. Mit „Fertig“ speichern.':`Es läuft: <b>${esc(ver.label)}</b>${seq.kind==='join'?' der Gesamtdatei':''}. Wort oder Zeitmarke antippen, um ab dieser Stelle zu hören; das gesprochene Wort wird markiert. Genau auf etwa 1–2 Sekunden.${orig?'':' Korrekturen am Text bitte in der Original-Aufnahme – sie erscheinen dann auch hier.'}`}</p>
     <p class="note" id="audMiss" hidden>Die Audiodatei ist auf diesem Gerät nicht gespeichert (z. B. nach dem Laden einer Sicherung). ${orig?'<label class="btn sm">Audiodatei verknüpfen<input type="file" id="relinkIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label>':''}</p>
-    <div class="trans${editing?' editing':''}" id="trans">${transInner}</div>
-    <div class="tools" style="margin-top:10px">${orig?`<button class="btn sm" data-a="segClean">Wiederholungen entfernen</button>${undoSeg[p.id]?'<button class="btn sm" data-a="segUndo">Rückgängig</button>':''}<button class="btn sm" data-a="segToD">Transkript ins Eingabefeld übernehmen</button>`:''}
+    <div class="tools ttools">${orig?`<button class="btn sm" data-a="segClean">Wiederholungen entfernen</button>${undoSeg[p.id]?'<button class="btn sm" data-a="segUndo">Rückgängig</button>':''}<button class="btn sm" data-a="segToD">Transkript ins Eingabefeld übernehmen</button>`:''}
       ${(()=>{const has=orig?(seq.o.segs||[]).length>0:!!(ver.o.segs&&ver.o.segs.length);return `<button class="btn sm${has?'':' pri'}" data-a="${orig?'recRedo':'verAsr'}" data-id="${esc(ver.id)}" title="„${esc(ver.label)}“ mit den aktuellen Einstellungen abschreiben">${has?'↻ Neu abschreiben':'📝 '+(orig?'Abschreiben':'Diese Fassung abschreiben')}</button>`})()}</div>
-    <p class="hint" style="margin:6px 0 0">Abschreiben mit: ${esc(asrSettingsTxt())} – ändern unter „Inhalt erfassen“ → Einstellungen bzw. Einstellungen → Spracherkennung.${!orig?(ver.o.segs&&ver.o.segs.length?' Diese Fassung hat eine eigene Abschrift.':' Der Text oben ist aus dem Original übernommen und auf diese Fassung umgerechnet.'):''}</p>
+    <p class="hint" style="margin:4px 0 8px">Abschreiben mit: ${esc(asrSettingsTxt())} – ändern unter „Inhalt erfassen“ → Einstellungen bzw. Einstellungen → Spracherkennung.${!orig?(ver.o.segs&&ver.o.segs.length?' Diese Fassung hat eine eigene Abschrift.':' Der Text oben ist aus dem Original übernommen und auf diese Fassung umgerechnet.'):''}</p>
+    <div class="trans${editing?' editing':''}" id="trans">${transInner}</div>
+
   </section>`;
 }
 async function verTranscribe(id){const p=cur,d=(p.derived||[]).find(x=>x.id===id);if(!d)return;if(asrBusy)return toast('Es läuft bereits eine Abschrift');if(recM)return toast('Erst die laufende Aufnahme beenden');
