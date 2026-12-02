@@ -103,6 +103,7 @@ h2{font-size:22px;line-height:1.1;margin:0 0 14px;display:flex;align-items:basel
 .optbody{display:grid;gap:12px;padding:4px 14px 14px;border-top:1px solid var(--line);padding-top:12px}
 .orow{display:grid;grid-template-columns:7em minmax(0,1fr);gap:10px;align-items:start}.olab{font-size:13px;font-weight:700;color:var(--mute);padding-top:9px;text-transform:uppercase;letter-spacing:.04em}
 @media(max-width:600px){.orow{grid-template-columns:1fr;gap:4px}.olab{padding-top:0}}
+.vtab{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:6px}.vtab th{text-align:left;font-size:12.5px;color:var(--mute);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}.vtab td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:middle}.vtab td:last-child{text-align:right;width:1%}
 .spkp{margin:10px 0 6px}.spkrow{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(120px,200px) auto;gap:8px;align-items:center}.spkinfo{display:grid;min-width:0}.spkinfo small{color:var(--mute);font-size:12.5px}.spkrow input[data-spk]{min-height:40px}
 @media(max-width:600px){.spkrow{grid-template-columns:auto 1fr}.spkrow input[data-spk]{grid-column:1/-1}}
 .vurow{display:grid;grid-template-columns:auto minmax(120px,1fr) auto;gap:6px 10px;align-items:center;margin:10px 0 0;padding:8px 12px;border-radius:12px;background:var(--raise);border:1px solid var(--line)}
@@ -217,6 +218,7 @@ aside h2{font-size:18px}
     <label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:15px"><input type="checkbox" id="preload"> Sprachmodell beim Start im Hintergrund vorladen (nur wenn schon gespeichert; auf iPhone/iPad nur „base“)</label>
     <div id="voiceList"></div>
     <label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:15px"><input type="checkbox" id="diarGlobal"> <span>Sprecher unterscheiden („Sprecher 1“, „Sprecher 2“ …) bei Aufnahme und Audiodatei <span class="hint" id="diarNote" style="display:block;margin:0">nur am PC/Mac – lädt beim ersten Mal ein kleines Zusatzmodell</span></span></label>
+    <label class="f" id="spkModeRow" style="margin:0 0 10px"><span>Sprecher-Analyse</span><select id="spkMode"><option value="voice">Stimm-Fingerabdruck (WavLM) – verfolgt Personen über die ganze Aufnahme, erkennt Stimmprofile; genauer, etwas langsamer</option><option value="seg">Nur Segmentierung (pyannote) – schneller, Nummern je 30-Minuten-Abschnitt, max. 3 gleichzeitig</option></select></label>
     <p class="hint">Das Modell wird beim ersten Mal aus dem Internet geladen und danach im Browser zwischengespeichert. Die Aufnahme selbst verlässt das Gerät nicht.</p>
     </section>
     <section class="card"><h2>Ton bereinigen <span class="cnt">für „✨ Bereinigen“</span></h2>
@@ -276,7 +278,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.35',APP_DATE='02.12.2026';
+const APP_VERSION='1.36',APP_DATE='02.12.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -600,7 +602,7 @@ async function recRedo(){const A=cur.audio;if(!A)return;if(asrBusy)return toast(
 async function recSave(){const A=cur.audio;const b=await recBlob();if(!b)return toast('Die Audiodatei ist auf diesem Gerät nicht gespeichert');
   try{await dl.save({filename:A.name||'Aufnahme.m4a',data:b});toast('Gespeichert: '+A.name);log('ok',`Mitschnitt heruntergeladen: ${A.name} (${(b.size/1048576).toFixed(1)} MB)`)}catch(_){toast('Download abgebrochen')}}
 /* ---------- Sprechererkennung (nur PC/Mac) ---------- */
-const DIARK='protokolle.diar';const diarAllowed=()=>!IS_IOS&&!/Android/i.test(navigator.userAgent);
+const DIARK='protokolle.diar',SPKMK='protokolle.spkmode';const spkMode=()=>{try{return localStorage.getItem(SPKMK)==='seg'?'seg':'voice'}catch(_){return'voice'}};const diarAllowed=()=>!IS_IOS&&!/Android/i.test(navigator.userAgent);
 const diarOn=()=>{if(!diarAllowed())return false;try{return localStorage.getItem(DIARK)!=='0'}catch(_){return true}};
 function spkOf(D,s,e){const acc={};for(const d of D){const o=Math.min(e,d.e)-Math.max(s,d.s);if(o<=0)continue;if(d.c!=null){acc['c'+d.c]=(acc['c'+d.c]||0)+o;continue}const ids=d.l.match(/\d+/g);if(!ids||/^no/i.test(d.l))continue;for(const i of ids)acc[d.w+':'+i]=(acc[d.w+':'+i]||0)+o/ids.length}
   let best=null,bv=0;for(const k in acc)if(acc[k]>bv){bv=acc[k];best=k}return bv>=Math.max(.3,(e-s)*.2)?best:null}
@@ -653,7 +655,7 @@ function spkApply(X){const p=cur,rows=[...document.querySelectorAll('input[data-
   X.spkNames=nw;
   // Stimmprofile
   const V=voicesGet();let saved=0;document.querySelectorAll('input[data-vk]').forEach(c=>{const k=c.dataset.vk,nm=nw[k],I=X.spkInfo&&X.spkInfo[k];if(!c.checked||!nm||!I||!I.cent)return;const o=V[nm],w=I.dur||10;
-    if(o&&o.emb&&o.emb.length===I.cent.length){const W=o.w||10;const e=o.emb.map((v,q)=>(v*W+I.cent[q]*w)/(W+w));let n=0;for(const v of e)n+=v*v;n=Math.sqrt(n)||1;V[nm]={emb:e.map(v=>+(v/n).toFixed(4)),w:W+w,t:Date.now()}}else V[nm]={emb:I.cent,w,t:Date.now()};saved++});
+    if(o&&o.emb&&o.emb.length===I.cent.length){const W=o.w||10;const e=o.emb.map((v,q)=>(v*W+I.cent[q]*w)/(W+w));let n=0;for(const v of e)n+=v*v;n=Math.sqrt(n)||1;V[nm]={emb:e.map(v=>+(v/n).toFixed(4)),w:W+w,t:Date.now(),c:o.c||o.t||Date.now(),n:(o.n||1)+1}}else V[nm]={emb:I.cent,w,t:Date.now(),c:Date.now(),n:1};saved++});
   if(saved)voicesPut(V);
   // Teilnehmende ergänzen (Besprechung)
   let added=0;if(modeKey(p)==='meeting'){const have=new Set(p.teilnehmer.map(t=>t.name.trim().toLowerCase()).filter(Boolean));[...new Set(Object.values(nw))].forEach(n=>{if(!have.has(n.toLowerCase())){if(p.teilnehmer.length===1&&!p.teilnehmer[0].name)p.teilnehmer=[];p.teilnehmer.push({name:n,org:'',status:'anwesend'});added++}})}
@@ -1463,10 +1465,19 @@ document.addEventListener('change',e=>{const f=e.target.dataset&&e.target.datase
 document.addEventListener('toggle',e=>{if(e.target.id==='preSet')preOpen=e.target.open;if(e.target.id==='spkSet')spkOpen=e.target.open},true);
 {const o=cleanOpt(),put=()=>{try{localStorage.setItem(CLK,JSON.stringify({nr:$('#clNr').value,bg:$('#clBg').value,hp:$('#clHp').checked,lev:$('#clLev').checked,norm:$('#clNorm').checked}))}catch(_){}log('info','Einstellungen „Ton bereinigen“ geändert')};
   $('#clNr').value=o.nr;$('#clBg').value=o.bg;$('#clHp').checked=o.hp;$('#clLev').checked=o.lev;$('#clNorm').checked=o.norm;['clNr','clBg','clHp','clLev','clNorm'].forEach(k=>$('#'+k).addEventListener('change',put))}
-function voiceListRender(){const el=$('#voiceList');if(!el)return;const V=voicesGet(),ks=Object.keys(V).sort((a,b)=>a.localeCompare(b,'de'));
-  el.innerHTML=ks.length?`<div class="f" style="margin:4px 0 8px"><span>Gespeicherte Stimmprofile (nur in diesem Browser)</span><div class="tools">${ks.map(k=>`<button class="btn sm" data-vdel="${esc(k)}" title="Stimmprofil löschen">🗑 ${esc(k)}</button>`).join('')}</div></div>`:''}
-$('#voiceList').addEventListener('click',e=>{const b=e.target.closest('[data-vdel]');if(!b)return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich löschen?';return}const V=voicesGet();delete V[b.dataset.vdel];voicesPut(V);voiceListRender();toast('Stimmprofil gelöscht');log('info','Stimmprofil gelöscht')});
+function voiceListRender(){const el=$('#voiceList');if(!el)return;const V=voicesGet(),ks=Object.keys(V).sort((a,b)=>a.localeCompare(b,'de')),dt=t=>t?new Date(t).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'}):'–';
+  el.innerHTML=`<div class="f" style="margin:8px 0 10px"><span>Personen mit Stimmprofil (${ks.length}) – nur in diesem Browser gespeichert</span>
+    ${ks.length?`<table class="vtab"><thead><tr><th>Name</th><th>Stimmmaterial</th><th>Angelernt</th><th>Zuletzt</th><th></th></tr></thead><tbody>${ks.map(k=>{const v=V[k];return `<tr><td><b>${esc(k)}</b></td><td>${(()=>{const x=Math.round(v.w||0);return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')})()} min</td><td>${v.n||1}×</td><td>${dt(v.t)}</td><td><button class="btn sm" data-vdel="${esc(k)}" title="Stimmprofil von ${esc(k)} löschen" aria-label="Stimmprofil von ${esc(k)} löschen">🗑</button></td></tr>`}).join('')}</tbody></table>
+      <div class="tools" style="margin-top:8px"><button class="btn sm" data-vall="1">Alle Stimmprofile löschen</button></div>`:'<p class="hint" style="margin:4px 0 0">Noch keine. Profile entstehen im Aufnahmebereich unter „Sprecher“ mit dem Haken „merken“.</p>'}</div>`}
+$('#voiceList').addEventListener('click',e=>{const b=e.target.closest('[data-vdel],[data-vall]');if(!b)return;
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent=b.dataset.vall?'Wirklich alle löschen?':'Löschen?';setTimeout(()=>{if(b.isConnected)voiceListRender()},3500);return}
+  if(b.dataset.vall){const n=Object.keys(voicesGet()).length;voicesPut({});toast(`Alle ${n} Stimmprofile gelöscht`);log('info',`Alle Stimmprofile gelöscht (${n})`)}
+  else{const V=voicesGet();delete V[b.dataset.vdel];voicesPut(V);toast('Stimmprofil gelöscht: '+b.dataset.vdel);log('info','Stimmprofil gelöscht')}
+  voiceListRender();if(cur&&cur.audio)renderForm()});
 $('#tLog').addEventListener('click',voiceListRender);voiceListRender();
+{const m=$('#spkMode');m.value=spkMode();const upd=()=>{$('#spkModeRow').style.display=diarAllowed()?'':'none';m.disabled=!diarOn()};upd();
+  m.addEventListener('change',()=>{try{localStorage.setItem(SPKMK,m.value)}catch(_){}log('info','Sprecher-Analyse: '+(m.value==='voice'?'Stimm-Fingerabdruck (WavLM)':'nur Segmentierung (pyannote)'));toast('Gilt ab der nächsten Abschrift – bestehende Aufnahmen mit „↻ Neu abschreiben“');if(cur&&cur.audio)renderForm()});
+  document.addEventListener('change',e=>{if(e.target.id==='diarGlobal'||e.target.id==='diarBox')upd()})}
 {const g=$('#diarGlobal');g.checked=diarOn();if(!diarAllowed()){g.disabled=true;$('#diarNote').textContent='auf iPhone und iPad nicht verfügbar – der Speicher reicht dafür nicht'}}
 document.addEventListener('change',e=>{if(e.target.id!=='diarBox'&&e.target.id!=='diarGlobal')return;const o=e.target.id==='diarBox'?$('#diarGlobal'):null;if(o)o.checked=e.target.checked;try{localStorage.setItem(DIARK,e.target.checked?'1':'0')}catch(_){}log('info','Sprechererkennung '+(e.target.checked?'an':'aus'));toast('Sprechererkennung '+(e.target.checked?'an – gilt ab der nächsten Abschrift':'aus'))});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id&&e.target.id.startsWith('preIn-')){e.preventDefault();const b=e.target.parentNode.querySelector('[data-a=preAdd]');if(b)b.click()}});
@@ -1811,7 +1822,8 @@ async function transcribe(file,opt){opt=opt||{};
         busyClear();if(D){const ids=new Set(D.filter(d=>!/^no/i.test(d.l)).flatMap(d=>(d.l.match(/\d+/g)||[]).map(i=>d.w+':'+i)));log('ok',`Sprechererkennung: ${ids.size} Sprecher-Spur(en) in ${D.length} Abschnitten${total>1800?' (Nummern gelten je 30-Minuten-Abschnitt)':''}`)}else log('warn','Sprechererkennung nicht verfügbar – Abschrift ohne Sprecher')}
       catch(x){D=null;busyClear();log('warn','Sprechererkennung fehlgeschlagen – Abschrift ohne Sprecher: '+((x&&x.message)||x))}}
     let spkInfo=null,spkAuto={};
-    if(D&&!asrCancel){try{busyMark('Stimm-Analyse',model,'wasm');spkInfo=await trackSpeakers(D,pcm,()=>asrUI('Analysiere Stimmen …',0));busyClear();
+    if(D&&!asrCancel&&spkMode()==='seg')log('info','Sprecher-Analyse: nur Segmentierung (Einstellung)');
+    if(D&&!asrCancel&&spkMode()==='voice'){try{busyMark('Stimm-Analyse',model,'wasm');spkInfo=await trackSpeakers(D,pcm,()=>asrUI('Analysiere Stimmen …',0));busyClear();
         if(spkInfo){spkAuto=matchVoices(spkInfo);log('ok',`Sprecher über die ganze Aufnahme verfolgt: ${Object.keys(spkInfo).length} Stimmen (Redezeit ${Object.values(spkInfo).map(x=>mmss(x.dur)).join(', ')})${Object.keys(spkAuto).length?' · erkannt: '+Object.entries(spkAuto).map(([k,v])=>`Sprecher ${k} = ${v.name} (${Math.round(v.sim*100)} %)`).join(', '):''}`)}
         else log('info','Stimm-Analyse: zu wenig Sprachabschnitte – Sprecher-Nummern aus der Segmentierung')}
       catch(x){busyClear();spkInfo=null;log('warn','Stimm-Analyse nicht verfügbar – Sprecher-Nummern aus der Segmentierung: '+((x&&x.message)||x))}}
@@ -1967,7 +1979,7 @@ async function verTranscribe(id){const p=cur,d=(p.derived||[]).find(x=>x.id===id
   let b=null;try{b=await IDB.get(id)}catch(_){}if(!b)return toast('Datei auf diesem Gerät nicht gefunden');if(editing){saveEdits();editing=false}aud.pause();
   const lab=d.kind==='join'?'Gesamtdatei':verLabel(p,d);log('info',`Fassung abschreiben: ${d.name} (${asrSettingsTxt()})`);
   await transcribe(new File([b],d.name,{type:b.type||'audio/mpeg'}),{der:id,redo:true,start:null,pid:p.id,verLabel:lab})}
-const asrSettingsTxt=()=>`Modell ${asrShort(asrModel())} · Sprache ${{de:'Deutsch',en:'Englisch',auto:'automatisch'}[getLang()]} · Sprecher ${diarOn()?'an':diarAllowed()?'aus':'– (nur PC/Mac)'}`;
+const asrSettingsTxt=()=>`Modell ${asrShort(asrModel())} · Sprache ${{de:'Deutsch',en:'Englisch',auto:'automatisch'}[getLang()]} · Sprecher ${diarOn()?(spkMode()==='voice'?'an (Stimm-Fingerabdruck)':'an (nur Segmentierung)'):diarAllowed()?'aus':'– (nur PC/Mac)'}`;
 function seqPick(id){const p=cur;if(editing){saveEdits();editing=false}aud.pause();const r=allRecs(p).find(x=>x.id===id);
   if(r&&r!==p.audio){p.recs=(p.recs||[]).filter(x=>x!==r);if(p.audio)p.recs.push(p.audio);p.audio=r;changed()}
   VIEW[p.id]={seq:id,ver:id};audId=null;renderForm()}
