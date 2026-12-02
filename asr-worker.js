@@ -21,7 +21,14 @@ async function detect(audio){const t=await lib();const inp=await pipe.processor(
   const L=out.logits,V=L.dims[L.dims.length-1],d=L.data,o=d.length-V;let best=null,bv=-Infinity;const sc={};
   for(const c in LANGS){const i=id('<|'+c+'|>');if(i==null)continue;const v=Number(d[o+i]);sc[c]=+v.toFixed(2);if(v>bv){bv=v;best=c}}
   return{lang:best,scores:sc}}
-let LANG='de',SEG=null,VAD=null;
+let LANG='de',SEG=null,VAD=null,EMB=null;
+async function embRun(clips){const t=await lib();
+  if(!EMB){const id='Xenova/wavlm-base-plus-sv',pc=p=>{if(p&&p.file&&(p.status==='progress'||p.status==='done'))postMessage({type:'dl',file:'stimme/'+p.file,loaded:p.loaded||0,total:p.total||0,status:p.status})};
+    note('info','Lade Stimm-Analyse (WavLM-Base-Plus-SV) …');const proc=await t.AutoProcessor.from_pretrained(id,{progress_callback:pc});let model;
+    try{model=await t.AutoModel.from_pretrained(id,{device:'wasm',dtype:'q8',progress_callback:pc})}catch(_){model=await t.AutoModel.from_pretrained(id,{device:'wasm',dtype:'fp32',progress_callback:pc})}
+    EMB={proc,model};note('ok','Stimm-Analyse geladen')}
+  const out=[];for(let i=0;i<clips.length;i++){const r=await EMB.model(await EMB.proc(clips[i]));const e=r.embeddings.data;let n=0;for(let k=0;k<e.length;k++)n+=e[k]*e[k];n=Math.sqrt(n)||1;out.push(Float32Array.from(e,v=>v/n));if(i%4===0)postMessage({type:'embp',f:(i+1)/clips.length})}
+  return out}
 async function vadRun(audio){const t=await lib();
   if(!VAD){note('info','Lade Sprach-Erkennung (Silero VAD) …');VAD=await t.AutoModel.from_pretrained('onnx-community/silero-vad',{config:{model_type:'custom'},dtype:'fp32',progress_callback:p=>{if(p&&p.file&&(p.status==='progress'||p.status==='done'))postMessage({type:'dl',file:'vad/'+p.file,loaded:p.loaded||0,total:p.total||0,status:p.status})}});note('ok','Silero VAD geladen')}
   const W=512,n=Math.floor(audio.length/W),prob=new Float32Array(n),sr=new t.Tensor('int64',BigInt64Array.from([16000n]),[]);let state=new t.Tensor('float32',new Float32Array(256),[2,1,128]);
@@ -48,6 +55,7 @@ onmessage=async e=>{const m=e.data;try{
       try{await load(m.model,d);dev=d;postMessage({type:'ready',dev:d,lib:VER});return}catch(x){err=x;pipe=null;key='';note('warn','Laden mit '+d+' fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}}
     throw err;
   }
+  if(m.type==='emb'){let r=null;try{r=await embRun(m.clips)}catch(x){note('warn','Stimm-Analyse (WavLM) fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}postMessage({type:'emb',embs:r},r?r.map(e=>e.buffer):[]);return}
   if(m.type==='vad'){let r=null;try{r=await vadRun(m.audio)}catch(x){note('warn','Sprach-Erkennung (Silero VAD) fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}postMessage({type:'vad',prob:r},r?[r.buffer]:[]);return}
   if(m.type==='diar'){let r=null;try{r=await diar(m.audio)}catch(x){note('warn','Sprechererkennung fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}postMessage({type:'diar',segs:r});return}
   if(m.type==='detect'){let r={lang:null,scores:null};try{r=await detect(m.audio)}catch(x){note('warn','Automatische Spracherkennung fehlgeschlagen: '+String((x&&x.message)||x).slice(0,200))}postMessage({type:'lang',lang:r.lang,scores:r.scores});return}
