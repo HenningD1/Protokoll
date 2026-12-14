@@ -106,7 +106,7 @@ h2{font-size:22px;line-height:1.1;margin:0 0 14px;display:flex;align-items:basel
 .vtab{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:6px}.vtab th{text-align:left;font-size:12.5px;color:var(--mute);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}.vtab td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:middle}.vtab td:last-child{text-align:right;width:1%}
 .ttools{margin-top:12px}
 .spkex{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}.spkex .btn{min-height:32px;padding:0 9px;font-size:13px;font-variant-numeric:tabular-nums}.spkdot{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--well);font-weight:700;font-size:14px}
-.spkp{margin:10px 0 6px}.spkrow{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(120px,200px) auto;gap:8px;align-items:center}.spkinfo{display:grid;min-width:0}.spkinfo small{color:var(--mute);font-size:12.5px}.spkrow input[data-spk]{min-height:40px}
+.spkp{margin:10px 0 6px}.spkredo{align-items:flex-end}.spkredo select{min-width:9em}.spkrow{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(120px,200px) auto;gap:8px;align-items:center}.spkinfo{display:grid;min-width:0}.spkinfo small{color:var(--mute);font-size:12.5px}.spkrow input[data-spk]{min-height:40px}
 @media(max-width:600px){.spkrow{grid-template-columns:auto 1fr}.spkrow input[data-spk]{grid-column:1/-1}}
 .ttest{border-top:1px solid var(--line);margin-top:14px}.ttrun{display:flex;gap:8px;align-items:center;font-weight:600;margin-top:8px}.ttrun .dot{width:12px;height:12px;border-radius:50%;background:#b3261e;animation:rb 1.2s infinite}.ttrep{margin-top:8px;display:grid;gap:8px}.ttrow{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.ttrow span{display:block;font-size:13px;color:var(--mute);margin:2px 0 4px}.ttrow ul{margin:0;padding-left:0;list-style:none}.ttrow li{font-weight:600;font-size:14.5px}.tt-ok{color:#2e7d32}.tt-warn{color:#a16207}.tt-bad{color:#b3261e}
 .cinch{width:3em;height:1.15em;vertical-align:-.25em;flex:none}
@@ -264,6 +264,7 @@ aside h2{font-size:18px}
     <div id="voiceList"></div>
     <label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:15px"><input type="checkbox" id="diarGlobal"> <span>Sprecher unterscheiden („Sprecher 1“, „Sprecher 2“ …) bei Aufnahme und Audiodatei <span class="hint" id="diarNote" style="display:block;margin:0">nur am PC/Mac – lädt beim ersten Mal ein kleines Zusatzmodell</span></span></label>
     <label class="f" id="spkModeRow" style="margin:0 0 10px"><span>Sprecher-Analyse</span><select id="spkMode"><option value="voice">Stimm-Fingerabdruck (WavLM) – verfolgt Personen über die ganze Aufnahme, erkennt Stimmprofile; genauer, etwas langsamer</option><option value="seg">Nur Segmentierung (pyannote) – schneller, Nummern je 30-Minuten-Abschnitt, max. 3 gleichzeitig</option></select></label>
+    <label class="f" id="spkSepRow" style="margin:0 0 10px"><span>Stimmen trennen</span><select id="spkSep"><option value="locker">locker – fasst ähnliche Stimmen eher zusammen</option><option value="normal">normal – empfohlen</option><option value="streng">streng – trennt eher zu viel (gleiche Person dann per gleichem Namen zusammenführen)</option></select></label>
     <p class="hint">Das Modell wird beim ersten Mal aus dem Internet geladen und danach im Browser zwischengespeichert. Die Aufnahme selbst verlässt das Gerät nicht.</p>
     </section>
     <section class="card"><h2>Ton bereinigen <span class="cnt">für „✨ Bereinigen“</span></h2>
@@ -323,7 +324,7 @@ aside h2{font-size:18px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.40',APP_DATE='02.12.2026';
+const APP_VERSION='1.41',APP_DATE='02.12.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -647,7 +648,7 @@ async function recRedo(){const A=cur.audio;if(!A)return;if(asrBusy)return toast(
 async function recSave(){const A=cur.audio;const b=await recBlob();if(!b)return toast('Die Audiodatei ist auf diesem Gerät nicht gespeichert');
   try{await dl.save({filename:A.name||'Aufnahme.m4a',data:b});toast('Gespeichert: '+A.name);log('ok',`Mitschnitt heruntergeladen: ${A.name} (${(b.size/1048576).toFixed(1)} MB)`)}catch(_){toast('Download abgebrochen')}}
 /* ---------- Sprechererkennung (nur PC/Mac) ---------- */
-const DIARK='protokolle.diar',SPKMK='protokolle.spkmode';const spkMode=()=>{try{return localStorage.getItem(SPKMK)==='seg'?'seg':'voice'}catch(_){return'voice'}};const diarAllowed=()=>!IS_IOS&&!/Android/i.test(navigator.userAgent);
+const DIARK='protokolle.diar',SPKMK='protokolle.spkmode',SPKSEPK='protokolle.spksep';const SEPT={locker:.78,normal:.84,streng:.89};const spkSep=()=>{try{const v=localStorage.getItem(SPKSEPK);return SEPT[v]?v:'normal'}catch(_){return'normal'}};const spkMode=()=>{try{return localStorage.getItem(SPKMK)==='seg'?'seg':'voice'}catch(_){return'voice'}};const diarAllowed=()=>!IS_IOS&&!/Android/i.test(navigator.userAgent);
 const diarOn=()=>{if(!diarAllowed())return false;try{return localStorage.getItem(DIARK)!=='0'}catch(_){return true}};
 function spkOf(D,s,e){const acc={};for(const d of D){const o=Math.min(e,d.e)-Math.max(s,d.s);if(o<=0)continue;if(d.c!=null){acc['c'+d.c]=(acc['c'+d.c]||0)+o;continue}const ids=d.l.match(/\d+/g);if(!ids||/^no/i.test(d.l))continue;for(const i of ids)acc[d.w+':'+i]=(acc[d.w+':'+i]||0)+o/ids.length}
   let best=null,bv=0;for(const k in acc)if(acc[k]>bv){bv=acc[k];best=k}return bv>=Math.max(.3,(e-s)*.2)?best:null}
@@ -656,26 +657,63 @@ function segsText(segs,names){const L=[];let last=null;for(const g of segs){cons
 const VOICEK='protokolle.voices';const voicesGet=()=>{try{return JSON.parse(localStorage.getItem(VOICEK)||'{}')||{}}catch(_){return{}}};const voicesPut=v=>{try{localStorage.setItem(VOICEK,JSON.stringify(v))}catch(_){}};
 const cosv=(a,b)=>{let d=0,na=0,nb=0;for(let i=0;i<a.length;i++){d+=a[i]*b[i];na+=a[i]*a[i];nb+=b[i]*b[i]}return d/(Math.sqrt(na*nb)||1)};
 const spDisp=sp=>/^\d+$/.test(String(sp))?'Sprecher '+sp:String(sp);
-/* Agglomerative Gruppierung (mittlere Verknüpfung, Kosinus-Ähnlichkeit) */
-function clusterEmb(E,T){const n=E.length,S=[],sz=new Array(n).fill(1),alive=new Array(n).fill(true),mem=E.map((_,i)=>[i]);
-  for(let i=0;i<n;i++){S[i]=new Float32Array(n);for(let j=0;j<i;j++){let d=0;for(let k=0;k<E[i].length;k++)d+=E[i][k]*E[j][k];S[i][j]=d;S[j][i]=d}}
-  for(;;){let bi=-1,bj=-1,bv=-2;for(let i=0;i<n;i++){if(!alive[i])continue;for(let j=0;j<i;j++)if(alive[j]&&S[i][j]>bv){bv=S[i][j];bi=i;bj=j}}
-    if(bi<0||bv<T)break;const a=sz[bi],b=sz[bj];for(let k=0;k<n;k++)if(alive[k]&&k!==bi&&k!==bj){const v=(a*S[bi][k]+b*S[bj][k])/(a+b);S[bi][k]=v;S[k][bi]=v}sz[bi]=a+b;mem[bi]=mem[bi].concat(mem[bj]);alive[bj]=false}
+/* Agglomerative Gruppierung (mittlere Verknüpfung, Kosinus-Ähnlichkeit). adj(i,j): Zu-/Abschlag aus der Segmentierung. N: feste Personenzahl (dann wird bis N zusammengefasst, Schwelle egal). */
+function clusterEmb(E,T,N,adj){const n=E.length,S=[],sz=new Array(n).fill(1),alive=new Array(n).fill(true),mem=E.map((_,i)=>[i]);let cnt=n;
+  for(let i=0;i<n;i++){S[i]=new Float32Array(n);for(let j=0;j<i;j++){let d=0;for(let k=0;k<E[i].length;k++)d+=E[i][k]*E[j][k];if(adj)d+=adj(i,j);S[i][j]=d;S[j][i]=d}}
+  for(;;){if(N&&cnt<=N)break;let bi=-1,bj=-1,bv=-9;for(let i=0;i<n;i++){if(!alive[i])continue;for(let j=0;j<i;j++)if(alive[j]&&S[i][j]>bv){bv=S[i][j];bi=i;bj=j}}
+    if(bi<0||(!N&&bv<T))break;const a=sz[bi],b=sz[bj];for(let k=0;k<n;k++)if(alive[k]&&k!==bi&&k!==bj){const v=(a*S[bi][k]+b*S[bj][k])/(a+b);S[bi][k]=v;S[k][bi]=v}sz[bi]=a+b;mem[bi]=mem[bi].concat(mem[bj]);alive[bj]=false;cnt--}
   return mem.filter((_,i)=>alive[i])}
-/* D (pyannote-Abschnitte) → Sprecher über die ganze Aufnahme; setzt d.c (1 = meiste Redezeit); liefert Infos je Sprecher */
-async function trackSpeakers(D,pcm,ui){const turns=D.filter(d=>!/^no/i.test(d.l)&&(d.l.match(/\d+/g)||[]).length===1&&d.e-d.s>=1);if(turns.length<2)return null;
-  const pick=turns.slice().sort((a,b)=>(b.e-b.s)-(a.e-a.s)).slice(0,260),clips=pick.map(d=>{const len=Math.min(8,d.e-d.s),m=(d.s+d.e)/2,a=Math.max(0,Math.floor((m-len/2)*16000)),b=Math.min(pcm.length,a+Math.floor(len*16000)),f=new Float32Array(b-a);for(let i=0;i<f.length;i++)f[i]=pcm[a+i]/32768;return f});
-  ui&&ui();const r=await wmsg({type:'emb',clips},clips.map(c=>c.buffer));if(!r.embs||r.embs.length!==pick.length)return null;
-  const E=r.embs,groups=clusterEmb(E,.72);
-  const info=groups.map(g=>{const c=new Float32Array(E[0].length);let dur=0;g.forEach(i=>{const w=pick[i].e-pick[i].s;dur+=w;for(let k=0;k<c.length;k++)c[k]+=E[i][k]*w});let n=0;for(const v of c)n+=v*v;n=Math.sqrt(n)||1;for(let k=0;k<c.length;k++)c[k]/=n;return{g,c,dur}}).sort((a,b)=>b.dur-a.dur);
-  // sehr kleine Gruppen dem ähnlichsten großen Sprecher zuordnen
-  const tot=info.reduce((a,x)=>a+x.dur,0),big=info.filter(x=>x.dur>=Math.max(4,tot*.02)),small=info.filter(x=>!big.includes(x));
-  small.forEach(x=>{let b=null,bv=-1;big.forEach(y=>{const v=cosv(x.c,y.c);if(v>bv){bv=v;b=y}});if(b&&bv>.55){b.g=b.g.concat(x.g);b.dur+=x.dur}else big.push(x)});
-  big.sort((a,b)=>b.dur-a.dur);big.forEach((x,k)=>x.g.forEach(i=>{pick[i].c=k+1}));
-  // nicht analysierte Abschnitte: Mehrheit ihrer pyannote-Spur übernehmen, sonst ähnlichster Nachbar
-  const maj={};pick.forEach(d=>{const key=d.w+':'+(d.l.match(/\d+/)||[''])[0];(maj[key]=maj[key]||{})[d.c]=(maj[key][d.c]||0)+(d.e-d.s)});
-  D.forEach(d=>{if(d.c!=null||/^no/i.test(d.l))return;const ids=d.l.match(/\d+/g)||[];let best=null,bv=0;ids.forEach(i=>{const m=maj[d.w+':'+i]||{};for(const c in m)if(m[c]>bv){bv=m[c];best=+c}});if(best!=null)d.c=best});
-  const out={};big.forEach((x,k)=>{out[k+1]={cent:Array.from(x.c,v=>+v.toFixed(4)),dur:+x.dur.toFixed(1)}});return out}
+const centOf=(E,idx,w)=>{const c=new Float32Array(E[0].length);idx.forEach(i=>{const q=w?w[i]:1;for(let k=0;k<c.length;k++)c[k]+=E[i][k]*q});let n=0;for(const v of c)n+=v*v;n=Math.sqrt(n)||1;for(let k=0;k<c.length;k++)c[k]/=n;return c};
+const dKey=d=>{const ids=(d.l||'').match(/\d+/g);return ids&&ids.length===1&&!/^no/i.test(d.l)?d.w+':'+ids[0]:null};
+/* D (pyannote-Abschnitte) → Sprecher über die ganze Aufnahme; setzt d.c (1 = meiste Redezeit); liefert Infos je Sprecher.
+   o.N = bekannte Personenzahl, o.T = Trennschwelle. Lange Redebeiträge liefern mehrere Stimmproben; Abschnitte, die pyannote kurz hintereinander als verschiedene Personen sieht, werden auseinandergehalten; danach Nachjustierung jeder Probe zum nächsten Stimm-Mittelpunkt. */
+async function trackSpeakers(D,pcm,ui,o){o=o||{};const T=o.T||SEPT[spkSep()],N=o.N||0;
+  let turns=D.filter(d=>dKey(d)&&d.e-d.s>=1.5);if(turns.length<6)turns=D.filter(d=>dKey(d)&&d.e-d.s>=1);if(turns.length<2)return null;
+  const by=turns.slice().sort((a,b)=>(b.e-b.s)-(a.e-a.s)),own=[],clips=[],cw=[],cm=[];
+  for(const d of by){if(clips.length>=320)break;const L=d.e-d.s,nw=L>=16?3:L>=9?2:1,len=Math.min(8,L/nw);
+    for(let q=0;q<nw&&clips.length<320;q++){const m=d.s+L*(q+.5)/nw,a=Math.max(0,Math.floor((m-len/2)*16000)),b=Math.min(pcm.length,a+Math.floor(len*16000)),f=new Float32Array(Math.max(0,b-a));for(let i=0;i<f.length;i++)f[i]=pcm[a+i]/32768;if(f.length<12000)continue;clips.push(f);own.push(d);cw.push(len);cm.push(m)}}
+  if(clips.length<2)return null;
+  ui&&ui();const r=await wmsg({type:'emb',clips},clips.map(c=>c.buffer));if(!r.embs||r.embs.length!==clips.length)return null;const E=r.embs;
+  const keys=own.map(dKey),adj=(i,j)=>{if(own[i]===own[j])return .08;if(own[i].w===own[j].w&&keys[i]!==keys[j]&&Math.abs(cm[i]-cm[j])<90)return -.15;return 0};
+  let groups=clusterEmb(E,T,N,adj);
+  // Nachjustieren: jede Probe zum ähnlichsten Mittelpunkt (3 Runden)
+  for(let it=0;it<3&&groups.length>1;it++){const C=groups.map(g=>centOf(E,g,cw)),ng=groups.map(()=>[]);let moved=0;
+    E.forEach((e,i)=>{let b=0,bv=-2;C.forEach((c,k)=>{const v=cosv(e,c);if(v>bv){bv=v;b=k}});ng[b].push(i);if(!groups[b].includes(i))moved++});groups=ng.filter(g=>g.length);if(!moved)break}
+  let info=groups.map(g=>({g,c:centOf(E,g,cw),dur:g.reduce((a,i)=>a+cw[i],0)})).sort((a,b)=>b.dur-a.dur);
+  if(!N){const tot=info.reduce((a,x)=>a+x.dur,0),big=info.filter(x=>x.dur>=Math.max(4,tot*.02)),small=info.filter(x=>!big.includes(x));
+    small.forEach(x=>{let b=null,bv=-1;big.forEach(y=>{const v=cosv(x.c,y.c);if(v>bv){bv=v;b=y}});if(b&&bv>=T-.06){b.g=b.g.concat(x.g);b.dur+=x.dur;b.c=centOf(E,b.g,cw)}else big.push(x)});info=big}
+  info.sort((a,b)=>b.dur-a.dur);
+  // Abschnitt bekommt die Mehrheit seiner Proben
+  const vote=new Map();info.forEach((x,k)=>x.g.forEach(i=>{const d=own[i],m=vote.get(d)||{};m[k+1]=(m[k+1]||0)+cw[i];vote.set(d,m)}));
+  vote.forEach((m,d)=>{let b=null,bv=-1;for(const c in m)if(m[c]>bv){bv=m[c];b=+c}d.c=b});
+  // übrige Abschnitte: nächster analysierter Beitrag derselben pyannote-Spur (≤ 90 s), sonst deren Mehrheit
+  const done=[...vote.keys()],maj={};done.forEach(d=>{const k=dKey(d);(maj[k]=maj[k]||{})[d.c]=(maj[k][d.c]||0)+(d.e-d.s)});
+  D.forEach(d=>{if(d.c!=null||/^no/i.test(d.l))return;const ids=(d.l.match(/\d+/g)||[]).map(i=>d.w+':'+i);let best=null,bd=1e9;
+    done.forEach(x=>{if(!ids.includes(dKey(x)))return;const t=Math.max(0,Math.max(x.s,d.s)-Math.min(x.e,d.e));if(t<bd){bd=t;best=x.c}});
+    if(best!=null&&bd<=90){d.c=best;return}let bv=0;best=null;ids.forEach(k=>{const m=maj[k]||{};for(const c in m)if(m[c]>bv){bv=m[c];best=+c}});if(best!=null)d.c=best});
+  const out={};info.forEach((x,k)=>{out[k+1]={cent:Array.from(x.c,v=>+v.toFixed(4)),dur:+x.dur.toFixed(1)}});return out}
+/* Sprecherwechsel innerhalb eines Whisper-Abschnitts: Zeitachse in Sprecher-Läufe teilen und den Text an Satz-/Wortgrenzen passend aufteilen */
+function spkRuns(D,s,e){const ov=D.filter(d=>d.e>s&&d.s<e);if(!ov.length||e-s<=0)return[];const n=Math.max(1,Math.min(400,Math.round((e-s)/.1))),st=(e-s)/n,runs=[];
+  for(let i=0;i<n;i++){const t=s+(i+.5)*st;let best=null,bl=0;for(const d of ov){if(d.s>t||d.e<t)continue;const k=d.c!=null?'c'+d.c:dKey(d);if(!k)continue;const L=d.e-d.s;if(L>bl){bl=L;best=k}}
+    const r=runs[runs.length-1];if(r&&r.k===best)r.e=s+(i+1)*st;else runs.push({k:best,s:s+i*st,e:s+(i+1)*st})}
+  // Lücken (kein Sprecher) und sehr kurze Läufe dem längeren Nachbarn geben
+  for(let guard=0;guard<50;guard++){let idx=-1,ml=1e9;runs.forEach((r,i)=>{const L=r.e-r.s,bad=r.k==null?0:L;if(runs.length>1&&(r.k==null||L<1.2)&&bad<ml){ml=bad;idx=i}});if(idx<0)break;
+    const r=runs[idx],pv=runs[idx-1],nx=runs[idx+1],tgt=!pv?nx:!nx?pv:((pv.k!=null&&(nx.k==null||pv.e-pv.s>=nx.e-nx.s))?pv:nx);if(tgt===pv)pv.e=r.e;else nx.s=r.s;if(tgt.k==null)tgt.k=r.k;runs.splice(idx,1);
+    for(let i=runs.length-1;i>0;i--)if(runs[i].k===runs[i-1].k){runs[i-1].e=runs[i].e;runs.splice(i,1)}}
+  return runs.filter(r=>r.k!=null)}
+function spkSplit(D,s,e,t){const runs=spkRuns(D,s,e);if(runs.length<=1)return[{s,e,t,k:runs[0]?runs[0].k:spkOf(D,s,e)}];
+  const len=t.length,cand=[],pieces=[];for(let i=1;i<len;i++){if(t[i]!==' ')continue;cand.push({i,w:/[.!?;:]$/.test(t.slice(0,i))?2:/,$/.test(t.slice(0,i))?1:0})}
+  if(!cand.length)return[{s,e,t,k:spkOf(D,s,e)}];let from=0;
+  for(let r=1;r<runs.length;r++){const tgt=(runs[r].s-s)/(e-s)*len,tol=Math.max(10,len*.18);let best=null,bs=1e9;
+    cand.forEach(c=>{if(c.i<=from)return;const sc=Math.abs(c.i-tgt)-(Math.abs(c.i-tgt)<=tol?c.w*tol*.5:0);if(sc<bs){bs=sc;best=c.i}});if(best==null)break;
+    pieces.push({s:r===1?s:runs[r-1].s,e:runs[r].s,t:t.slice(from,best).trim(),k:runs[r-1].k});from=best}
+  pieces.push({s:pieces.length?runs[pieces.length].s:s,e,t:t.slice(from).trim(),k:runs[pieces.length].k});
+  const out=[];pieces.forEach(p=>{if(!p.t)return;const l=out[out.length-1];if(l&&l.k===p.k){l.t+=' '+p.t;l.e=p.e}else out.push(p)});return out.map(p=>Object.assign(p,{s:+p.s.toFixed(2),e:+p.e.toFixed(2)}))}
+/* pyannote über die ganze Datei in 30-Minuten-Fenstern */
+async function diarAll(pcm,total,ui){const W=1800*16000,D=[];
+  for(let w=0,a0=0;a0<pcm.length;w++,a0+=W){if(asrCancel)return null;const n=Math.min(W,pcm.length-a0),f=new Float32Array(n);for(let i=0;i<n;i++)f[i]=pcm[a0+i]/32768;
+    ui&&ui(a0);const r=await wmsg({type:'diar',audio:f},[f.buffer]);if(!r.segs)return null;r.segs.forEach(x=>D.push({s:x.s+a0/16000,e:x.e+a0/16000,l:x.l,w}))}
+  return D}
 function matchVoices(info){const V=voicesGet(),names=Object.keys(V),res={};if(!names.length||!info)return res;const pairs=[];
   for(const k in info)for(const nm of names){const v=cosv(info[k].cent,V[nm].emb);if(v>=.75)pairs.push([v,k,nm])}
   pairs.sort((a,b)=>b[0]-a[0]);const usedK=new Set(),usedN=new Set();pairs.forEach(([v,k,nm])=>{if(usedK.has(k)||usedN.has(nm))return;usedK.add(k);usedN.add(nm);res[k]={name:nm,sim:+v.toFixed(2)}});return res}
@@ -690,8 +728,34 @@ function spkPanelHTML(p,X){const st=spkStats(X),ks=Object.keys(st).sort((a,b)=>s
       <input list="spkNames" data-spk="${k}" value="${esc(N[k]||'')}" placeholder="Name …" aria-label="Name für Sprecher ${k}">
       ${I[k]&&I[k].cent?`<label class="chkrow" title="Stimme speichern, damit sie in künftigen Aufnahmen automatisch erkannt wird"><input type="checkbox" data-vk="${k}"${N[k]&&V[N[k]]?' checked':''}> merken</label>`:'<span></span>'}</div>`}).join('')}
     <div class="tools"><button class="btn sm pri" data-a="spkApply">Namen übernehmen</button></div>
+    ${diarAllowed()?`<div class="tools spkredo"><label class="f" style="margin:0"><span>Anzahl Personen</span><select id="spkCnt"><option value="0">automatisch</option>${[2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}"${X.spkN===n?' selected':''}>${n}</option>`).join('')}</select></label><button class="btn sm" data-a="spkRedo" title="Nur die Stimmen neu analysieren und zuordnen – die Abschrift bleibt, Whisper läuft nicht noch einmal">↻ Sprecher neu zuordnen</button></div>
+    <p class="hint" style="margin:0">Werden zwei Personen als eine erkannt: Anzahl Personen angeben (wirkt am stärksten) oder in den Einstellungen „Stimmen trennen: streng“ wählen, dann neu zuordnen. Lieber eine Person zu oft trennen – das lässt sich oben per gleichem Namen zusammenführen.</p>`:''}
     <p class="hint" style="margin:0">Gleicher Name bei zwei Sprechern = zusammenführen. Die Namen erscheinen im Text, im Eingabefeld („[Name] …“) und gehen an die KI – sie ordnet damit Aufgaben, Beschlüsse und Beiträge den Personen zu.${Object.values(I).some(x=>x&&x.cent)?' „merken“ speichert ein Stimmprofil nur in diesem Browser, damit die Person künftig automatisch erkannt wird – bitte nur mit Einverständnis.':''}</p></div></details>`}
 let spkOpen=true;
+/* Sprecher neu zuordnen: pyannote + Stimm-Analyse erneut, Text bleibt; Namen werden über die Stimm-Mittelpunkte übernommen */
+async function spkRedo(X){const p=cur;if(asrBusy)return toast('Es läuft gerade eine Abschrift');if(recM)return toast('Erst die laufende Aufnahme beenden');if(!diarAllowed())return toast('Sprechererkennung nur am PC/Mac');
+  const sel=document.getElementById('spkCnt'),N=sel?+sel.value:0;let b=null;try{b=await IDB.get(X.id)}catch(_){}if(!b)return toast('Audiodatei auf diesem Gerät nicht gefunden');
+  if(editing){saveEdits();editing=false}aud.pause();asrBusy=true;asrCancel=false;keepAwake('asr',true);const t0=Date.now();
+  try{asrUI('Lese Audiodatei …',0);const pcm=await decodeAudio(new File([b],X.name||'audio',{type:b.type}));const total=pcm.length/16000;
+    const model=await ensureModel();busyMark('Sprechererkennung',model,'wasm');
+    const D=await diarAll(pcm,total,a0=>asrUI(`Erkenne Sprecher … ${mmss(a0/16000)} von ${mmss(total)} min`,a0/pcm.length));if(!D)throw new Error('Sprechererkennung nicht verfügbar');
+    let info=null;if(spkMode()==='voice'){busyMark('Stimm-Analyse',model,'wasm');info=await trackSpeakers(D,pcm,()=>asrUI('Analysiere Stimmen …',0),{N})}busyClear();
+    const spMap={};let spN=0;const spNum=k=>k?(k[0]==='c'?(+k.slice(1)):(spMap[k]||(spMap[k]=++spN))):null;
+    const old=X.segs||[],segs=[];let last=null;
+    for(let i=0;i<old.length;i++){const g=old[i];
+      spkSplit(D,g.s,g.e||g.s,(g.t||'').trim()).forEach(pc=>{const sp=spNum(pc.k)||last||undefined;if(sp)last=sp;segs.push({s:pc.s,e:pc.e,t:pc.t,sp})})}
+    // Namen übernehmen: alter Mittelpunkt ↔ neuer Mittelpunkt, sonst gespeicherte Stimmprofile
+    const names={},oldI=X.spkInfo||{},oldN=X.spkNames||{};
+    if(info){const auto=matchVoices(info);Object.keys(info).forEach(k=>{if(auto[k]){names[k]=auto[k].name;info[k].auto=auto[k]}});
+      const pairs=[];for(const k in info)for(const ko in oldI)if(oldN[ko]&&oldI[ko].cent){const v=cosv(info[k].cent,oldI[ko].cent);if(v>=.8)pairs.push([v,k,oldN[ko]])}
+      pairs.sort((a,b)=>b[0]-a[0]).forEach(([v,k,nm])=>{if(!names[k]&&!Object.values(names).includes(nm))names[k]=nm})}
+    const was=Object.keys(spkStats(X)).length;X.segs=segs;X.spkN=N||undefined;if(info){X.spkInfo=info;X.spk=Object.keys(info).length}else{delete X.spkInfo;X.spk=spN}X.spkNames=names;
+    if(X.hdr&&p.diktat&&p.diktat.includes(X.hdr)){undoClean[p.id]=p.diktat;const i=p.diktat.indexOf(X.hdr),j0=p.diktat.indexOf('\n[Abschrift:',i+X.hdr.length),j=j0<0?p.diktat.length:j0;p.diktat=p.diktat.slice(0,i)+X.hdr+'\n'+segsText(segs,names)+p.diktat.slice(j)}
+    const now=Object.keys(spkStats(X)).length;asrHide();changed();lsSave();renderForm();
+    log('ok',`Sprecher neu zugeordnet (${N?'feste Anzahl '+N:'automatisch, Trennung „'+spkSep()+'“'}): ${was} → ${now} Sprecher in ${mmss((Date.now()-t0)/1000)} min${Object.keys(names).length?' · Namen übernommen: '+Object.entries(names).map(([k,v])=>k+' = '+v).join(', '):''}`);
+    toast(`${now} Sprecher zugeordnet – Text im Eingabefeld angepasst (rückgängig über „Bereinigung rückgängig“)`)}
+  catch(x){asrHide();busyClear();const m=(x&&x.message)||String(x);if(!asrCancel){log('error','Sprecher neu zuordnen fehlgeschlagen: '+m);toast('Sprecher neu zuordnen fehlgeschlagen')}}
+  finally{asrBusy=false;busyClear();keepAwake('asr',false)}}
 function spkApply(X){const p=cur,rows=[...document.querySelectorAll('input[data-spk]')],old=Object.assign({},X.spkNames||{}),nw={};
   rows.forEach(i=>{const v=i.value.trim();if(v)nw[i.dataset.spk]=v.slice(0,60)});
   // Eingabefeld: Block dieser Aufnahme anpassen
@@ -1663,8 +1727,9 @@ $('#auMon').addEventListener('change',e=>auSet('mon',e.target.checked));$('#auTr
 $('#auTest').addEventListener('click',async()=>{if(AUT.on&&!AUT.auto){auTestStop();setTimeout(()=>auTestStart(true),80);return}if(AUT.on)auTestStop();auTestStart()});$('#auScan').addEventListener('click',()=>micScan(true));
 $('#ttRec').addEventListener('click',ttRecord);$('#ttSpk').addEventListener('click',ttSpeaker);$('#ttPlay').addEventListener('click',()=>{if(TT.url)ttPlayOn(new Audio(TT.url)).catch(()=>{})});
 $('#tLog').addEventListener('click',auRender);setTimeout(auRender,0);
-{const m=$('#spkMode');m.value=spkMode();const upd=()=>{$('#spkModeRow').style.display=diarAllowed()?'':'none';m.disabled=!diarOn()};upd();
-  m.addEventListener('change',()=>{try{localStorage.setItem(SPKMK,m.value)}catch(_){}log('info','Sprecher-Analyse: '+(m.value==='voice'?'Stimm-Fingerabdruck (WavLM)':'nur Segmentierung (pyannote)'));toast('Gilt ab der nächsten Abschrift – bestehende Aufnahmen mit „↻ Neu abschreiben“');if(cur&&cur.audio)renderForm()});
+{const m=$('#spkMode'),q=$('#spkSep');m.value=spkMode();q.value=spkSep();const upd=()=>{$('#spkModeRow').style.display=$('#spkSepRow').style.display=diarAllowed()?'':'none';m.disabled=!diarOn();q.disabled=!diarOn()||m.value!=='voice'};upd();
+  q.addEventListener('change',()=>{try{localStorage.setItem(SPKSEPK,q.value)}catch(_){}log('info','Stimmen trennen: '+q.value+' (Schwelle '+SEPT[q.value]+')');toast('Gilt ab der nächsten Analyse – bestehende Aufnahmen mit „↻ Sprecher neu zuordnen“')});
+  m.addEventListener('change',()=>{try{localStorage.setItem(SPKMK,m.value)}catch(_){}log('info','Sprecher-Analyse: '+(m.value==='voice'?'Stimm-Fingerabdruck (WavLM)':'nur Segmentierung (pyannote)'));toast('Gilt ab der nächsten Abschrift – bestehende Aufnahmen mit „↻ Neu abschreiben“');upd();if(cur&&cur.audio)renderForm()});
   document.addEventListener('change',e=>{if(e.target.id==='diarGlobal'||e.target.id==='diarBox')upd()})}
 {const g=$('#diarGlobal');g.checked=diarOn();if(!diarAllowed()){g.disabled=true;$('#diarNote').textContent='auf iPhone und iPad nicht verfügbar – der Speicher reicht dafür nicht'}}
 document.addEventListener('change',e=>{if(e.target.id!=='diarBox'&&e.target.id!=='diarGlobal')return;const o=e.target.id==='diarBox'?$('#diarGlobal'):null;if(o)o.checked=e.target.checked;try{localStorage.setItem(DIARK,e.target.checked?'1':'0')}catch(_){}log('info','Sprechererkennung '+(e.target.checked?'an':'aus'));toast('Sprechererkennung '+(e.target.checked?'an – gilt ab der nächsten Abschrift':'aus'))});
@@ -2007,16 +2072,14 @@ async function transcribe(file,opt){opt=opt||{};
       if(cur.id===pid){editing=false;audId=null;renderForm()}}}
     appendD(pid,hdr);
     let D=null,lastSp=null;const spMap={};let spN=0;
-    if(diarOn()){try{asrUI('Erkenne Sprecher …',0);busyMark('Sprechererkennung',model,'wasm');const W=1800*16000;D=[];
-        for(let w=0,a0=0;a0<pcm.length;w++,a0+=W){if(asrCancel)break;const n=Math.min(W,pcm.length-a0),f=new Float32Array(n);for(let i=0;i<n;i++)f[i]=pcm[a0+i]/32768;
-          asrUI(`Erkenne Sprecher … ${mmss(a0/16000)} von ${mmss(total)} min`,a0/pcm.length);
-          const r=await wmsg({type:'diar',audio:f},[f.buffer]);if(!r.segs){D=null;break}r.segs.forEach(x=>D.push({s:x.s+a0/16000,e:x.e+a0/16000,l:x.l,w}))}
+    if(diarOn()){try{asrUI('Erkenne Sprecher …',0);busyMark('Sprechererkennung',model,'wasm');
+        D=await diarAll(pcm,total,a0=>asrUI(`Erkenne Sprecher … ${mmss(a0/16000)} von ${mmss(total)} min`,a0/pcm.length));
         busyClear();if(D){const ids=new Set(D.filter(d=>!/^no/i.test(d.l)).flatMap(d=>(d.l.match(/\d+/g)||[]).map(i=>d.w+':'+i)));log('ok',`Sprechererkennung: ${ids.size} Sprecher-Spur(en) in ${D.length} Abschnitten${total>1800?' (Nummern gelten je 30-Minuten-Abschnitt)':''}`)}else log('warn','Sprechererkennung nicht verfügbar – Abschrift ohne Sprecher')}
       catch(x){D=null;busyClear();log('warn','Sprechererkennung fehlgeschlagen – Abschrift ohne Sprecher: '+((x&&x.message)||x))}}
     let spkInfo=null,spkAuto={};
     if(D&&!asrCancel&&spkMode()==='seg')log('info','Sprecher-Analyse: nur Segmentierung (Einstellung)');
-    if(D&&!asrCancel&&spkMode()==='voice'){try{busyMark('Stimm-Analyse',model,'wasm');spkInfo=await trackSpeakers(D,pcm,()=>asrUI('Analysiere Stimmen …',0));busyClear();
-        if(spkInfo){spkAuto=matchVoices(spkInfo);log('ok',`Sprecher über die ganze Aufnahme verfolgt: ${Object.keys(spkInfo).length} Stimmen (Redezeit ${Object.values(spkInfo).map(x=>mmss(x.dur)).join(', ')})${Object.keys(spkAuto).length?' · erkannt: '+Object.entries(spkAuto).map(([k,v])=>`Sprecher ${k} = ${v.name} (${Math.round(v.sim*100)} %)`).join(', '):''}`)}
+    if(D&&!asrCancel&&spkMode()==='voice'){try{busyMark('Stimm-Analyse',model,'wasm');const oN=(TG()||{}).spkN||0;spkInfo=await trackSpeakers(D,pcm,()=>asrUI('Analysiere Stimmen …',0),{N:oN});busyClear();
+        if(spkInfo){spkAuto=matchVoices(spkInfo);log('ok',`Sprecher über die ganze Aufnahme verfolgt (${oN?'feste Anzahl '+oN:'Trennung „'+spkSep()+'“'}): ${Object.keys(spkInfo).length} Stimmen (Redezeit ${Object.values(spkInfo).map(x=>mmss(x.dur)).join(', ')})${Object.keys(spkAuto).length?' · erkannt: '+Object.entries(spkAuto).map(([k,v])=>`Sprecher ${k} = ${v.name} (${Math.round(v.sim*100)} %)`).join(', '):''}`)}
         else log('info','Stimm-Analyse: zu wenig Sprachabschnitte – Sprecher-Nummern aus der Segmentierung')}
       catch(x){busyClear();spkInfo=null;log('warn','Stimm-Analyse nicht verfügbar – Sprecher-Nummern aus der Segmentierung: '+((x&&x.message)||x))}}
     {const g=TG();if(g){if(spkInfo){Object.keys(spkAuto).forEach(k=>spkInfo[k].auto=spkAuto[k]);g.spkInfo=spkInfo;g.spkNames=Object.fromEntries(Object.entries(spkAuto).map(([k,v])=>[k,v.name]))}else{delete g.spkInfo;delete g.spkNames}}}
@@ -2036,7 +2099,7 @@ async function transcribe(file,opt){opt=opt||{};
         if(r.chunks&&r.chunks.length){r.chunks.forEach((c,k)=>{const t=(c.t||'').trim();if(!t)return;
           let s0=c.s!=null?c.s+off:null;if(s0==null){const pr=segs[segs.length-1];s0=pr?pr.e:off}
           let e0=c.e!=null?c.e+off:(r.chunks[k+1]&&r.chunks[k+1].s!=null?r.chunks[k+1].s+off:end);
-          s0=Math.min(Math.max(s0,off),end);e0=Math.min(Math.max(e0,s0),end);const g={s:+s0.toFixed(2),e:+e0.toFixed(2),t};if(D){const sp=spNum(spkOf(D,s0,e0));g.sp=sp||lastSp||undefined;if(g.sp)lastSp=g.sp}segs.push(g)})}
+          s0=Math.min(Math.max(s0,off),end);e0=Math.min(Math.max(e0,s0),end);if(D){spkSplit(D,s0,e0,t).forEach(pc=>{const sp=spNum(pc.k),g={s:pc.s,e:pc.e,t:pc.t};g.sp=sp||lastSp||undefined;if(g.sp)lastSp=g.sp;segs.push(g)})}else segs.push({s:+s0.toFixed(2),e:+e0.toFixed(2),t})})}
         else if(r.text)segs.push({s:+off.toFixed(2),e:+end.toFixed(2),t:r.text})}}
       if(D){const segs=TG()&&TG().segs,nb=(segs||[]).filter(g=>g.s>=a/16000-.01&&g.s<b/16000);const prev=(segs||[]).filter(g=>g.s<a/16000-.01).pop();
         const NM=(TG()||{}).spkNames;let txt=segsText(nb,NM);if(prev&&prev.sp&&nb[0]&&nb[0].sp===prev.sp)txt=txt.replace(/^\[[^\]\n]+\] /,'');appendD(pid,txt||r.text)}
@@ -2261,8 +2324,8 @@ app.addEventListener('click',e=>{
   else if(a==='seqPick'){seqPick(b.dataset.id);return}
   else if(a==='verPick'){verPick(b.dataset.id);return}
   else if(a==='verAsr'){verTranscribe(b.dataset.id);return}
-  else if(a==='spkApply'||a==='spkHear'){const v=curView(cur);if(!v)return;const X=v.isOrigRec?v.seq.o:(v.ver.o.segs&&v.ver.o.segs.length?v.ver.o:null);if(!X)return;
-    if(a==='spkApply'){spkApply(X);return}if(b.dataset.s){hearStop=+b.dataset.e+.4;seekPlay(Math.max(0,+b.dataset.s-.2));document.querySelectorAll('[data-a=spkHear].tog').forEach(x=>x.classList.remove('tog'));b.classList.add('tog')}return}
+  else if(a==='spkApply'||a==='spkHear'||a==='spkRedo'){const v=curView(cur);if(!v)return;const X=v.isOrigRec?v.seq.o:(v.ver.o.segs&&v.ver.o.segs.length?v.ver.o:null);if(!X)return;
+    if(a==='spkApply'){spkApply(X);return}if(a==='spkRedo'){spkRedo(X);return}if(b.dataset.s){hearStop=+b.dataset.e+.4;seekPlay(Math.max(0,+b.dataset.s-.2));document.querySelectorAll('[data-a=spkHear].tog').forEach(x=>x.classList.remove('tog'));b.classList.add('tog')}return}
   else if(a==='fileSave'){fileSave(b.dataset.id);return}
   else if(a==='fileDel'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Löschen?';b.classList.remove('ico');setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='🗑';b.classList.add('ico')}},3500);return}fileDel(b.dataset.id);return}
   else if(a==='recPick'){recSelect(+b.dataset.i);return}
