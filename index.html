@@ -110,7 +110,7 @@ h2{font-size:22px;line-height:1.1;margin:0 0 14px;display:flex;align-items:basel
 @media(max-width:600px){.spkrow{grid-template-columns:auto 1fr}.spkrow input[data-spk]{grid-column:1/-1}}
 .ttest{border-top:1px solid var(--line);margin-top:14px}.ttrun{display:flex;gap:8px;align-items:center;font-weight:600;margin-top:8px}.ttrun .dot{width:12px;height:12px;border-radius:50%;background:var(--red);animation:rb 1.2s infinite}.ttrep{margin-top:8px;display:grid;gap:8px}.ttrow{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.ttrow span{display:block;font-size:13px;color:var(--mute);margin:2px 0 4px}.ttrow ul{margin:0;padding-left:0;list-style:none}.ttrow li{font-weight:600;font-size:14.5px}.tt-ok{color:var(--green)}.tt-warn{color:var(--amber)}.tt-bad{color:var(--red)}
 .cinch{width:3em;height:1.15em;vertical-align:-.25em;flex:none}
-.audgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.aubox{display:grid;gap:8px;align-content:start;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.aubox h3{margin:0;font-size:15px}.updrow{display:grid;gap:8px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--line)}.badge.dot{min-width:9px;width:9px;height:9px;padding:0;left:27px;top:8px;background:var(--primary);box-shadow:0 0 0 2px var(--canvas)}
+.audgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.aubox{display:grid;gap:8px;align-content:start;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.aubox h3{margin:0;font-size:15px}.updbox{display:grid;gap:6px}.updline{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.updline .btn{min-height:32px}.badge.dot{min-width:9px;width:9px;height:9px;padding:0;left:27px;top:8px;background:var(--primary);box-shadow:0 0 0 2px var(--canvas)}
 .hfline{font-size:12.5px;color:var(--mute);min-height:1em;margin-top:-2px}.hfline .ok{color:var(--green)}.hfline .warn{color:var(--amber)}.hfline b{color:var(--ink)}
 .lvrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.lvrow .hint{margin:0;font-variant-numeric:tabular-nums}.lvrow .btn.run{border-color:var(--acc);color:var(--acc)}.slid{display:grid;grid-template-columns:auto 1fr 4.6em;gap:8px;align-items:center;font-size:14px}.slid input{padding:0;border:0;background:none;min-height:28px;accent-color:var(--ink)}.slid b{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}#audCard.flash{box-shadow:0 0 0 3px var(--acc)}#auMode{display:flex;flex-wrap:wrap}
 .vurow{display:grid;grid-template-columns:auto minmax(120px,1fr) auto;gap:6px 10px;align-items:center;margin:10px 0 0;padding:8px 12px;border-radius:12px;background:var(--raise);border:1px solid var(--line)}
@@ -524,10 +524,10 @@ details[open]::details-content{block-size:auto}
     <p class="hint" id="keyst"></p>
     </details>
     <details class="card scard wide2" data-k="c5" open><summary><h2>Status</h2><span class="cbtn" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary>
-      <div class="updrow"><div class="tools"><button class="btn sm" id="updCheck"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Nach neuer Version suchen</button><button class="btn sm pri" id="updLoad" hidden>Neue Version laden</button></div>
+      <div class="updbox" id="updBox"><div class="updline"><span id="updVer"></span><button class="btn sm" id="updCheck"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Nach Update suchen</button><button class="btn sm pri" id="updLoad" hidden>Neue Version laden</button></div>
         <p class="hint" id="updMsg" style="margin:0"></p>
-        <label class="chkrow" style="margin:0"><input type="checkbox" id="updAuto"> Beim Öffnen automatisch nach einer neuen Version suchen</label>
-        <p class="hint" style="margin:0">Die App kommt von GitHub Pages. Nach einer Änderung im Repo kann es bis zu 10 Minuten dauern, bis die neue Version abrufbar ist. Protokolle, Aufnahmen und Einstellungen bleiben beim Update erhalten; während Aufnahme oder Abschrift wird nicht neu geladen.</p></div>
+        <label class="chkrow" style="margin:0"><input type="checkbox" id="updAuto"> Beim Öffnen automatisch suchen</label>
+        <p class="hint" style="margin:0">Nach einer Änderung im Repo kann es bis zu 10 Minuten dauern, bis GitHub Pages die neue Version ausliefert. Protokolle, Aufnahmen und Einstellungen bleiben erhalten; während Aufnahme oder Abschrift wird nicht neu geladen.</p></div>
       <table class="stat" id="statTab"></table>
       <div class="tools" style="margin-top:12px"><button class="btn" id="bAsrLoad">Sprachmodell jetzt laden</button><button class="btn" id="bOffline">📴 Offline vorbereiten</button><button class="btn" id="bStatRef">Aktualisieren</button></div>
     </details>
@@ -571,7 +571,7 @@ details[open]::details-content{block-size:auto}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.45',APP_DATE='15.12.2026';
+const APP_VERSION='1.46',APP_DATE='15.12.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -2470,7 +2470,7 @@ async function renderStatus(){
   let size=0;try{size=(localStorage.getItem(LS)||'').length}catch(_){}
   const st=asrState,asrTxt=st.status==='bereit'?yes('bereit')+` · Modell ${esc(asrShort(st.model))} · ${esc(st.dev)} · transformers.js ${esc(st.lib)}`:st.status==='wird geladen'?esc('wird geladen … ('+asrShort(st.model)+')'):st.status==='Fehler'?no('Fehler beim Laden')+' – Details im Ablaufprotokoll':esc('nicht geladen')+` · gewählt: ${esc(asrShort(asrModel()))} (wird bei der ersten Abschrift oder per Knopf geladen)`;
   const rows=[
-    ['App-Version',`v${APP_VERSION} vom ${APP_DATE}`],
+    ['App-Version','<span id="updSlot"></span>'],
     ['Sprachmodell (Audiodateien)',asrTxt],
     ['Offline-Modus',await offlineStatusHTML()],
     ['Modelle für offline',await offlineModelsHTML()],
@@ -2482,7 +2482,8 @@ async function renderStatus(){
     ['Gespeicherte Protokolle',`${Object.keys(docs).length} · ca. ${(size/1024).toFixed(0)} KB · Speicher ${esc(pers)}`],
     ['Browser',esc(navigator.userAgent)]
   ];
-  $('#statTab').innerHTML=rows.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('');
+  const ub=document.getElementById('updBox');if(ub)ub.remove();
+  $('#statTab').innerHTML=rows.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('');if(ub)$('#updSlot').replaceWith(ub);
 }
 $('#logFilter').addEventListener('change',renderLog);
 $('#bStatRef').addEventListener('click',()=>{renderStatus();renderLog()});
@@ -2495,7 +2496,7 @@ const acBox=$('#autoClean');acBox.checked=autoCleanOn();acBox.addEventListener('
 const devSel=$('#asrDev');devSel.value=asrDevPref();
 devSel.addEventListener('change',()=>{try{localStorage.setItem(DEVLS,devSel.value)}catch(_){}if(asrW&&!asrBusy){asrW.terminate();asrW=null;asrState={status:'nicht geladen',model:'',dev:'',lib:''};asrStatus()}toast('Rechenwerk gespeichert');log('info','Rechenwerk gewählt: '+devSel.value)});
 if(IS_IOS){const o=asrSel.querySelector('option[value*="large"]');if(o){o.disabled=true;o.textContent+=' – nicht auf iPhone/iPad'}if(/large/.test(asrSel.value)){asrSel.value='onnx-community/whisper-base';try{localStorage.setItem(ASRLS,asrSel.value)}catch(_){}}}
-$('#verTag').textContent='v'+APP_VERSION;
+$('#verTag').textContent='v'+APP_VERSION;$('#updVer').textContent=`v${APP_VERSION} vom ${APP_DATE}`;
 {let b=null;try{b=JSON.parse(localStorage.getItem(BUSYLS)||'null')}catch(_){}
  if(b){busyClear();log('error',`Die App wurde beim letzten Mal während „${b.what}“ unerwartet beendet (Modell ${asrShort(b.model)}${b.dev?', '+(b.dev==='webgpu'?'Grafikkarte':'CPU'):''}) – vermutlich hat der Browser die Seite wegen Speichermangel neu geladen.`);
   if(/Dekodieren/.test(b.what))log('warn','Tipp: Lange Aufnahmen auf dem iPhone in kürzere Teile schneiden oder am Mac abschreiben.');
