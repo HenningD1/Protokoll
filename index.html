@@ -110,7 +110,8 @@ h2{font-size:22px;line-height:1.1;margin:0 0 14px;display:flex;align-items:basel
 @media(max-width:600px){.spkrow{grid-template-columns:auto 1fr}.spkrow input[data-spk]{grid-column:1/-1}}
 .ttest{border-top:1px solid var(--line);margin-top:14px}.ttrun{display:flex;gap:8px;align-items:center;font-weight:600;margin-top:8px}.ttrun .dot{width:12px;height:12px;border-radius:50%;background:var(--red);animation:rb 1.2s infinite}.ttrep{margin-top:8px;display:grid;gap:8px}.ttrow{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.ttrow span{display:block;font-size:13px;color:var(--mute);margin:2px 0 4px}.ttrow ul{margin:0;padding-left:0;list-style:none}.ttrow li{font-weight:600;font-size:14.5px}.tt-ok{color:var(--green)}.tt-warn{color:var(--amber)}.tt-bad{color:var(--red)}
 .cinch{width:3em;height:1.15em;vertical-align:-.25em;flex:none}
-.audgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.aubox{display:grid;gap:8px;align-content:start;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.aubox h3{margin:0;font-size:15px}.lvrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.lvrow .hint{margin:0;font-variant-numeric:tabular-nums}.lvrow .btn.run{border-color:var(--acc);color:var(--acc)}.slid{display:grid;grid-template-columns:auto 1fr 4.6em;gap:8px;align-items:center;font-size:14px}.slid input{padding:0;border:0;background:none;min-height:28px;accent-color:var(--ink)}.slid b{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}#audCard.flash{box-shadow:0 0 0 3px var(--acc)}#auMode{display:flex;flex-wrap:wrap}
+.audgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.aubox{display:grid;gap:8px;align-content:start;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.aubox h3{margin:0;font-size:15px}.hfline{font-size:12.5px;color:var(--mute);min-height:1em;margin-top:-2px}.hfline .ok{color:var(--green)}.hfline .warn{color:var(--amber)}.hfline b{color:var(--ink)}
+.lvrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.lvrow .hint{margin:0;font-variant-numeric:tabular-nums}.lvrow .btn.run{border-color:var(--acc);color:var(--acc)}.slid{display:grid;grid-template-columns:auto 1fr 4.6em;gap:8px;align-items:center;font-size:14px}.slid input{padding:0;border:0;background:none;min-height:28px;accent-color:var(--ink)}.slid b{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}#audCard.flash{box-shadow:0 0 0 3px var(--acc)}#auMode{display:flex;flex-wrap:wrap}
 .vurow{display:grid;grid-template-columns:auto minmax(120px,1fr) auto;gap:6px 10px;align-items:center;margin:10px 0 0;padding:8px 12px;border-radius:12px;background:var(--raise);border:1px solid var(--line)}
 .vulab{font-size:12.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
 .vu{display:flex;align-items:center;gap:8px;min-width:0}.vu .meter{position:relative;flex:1;height:12px;border-radius:6px;background:var(--well);overflow:hidden}
@@ -463,17 +464,20 @@ details[open]::details-content{block-size:auto}
     <details class="card scard wide2" id="audCard" data-k="audCard" open><summary><h2>Ton-Eingang &amp; -Ausgang <span class="cnt">für Aufnahme, Live-Diktat und Pegelanzeige</span></h2><span class="cbtn" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary>
       <div class="audgrid">
         <div class="aubox"><h3>🎙 Eigenes Mikrofon</h3><select id="auMic" aria-label="Eigenes Mikrofon"></select>
-          <div class="vu"><div class="meter"><i id="auMicBar"></i></div><span class="vudb" id="auMicDb">–</span></div>
+          <div class="vu"><div class="meter"><i id="auMicBar"></i></div><span class="vudb" id="auMicDb">–</span></div><div class="hfline" id="auMicHf"></div>
           <label class="slid"><span>Verstärkung</span><input type="range" id="auGMic" min="-24" max="24" step="0.5"><b id="auGMicV"></b></label>
           <div class="lvrow"><button class="btn sm" id="auLvMic" data-lv="mic" title="5 Sekunden normal sprechen – die Verstärkung wird automatisch eingestellt">🎚 Einpegeln</button><span class="hint" id="auLvMicR"></span></div>
-          <label class="chkrow" style="margin:0" title="Wird beim Einpegeln ausgeschaltet – sonst regelt der Browser den eingestellten Pegel wieder weg"><input type="checkbox" id="auAgc"> Automatische Lautstärke des Browsers (AGC)</label></div>
+          <label class="chkrow" style="margin:0" title="Wird beim Einpegeln ausgeschaltet – sonst regelt der Browser den eingestellten Pegel wieder weg"><input type="checkbox" id="auAgc"> Automatische Lautstärke des Browsers (AGC)</label>
+          <label class="chkrow" style="margin:0" title="Die Rauschunterdrückung des Browsers arbeitet wie bei Videokonferenzen und lässt Stimmen oft blechern klingen. Besser aus lassen und bei Bedarf später „✨ Bereinigen“."><input type="checkbox" id="auNs"> Rauschunterdrückung des Browsers <small class="hint" style="margin:0">(kann blechern klingen)</small></label>
+          <label class="chkrow" style="margin:0" title="Nur nötig, wenn ohne Kopfhörer der Lautsprecherton ins Mikrofon zurückläuft. Verfärbt die Stimme hörbar."><input type="checkbox" id="auAec"> Echo-Unterdrückung <small class="hint" style="margin:0">(nur ohne Kopfhörer nötig)</small></label></div>
         <div class="aubox"><h3><svg class="cinch" aria-hidden="true"><use href="#i-cinch"/></svg> Externer Eingang</h3><select id="auExt" aria-label="Externer Eingang"></select>
-          <div class="vu"><div class="meter"><i id="auExtBar"></i></div><span class="vudb" id="auExtDb">–</span></div>
+          <div class="vu"><div class="meter"><i id="auExtBar"></i></div><span class="vudb" id="auExtDb">–</span></div><div class="hfline" id="auExtHf"></div>
           <label class="slid"><span>Verstärkung</span><input type="range" id="auGExt" min="-24" max="24" step="0.5"><b id="auGExtV"></b></label>
           <div class="lvrow" id="auShareRow" hidden><button class="btn sm" id="auShare"></button><span class="hint" id="auShareSt"></span></div>
           <div class="lvrow"><button class="btn sm" id="auLvExt" data-lv="ext" title="5 Sekunden typischen Ton laufen lassen (z. B. Meeting) – die Verstärkung wird automatisch eingestellt">🎚 Einpegeln</button><span class="hint" id="auLvExtR"></span></div></div>
       </div>
       <div class="f" style="margin:12px 0 4px"><span>Aufnehmen von</span><div class="seg" role="group" aria-label="Aufnehmen von" id="auMode"><button data-m="mic">🎙 Mikrofon</button><button data-m="ext"><svg class="cinch" aria-hidden="true"><use href="#i-cinch"/></svg> Extern</button><button data-m="mix">🎙 + <svg class="cinch" aria-hidden="true"><use href="#i-cinch"/></svg> Beides gemischt</button></div></div>
+      <label class="f" style="margin:0 0 8px;max-width:520px"><span>Aufnahmeformat</span><select id="auFmt"><option value="auto">Automatisch (empfohlen) – Opus in Chrome/Edge, AAC in Safari</option><option value="opus">Opus (WebM), 128 kbit/s</option><option value="aac">AAC (MP4), 128 kbit/s</option></select></label>
       <label class="chkrow"><input type="checkbox" id="auTracks"> Bei „Beides“ zusätzlich getrennte Spuren speichern („nur Mikrofon“ / „nur Extern“ als Fassungen) – hilft bei der Zuordnung, wer spricht</label>
       <h3 class="vh" style="margin-top:14px">🎧 Mithören (externer Eingang)</h3>
       <label class="chkrow"><input type="checkbox" id="auMon"> Externen Eingang während Aufnahme/Prüfung auf einem Ausgabegerät mithören – nötig, wenn das Meeting auf ein virtuelles Kabel ausgegeben wird</label>
@@ -561,7 +565,7 @@ details[open]::details-content{block-size:auto}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.42',APP_DATE='02.12.2026';
+const APP_VERSION='1.43',APP_DATE='02.12.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -1835,17 +1839,17 @@ const sysOK=()=>browserInfo.chrome&&!!(navigator.mediaDevices&&navigator.mediaDe
 const AUDK='protokolle.audio';let OUTS=[];
 function audGet(){let o=null;try{o=JSON.parse(localStorage.getItem(AUDK)||'null')}catch(_){}
   if(!o){o={};const old=micId();if(old==='__display'){o.ext='__display';o.mode='ext'}else if(old==='__mix'){o.ext='__display';o.mode='mix'}else if(old)o.mic=old}
-  return Object.assign({mic:'',ext:'',mode:'mic',gMic:1,gExt:1,agc:true,mon:false,monOut:'',monVol:.8,tracks:false},o)}
+  return Object.assign({mic:'',ext:'',mode:'mic',gMic:1,gExt:1,agc:true,ns:false,aec:false,fmt:'auto',mon:false,monOut:'',monVol:.8,tracks:false},o)}
 const lin2db=g=>Math.max(-24,Math.min(24,Math.round(20*Math.log10(Math.max(g,1e-4))*2)/2)),db2lin=d=>Math.pow(10,d/20),fmtGain=d=>(d>0?'+':d<0?'−':'±')+Math.abs(d).toFixed(1).replace('.',',')+' dB';
 function audPut(o){try{localStorage.setItem(AUDK,JSON.stringify(o))}catch(_){}}
 const VCABLE=/cable|blackhole|loopback|virtual|kabel|soundflower|vb-audio|voicemeeter|rode connect|unify|stream ?mix/i;
 function audEff(){const A=audGet();let m=A.mode;if(m!=='mic'&&(!A.ext||(A.ext==='__display'&&!sysOK())))m='mic';return Object.assign({},A,{mode:m})}
 const extIsDisplay=()=>{const A=audEff();return A.mode!=='mic'&&A.ext==='__display'};
-const audCustom=()=>{const A=audEff();return A.mode!=='mic'||!!A.mic||A.gMic!==1||A.agc===false};
+const audCustom=()=>{const A=audEff();return A.mode!=='mic'||!!A.mic||A.gMic!==1||A.agc===false||!!A.ns||!!A.aec};
 const devLabel=id=>(MICS.find(m=>m.id===id)||{}).label;
 function audSummary(){const A=audEff(),mic=A.mic?(devLabel(A.mic)||'eigenes Mikrofon'):'Standardmikrofon',ext=A.ext==='__display'?'Systemton/Tab-Ton':(devLabel(A.ext)||'externer Eingang');
   return A.mode==='mic'?mic:A.mode==='ext'?ext:mic+' + '+ext}
-async function openMic(A,au){if(A.agc===false)au=Object.assign({},au,{autoGainControl:false});let st=null;if(A.mic){try{st=await navigator.mediaDevices.getUserMedia({audio:Object.assign({deviceId:{exact:A.mic}},au)})}catch(x){if(x&&(x.name==='NotAllowedError'||x.name==='SecurityError'))throw x;log('warn','Gewähltes Mikrofon nicht verfügbar ('+((x&&x.name)||x)+') – Standardmikrofon');toast('Gewähltes Mikrofon nicht gefunden – Standardmikrofon')}}
+async function openMic(A,au){au=Object.assign({},au,{echoCancellation:!!A.aec,noiseSuppression:!!A.ns,autoGainControl:A.agc!==false,voiceIsolation:false});let st=null;if(A.mic){try{st=await navigator.mediaDevices.getUserMedia({audio:Object.assign({deviceId:{exact:A.mic}},au)})}catch(x){if(x&&(x.name==='NotAllowedError'||x.name==='SecurityError'))throw x;log('warn','Gewähltes Mikrofon nicht verfügbar ('+((x&&x.name)||x)+') – Standardmikrofon');toast('Gewähltes Mikrofon nicht gefunden – Standardmikrofon')}}
   if(!st)st=await navigator.mediaDevices.getUserMedia({audio:au});const t=st.getAudioTracks()[0];return{st,stop:()=>st.getTracks().forEach(x=>x.stop()),label:(t&&t.label)||'Standardmikrofon',watch:t}}
 /* Externer Eingang bleibt geöffnet: Eine Bildschirm-/Tab-Freigabe wird nur einmal abgefragt und dann für Pegel, Mithören, Tests, Diktat und Aufnahmen weiterverwendet (jeder Nutzer bekommt eine Kopie der Spur), bis sie beendet wird. Virtuelle Kabel/Geräte bleiben offen, solange „Mithören“ an ist. */
 const EXT={id:'',st:null,track:null,stopSrc:null,label:'',users:0,gen:0};
@@ -1870,19 +1874,19 @@ function monApply(){if(!MONI.ctx)return;const A=audGet();MONI.g.gain.setTargetAt
 async function monSync(){const A=audEff(),want=A.mon&&A.mode!=='mic'&&extLive();
   if(!want){if(MONI.ctx){try{MONI.ctx.close()}catch(_){}MONI.ctx=MONI.g=MONI.track=null;log('info','Mithören aus')}return}
   if(MONI.ctx&&MONI.track===EXT.track)return monApply();if(MONI.ctx){try{MONI.ctx.close()}catch(_){}}
-  try{const ctx=new (window.AudioContext||window.webkitAudioContext)(),g=ctx.createGain();MONI.ctx=ctx;MONI.g=g;MONI.track=EXT.track;MONI.out=null;g.gain.value=A.gExt*A.monVol;
+  try{const ctx=mkCtx(),g=ctx.createGain();MONI.ctx=ctx;MONI.g=g;MONI.track=EXT.track;MONI.out=null;g.gain.value=A.gExt*A.monVol;
     ctx.createMediaStreamSource(EXT.st).connect(g).connect(ctx.destination);monApply();if(ctx.state==='suspended')await ctx.resume().catch(()=>{});
     log('info','Mithören dauerhaft aktiv'+(A.monOut?' über '+((OUTS.find(o=>o.id===A.monOut)||{}).label||'gewähltes Ausgabegerät'):''))}catch(x){log('warn','Mithören nicht möglich: '+((x&&x.message)||x))}}
 async function monEnsure(){const A=audEff();if(A.mon&&A.mode!=='mic'&&A.ext&&A.ext!=='__display'&&!extLive()){try{await extOpenSrc(A)}catch(x){log('warn','Externer Eingang fürs Mithören nicht verfügbar: '+((x&&x.name)||x))}}else monSync()}
 document.addEventListener('pointerdown',()=>{if(MONI.ctx&&MONI.ctx.state==='suspended')MONI.ctx.resume().catch(()=>{})});
 async function getInput(au,o){o=o||{};const A0=audEff(),A=Object.assign({},A0);if(o.noDisplay&&A.ext==='__display'&&!(extLive()&&EXT.id==='__display')){if(A.mode==='ext')A.mode='mic';else if(A.mode==='mix')A.mode='mic'}if(o.noMon)A.mon=false;au=au||{channelCount:1,echoCancellation:false,noiseSuppression:true,autoGainControl:true};
   let m=null,e=null,mon=null;
-  try{if(A.mode!=='ext')m=await openMic(A,A.mode==='mix'?Object.assign({},au,{echoCancellation:true}):au);if(A.mode!=='mic')e=await openExt(A)}catch(x){m&&m.stop();e&&e.stop();throw x}
+  try{if(A.mode!=='ext')m=await openMic(A,au);if(A.mode!=='mic')e=await openExt(A)}catch(x){m&&m.stop();e&&e.stop();throw x}
   if(e)monSync();
   const parts={mic:m&&m.st,ext:e&&e.st},stopAll=()=>{m&&m.stop();e&&e.stop();mon&&mon()};
   const needMix=A.mode==='mix'||(m&&A.gMic!==1)||(e&&A.gExt!==1);
   if(!needMix){const one=m||e;return{stream:one.st,stop:stopAll,label:(m?'Mikrofon: ':'Extern: ')+one.label,watch:one.watch,parts}}
-  const ctx=new (window.AudioContext||window.webkitAudioContext)(),dst=ctx.createMediaStreamDestination();
+  const ctx=mkCtx(),dst=ctx.createMediaStreamDestination();
   if(m){const g=ctx.createGain();g.gain.value=A.gMic;ctx.createMediaStreamSource(m.st).connect(g).connect(dst)}
   if(e){const g=ctx.createGain();g.gain.value=A.gExt;ctx.createMediaStreamSource(e.st).connect(g).connect(dst)}
   if(ctx.state==='suspended')await ctx.resume().catch(()=>{});
@@ -1914,7 +1918,7 @@ function auRender(){const A=audGet(),opt=(v,l,sel)=>`<option value="${esc(v)}"${
   const vc=MICS.filter(m=>VCABLE.test(m.label)),other=MICS.filter(m=>!VCABLE.test(m.label));
   $('#auExt').innerHTML=opt('','– kein externer Eingang –',A.ext)+(sysOK()?opt('__display',`🖥 Systemton / Tab-Ton (Freigabe in ${browserInfo.name})`,A.ext):'')+(vc.length?`<optgroup label="Virtuelle Kabel">${vc.map(m=>opt(m.id,m.label,A.ext)).join('')}</optgroup>`:'')+(other.length?`<optgroup label="Weitere Eingänge">${other.map(m=>opt(m.id,m.label,A.ext)).join('')}</optgroup>`:'')+(hasL?'':opt('__scan','Geräte anzeigen …',''));
   $('#auOut').innerHTML=opt('','Standard-Ausgabe',A.monOut)+OUTS.map(o=>opt(o.id,o.label,A.monOut)).join('');$('#auOut').disabled=!OUTS.length;
-  $('#auGMic').value=lin2db(A.gMic);$('#auGMicV').textContent=fmtGain(lin2db(A.gMic));$('#auGExt').value=lin2db(A.gExt);$('#auGExtV').textContent=fmtGain(lin2db(A.gExt));$('#auAgc').checked=A.agc!==false;{const d=A.ext==='__display'&&sysOK(),on=extLive()&&EXT.id==='__display';$('#auShareRow').hidden=!d;$('#auShare').textContent=on?'■ Freigabe beenden':'🖥 Freigabe starten';$('#auShareSt').innerHTML=on?'<span class="okv">● Freigabe aktiv</span> – bleibt für Pegel, Mithören, Tests und Aufnahmen bestehen':'Chrome fragt einmal, danach bleibt die Freigabe bestehen'}
+  $('#auGMic').value=lin2db(A.gMic);$('#auGMicV').textContent=fmtGain(lin2db(A.gMic));$('#auGExt').value=lin2db(A.gExt);$('#auGExtV').textContent=fmtGain(lin2db(A.gExt));$('#auAgc').checked=A.agc!==false;$('#auNs').checked=!!A.ns;$('#auAec').checked=!!A.aec;$('#auFmt').value=A.fmt||'auto';{const d=A.ext==='__display'&&sysOK(),on=extLive()&&EXT.id==='__display';$('#auShareRow').hidden=!d;$('#auShare').textContent=on?'■ Freigabe beenden':'🖥 Freigabe starten';$('#auShareSt').innerHTML=on?'<span class="okv">● Freigabe aktiv</span> – bleibt für Pegel, Mithören, Tests und Aufnahmen bestehen':'Chrome fragt einmal, danach bleibt die Freigabe bestehen'}
   if(!LVL.on){const mOff=A.mode==='ext',eOff=A.mode==='mic'||!A.ext;$('#auLvMic').disabled=mOff;$('#auLvMic').title=mOff?'Mikrofon ist bei „Extern“ nicht aktiv':'5 Sekunden normal sprechen – die Verstärkung wird automatisch eingestellt';$('#auLvExt').disabled=eOff;$('#auLvExt').title=!A.ext?'Zuerst einen externen Eingang wählen':eOff?'Externer Eingang ist bei „Mikrofon“ nicht aktiv':'5 Sekunden typischen Ton laufen lassen (z. B. Meeting) – die Verstärkung wird automatisch eingestellt'}$('#auMonVol').value=A.monVol;$('#auMonVolV').textContent=Math.round(A.monVol*100)+' %';
   $('#auMon').checked=A.mon;$('#auTracks').checked=A.tracks;$('#auTracks').disabled=A.mode!=='mix';
   const eff=audEff();document.querySelectorAll('#auMode button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.m===A.mode);b.disabled=b.dataset.m!=='mic'&&!A.ext});
@@ -1940,14 +1944,14 @@ function ttStats(fr,clip){if(!fr.length)return null;const s=fr.map(x=>x.r).sort(
 function ttRow(lab,r){if(!r)return'';return `<div class="ttrow"><b>${lab}</b><span>Sprache ${r.speech<-90?'< −90':r.speech.toFixed(0)} dB · Grundrauschen ${r.noise<-90?'< −90':r.noise.toFixed(0)} dB · Abstand ${r.snr>60?'> 60':r.snr.toFixed(0)} dB · Spitze ${r.peak.toFixed(1)} dB</span><ul>${r.out.map(([c,t])=>`<li class="tt-${c}">${c==='ok'?'✓':c==='warn'?'!':'✗'} ${esc(t)}</li>`).join('')}</ul></div>`}
 async function ttRecord(){if(TT.busy)return;if(recM||listening)return toast('Erst Aufnahme bzw. Diktat beenden');const wasAuto=AUT.on&&AUT.auto;if(AUT.on)auTestStop();TT.busy=true;const btn=$('#ttRec'),out=$('#ttOut');btn.disabled=true;
   let inp;try{inp=await getInput()}catch(x){TT.busy=false;btn.disabled=false;toast(inputErr(x));return}
-  try{const ctx=new (window.AudioContext||window.webkitAudioContext)(),an={},fr={},clip={};for(const k of ['mic','ext'])if(inp.parts[k]){const a=ctx.createAnalyser();a.fftSize=2048;ctx.createMediaStreamSource(inp.parts[k]).connect(a);an[k]={a,buf:new Float32Array(2048)};fr[k]=[];clip[k]=0}
+  try{const ctx=new (window.AudioContext||window.webkitAudioContext)(),an={},fr={},clip={};for(const k of ['mic','ext'])if(inp.parts[k]){const a=ctx.createAnalyser();a.fftSize=2048;ctx.createMediaStreamSource(inp.parts[k]).connect(a);an[k]={a,buf:new Float32Array(2048),hf:hfNew(),hfT:0};fr[k]=[];clip[k]=0}
     if(ctx.state==='suspended')await ctx.resume().catch(()=>{});
-    const mime=recPick(),mr=new MediaRecorder(inp.stream,mime?{mimeType:mime}:{}),ch=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+    const mime=recPick(),mr=new MediaRecorder(inp.stream,mime?{mimeType:mime,audioBitsPerSecond:REC_BPS}:{}),ch=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
     const done=new Promise(r=>mr.onstop=r);mr.start(250);const T0=performance.now(),DUR=8000;
-    await new Promise(res=>{const tick=()=>{const el=performance.now()-T0;for(const k in an){an[k].a.getFloatTimeDomainData(an[k].buf);let q=0,pk=0;for(const v of an[k].buf){q+=v*v;const a=Math.abs(v);if(a>pk)pk=a;if(a>=.99)clip[k]++}fr[k].push({r:Math.sqrt(q/2048),pk})}
+    await new Promise(res=>{const tick=()=>{const el=performance.now()-T0;for(const k in an){an[k].a.getFloatTimeDomainData(an[k].buf);let q=0,pk=0;for(const v of an[k].buf){q+=v*v;const a=Math.abs(v);if(a>pk)pk=a;if(a>=.99)clip[k]++}fr[k].push({r:Math.sqrt(q/2048),pk});if(el-an[k].hfT>250){an[k].hfT=el;hfMeasure(an[k].a,an[k].hf,20)}}
         out.innerHTML=`<div class="ttrun"><span class="dot"></span> Aufnahme läuft – sprich ein paar Sätze in normaler Lautstärke … noch ${Math.ceil((DUR-el)/1000)} s</div>`;if(el>=DUR)return res();setTimeout(tick,50)};tick()});
     mr.stop();await done;inp.stop();try{ctx.close()}catch(_){}
-    const R={};for(const k in fr)R[k]=ttStats(fr[k],clip[k]);
+    const R={};for(const k in fr){R[k]=ttStats(fr[k],clip[k]);const hf=an[k].hf;if(R[k]&&hf.verdict==='low')R[k].out.unshift(['bad',`Klingt blechern: Signal endet hart bei ≈ ${(hf.max/1000).toFixed(1).replace('.',',')} kHz (${(hf.max/500).toFixed(0)} kHz Abtastrate) – ${k==='ext'?'Format von CABLE Input/Output in Windows auf 48000 Hz stellen':'kein Bluetooth-Headset-Mikrofon nutzen bzw. Gerät auf 48000 Hz stellen'}`]);else if(R[k]&&hf.verdict==='ok'&&R[k].out.length===1&&R[k].out[0][0]==='ok')R[k].out[0][1]+=' · volle Bandbreite'}
     const blob=new Blob(ch,{type:(mime||'audio/webm').split(';')[0]});if(TT.url)URL.revokeObjectURL(TT.url);TT.blob=blob;TT.url=URL.createObjectURL(blob);
     out.innerHTML=`<div class="ttrep">${ttRow('🎙 Eigenes Mikrofon',R.mic)}${ttRow('<svg class="cinch" aria-hidden="true"><use href="#i-cinch"/></svg> Externer Eingang',R.ext)}<p class="hint" style="margin:6px 0 0">Jetzt wird die Aufnahme vorgespielt – so klingt es in der Abschrift. Hörst du nichts, stimmt das Ausgabegerät nicht (Lautsprechertest).</p></div>`;
     log('info','Testaufnahme: '+Object.entries(R).map(([k,r])=>r?`${k} Sprache ${r.speech.toFixed(0)} dB, Rauschen ${r.noise.toFixed(0)} dB, Spitze ${r.peak.toFixed(1)} dB – ${r.out.map(x=>x[1]).join('; ')}`:'').join(' | '));
@@ -1959,10 +1963,14 @@ async function ttSpeaker(){try{const A=audGet(),ctx=new (window.AudioContext||wi
   toast('Testton über '+(A.monOut?((OUTS.find(o=>o.id===A.monOut)||{}).label||'gewähltes Gerät'):'Standard-Ausgabe'));setTimeout(()=>{try{ctx.close()}catch(_){}},2200)}catch(x){toast('Lautsprechertest nicht möglich')}}
 function auSet(k,v){const A=audGet();A[k]=v;audPut(A);if(k==='monVol'||k==='monOut'){monApply();auRender();log('info','Ton-Einstellung: '+k+' = '+(typeof v==='string'?((OUTS.find(o=>o.id===v)||{}).label||'Standard'):v));return}if(k==='mon'||k==='mode'){if(!extKeep()&&EXT.id&&!EXT.users)extClose();monEnsure()}const re=AUT.on;if(AUT.on)auTestStop();if(re||!$('#vLog').hidden)setTimeout(()=>auTestStart(true),80);auRender();if(cur)renderForm();log('info','Ton-Einstellung: '+k+' = '+(typeof v==='string'?(devLabel(v)||v||'Standard'):v))}
 async function auTestStart(auto){if(recM||listening){if(!auto)toast('Erst Aufnahme bzw. Diktat beenden');return}if(AUT.on)return;if(MET.tag==='test')meterStop('test');
-  try{const inp=await getInput(null,auto?{noDisplay:true,noMon:true}:null);AUT.auto=!!auto;const ctx=new (window.AudioContext||window.webkitAudioContext)();AUT.an={};const A1=audGet();for(const k of ['mic','ext']){if(!inp.parts[k])continue;const an=ctx.createAnalyser();an.fftSize=2048;const g=ctx.createGain();g.gain.value=k==='mic'?A1.gMic:A1.gExt;ctx.createMediaStreamSource(inp.parts[k]).connect(g).connect(an);AUT.an[k]={an,g,buf:new Float32Array(2048),lvl:0}}
+  try{const inp=await getInput(null,auto?{noDisplay:true,noMon:true}:null);AUT.auto=!!auto;const ctx=new (window.AudioContext||window.webkitAudioContext)();AUT.an={};const A1=audGet();for(const k of ['mic','ext']){if(!inp.parts[k])continue;const an=ctx.createAnalyser();an.fftSize=2048;const g=ctx.createGain();g.gain.value=k==='mic'?A1.gMic:A1.gExt;ctx.createMediaStreamSource(inp.parts[k]).connect(g).connect(an);AUT.an[k]={an,g,buf:new Float32Array(2048),lvl:0,hf:hfNew(),hfT:0}}
+    {const ti=Object.keys(AUT.an).map(k=>(k==='mic'?'Mikrofon: ':'Extern: ')+trackInfo(inp.parts[k])).join(' | ');if(ti&&ti!==AUT.lastInfo){AUT.lastInfo=ti;log('info','Eingang laut Browser – '+ti)}}
     if(ctx.state==='suspended')await ctx.resume().catch(()=>{});AUT.on=true;AUT.stop=()=>{inp.stop();try{ctx.close()}catch(_){}};meterStart(inp.stream,'test');
-    const loop=()=>{if(!AUT.on)return;for(const k of ['mic','ext']){const bar=$('#au'+(k==='mic'?'Mic':'Ext')+'Bar'),db=$('#au'+(k==='mic'?'Mic':'Ext')+'Db'),x=AUT.an[k];if(!x){bar.style.width='0';db.textContent='–';continue}
-        x.an.getFloatTimeDomainData(x.buf);let pk=0;for(const v of x.buf){const a=Math.abs(v);if(a>pk)pk=a}x.lvl=Math.max(pk,x.lvl*.92);const d=x.lvl>1e-6?20*Math.log10(x.lvl):-Infinity,fr=Math.max(0,Math.min(1,(d+60)/60));bar.style.width=(fr*100)+'%';bar.style.setProperty('--mw',fr>0?(100/fr)+'%':'100%');db.textContent=isFinite(d)?d.toFixed(0)+' dB':'–∞'}
+    const loop=()=>{if(!AUT.on)return;for(const k of ['mic','ext']){const bar=$('#au'+(k==='mic'?'Mic':'Ext')+'Bar'),db=$('#au'+(k==='mic'?'Mic':'Ext')+'Db'),x=AUT.an[k];if(!x){bar.style.width='0';db.textContent='–';const hl=$('#au'+(k==='mic'?'Mic':'Ext')+'Hf');if(hl)hl.textContent='';continue}
+        x.an.getFloatTimeDomainData(x.buf);let pk=0;for(const v of x.buf){const a=Math.abs(v);if(a>pk)pk=a}x.lvl=Math.max(pk,x.lvl*.92);const d=x.lvl>1e-6?20*Math.log10(x.lvl):-Infinity,fr=Math.max(0,Math.min(1,(d+60)/60));bar.style.width=(fr*100)+'%';bar.style.setProperty('--mw',fr>0?(100/fr)+'%':'100%');db.textContent=isFinite(d)?d.toFixed(0)+' dB':'–∞';
+        const now=performance.now(),hl=$('#au'+(k==='mic'?'Mic':'Ext')+'Hf');if(now-x.hfT>250&&x.hf.verdict!=='ok'){x.hfT=now;const ch=hfMeasure(x.an,x.hf);if(hl)hl.innerHTML=hfText(x.hf,k==='ext');
+          if(ch&&x.hf.verdict==='low'&&!x.hf.logged){x.hf.logged=true;log('warn',`${k==='mic'?'Mikrofon':'Externer Eingang'}: Signal endet hart bei ≈ ${(x.hf.max/1000).toFixed(1)} kHz – Quelle mit ${(x.hf.max/500).toFixed(0)} kHz Abtastrate, klingt blechern`)}
+          if(ch&&x.hf.verdict==='ok')log('info',(k==='mic'?'Mikrofon':'Externer Eingang')+': volle Bandbreite gemessen')}}
       AUT.raf=requestAnimationFrame(loop)};loop();if(!auto)log('info','Pegel prüfen (Einstellungen): '+inp.label);auRender()}
   catch(x){if(auto){log('info','Live-Pegel in den Einstellungen nicht möglich: '+((x&&x.name)||x));return}toast(inputErr(x));log('warn','Pegel prüfen nicht möglich: '+((x&&x.message)||x))}}
 /* Einpegeln wie im Recorder: 5 s Signal messen (Spitzen vor der Verstärkung), laute Passagen auf −12 dBFS, absolute Spitze höchstens −3 dBFS */
@@ -2000,6 +2008,7 @@ $('#auOut').addEventListener('change',e=>auSet('monOut',e.target.value));
 [['auMonVol','monVol']].forEach(([id,k])=>{$('#'+id).addEventListener('input',e=>{$('#'+id+'V').textContent=Math.round(e.target.value*100)+' %';if(MONI.ctx)MONI.g.gain.setTargetAtTime(audGet().gExt*(+e.target.value),MONI.ctx.currentTime,.02)});$('#'+id).addEventListener('change',e=>auSet(k,+e.target.value))});
 $('#auShare').addEventListener('click',async()=>{if(extLive()&&EXT.id==='__display'){if(recM)return toast('Erst die Aufnahme beenden');extClose('Freigabe beendet (Einstellungen)');if(AUT.on)auTestStop();setTimeout(()=>auTestStart(true),80);return}
   try{await extOpenSrc(Object.assign({},audGet(),{ext:'__display'}));const A=audGet();if(A.mode==='mic'){A.mode='mix';audPut(A)}if(AUT.on)auTestStop();setTimeout(()=>auTestStart(true),80);auRender()}catch(x){toast(inputErr(x))}});
+$('#auNs').addEventListener('change',e=>auSet('ns',e.target.checked));$('#auAec').addEventListener('change',e=>auSet('aec',e.target.checked));$('#auFmt').addEventListener('change',e=>{auSet('fmt',e.target.value);const m=recPick();log('info','Aufnahmeformat: '+(m||'Browser-Standard')+' · '+REC_BPS/1000+' kbit/s')});
 $('#auAgc').addEventListener('change',e=>{auSet('agc',e.target.checked);$('#auLvMicR').textContent=''});
 document.querySelectorAll('[data-lv]').forEach(b=>b.addEventListener('click',()=>auLevel(b.dataset.lv)));
 $('#auMon').addEventListener('change',e=>auSet('mon',e.target.checked));$('#auTracks').addEventListener('change',e=>auSet('tracks',e.target.checked));
@@ -2215,7 +2224,26 @@ async function ensureModel(mo){
 /* ---------- Aufnahme in der App (Mikrofon → Datei → Whisper) ---------- */
 const RECK='protokolle.recbuf';let recSub=[],recInStop=null,recM=null,recS=null,recChunks=[],recT0=0,recPausedMs=0,recPauseAt=0,recTick=0,recWake=null,recSid='',recMeta=null,recAC=null,recAn=null,recStopping=false,recDropping=false;
 const recSupported=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
-const recPick=()=>{for(const m of['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'])try{if(MediaRecorder.isTypeSupported(m))return m}catch(_){}return''};
+/* Aufnahmeformat: Chrome/Edge nehmen Opus (eigener Encoder, klingt auf allen Systemen gleich); AAC nutzt dort den Encoder des Betriebssystems – unter Windows (Media Foundation) bei niedriger Bitrate blechern. Safari/iOS: AAC. */
+const REC_BPS=128000,IS_SAFARI=/^((?!chrome|chromium|crios|fxios|edg|android).)*safari/i.test(navigator.userAgent)||(typeof IS_IOS!=='undefined'&&IS_IOS);
+const FMT_AAC=['audio/mp4;codecs=mp4a.40.2','audio/mp4'],FMT_OPUS=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/webm'];
+const recPick=()=>{const f=(audGet().fmt)||'auto',L=f==='aac'||(f==='auto'&&IS_SAFARI)?FMT_AAC.concat(FMT_OPUS):FMT_OPUS.concat(FMT_AAC);for(const m of L)try{if(MediaRecorder.isTypeSupported(m))return m}catch(_){}return''};
+function mkCtx(){const C=window.AudioContext||window.webkitAudioContext;try{return new C({sampleRate:48000,latencyHint:'playback'})}catch(_){return new C()}}
+/* Was der Browser über eine Eingangsspur meldet */
+function trackInfo(st){const t=st&&st.getAudioTracks&&st.getAudioTracks()[0];if(!t||!t.getSettings)return'';const g=t.getSettings(),o=v=>v===true?'an':v===false?'aus':'?';
+  return[g.sampleRate?g.sampleRate/1000+' kHz':'',g.channelCount?(g.channelCount>1?g.channelCount+' Kanäle':'1 Kanal'):'','Echo '+o(g.echoCancellation),'Rauschunterdr. '+o(g.noiseSuppression),'AGC '+o(g.autoGainControl)].filter(Boolean).join(' · ')}
+/* Klangqualität messen (wie im Recorder): Bricht das Spektrum hart an einer Kante ab, liefert die Quelle eine niedrige Abtastrate – Höhen fehlen, es klingt blechern. */
+const HF_EDGES=[4000,8000,11025,12000,16000],hfBuf=new Float32Array(1024);
+function hfBand(f0,f1,nyq){const a=Math.max(1,Math.round(f0/nyq*hfBuf.length)),b=Math.min(hfBuf.length-1,Math.round(f1/nyq*hfBuf.length));let s=0,n=0;for(let i=a;i<=b;i++){s+=isFinite(hfBuf[i])?Math.max(hfBuf[i],-200):-200;n++}return n?s/n:-200}
+function hfMeasure(an,hf,need){const nyq=an.context.sampleRate/2;an.getFloatFrequencyData(hfBuf);if(hfBand(1000,6000,nyq)<-95)return false;
+  let best=35,edge=0;for(const E of HF_EDGES){if(E+1500>nyq)continue;const lo=hfBand(E-1500,E-300,nyq),hi=hfBand(E+300,E+1500,nyq);if(lo>-105&&lo-hi>best){best=lo-hi;edge=E}}
+  hf.n++;if(edge){hf.edges++;hf.max=hf.max?Math.min(hf.max,edge):edge}const prev=hf.verdict;if(hf.n>=(need||40))hf.verdict=hf.edges>hf.n*.5?'low':'ok';if(hf.verdict==='ok')hf.max=0;return hf.verdict!==prev}
+const hfNew=()=>({n:0,edges:0,max:0,verdict:''});
+function hfText(hf,isExt,label){if(!hf||!hf.verdict)return hf&&hf.n?'Klangqualität wird gemessen …':'';if(hf.verdict==='ok')return'<span class="ok">✓ volle Bandbreite</span>';
+  const k=(hf.max/1000).toFixed(hf.max===11025?2:0).replace('.',','),sr=(hf.max/500).toFixed(hf.max===11025?2:0).replace('.',',');
+  const why=hf.max<=4000?'Telefonqualität':hf.max<=8000?(isExt?'die Quelle liefert nur 16 kHz':'typisch für ein Bluetooth-Headset im Freisprechmodus'):'reduzierte Abtastrate';
+  const fix=isExt?'Windows: Sound-Einstellungen → Weitere Soundeinstellungen → bei „CABLE Input“ (Wiedergabe) und „CABLE Output“ (Aufnahme) unter Eigenschaften → Erweitert dasselbe Format wählen, z. B. 48000 Hz. Im Meeting-Programm „CABLE Input“ als Lautsprecher.':'Kein Bluetooth-Headset-Mikrofon nutzen (sonst schaltet Windows auf Freisprechen) – Laptop- oder USB-Mikrofon wählen; sonst unter Eigenschaften → Erweitert 48000 Hz einstellen.';
+  return `<span class="warn">⚠ Signal endet hart bei ≈ ${k} kHz (${sr} kHz Abtastrate, ${why}) – klingt blechern.</span> ${esc(fix)}`}
 const recEl=()=>recM?((recPauseAt||Date.now())-recT0-recPausedMs)/1000:0;
 const recMetaGet=()=>{try{return JSON.parse(localStorage.getItem(RECK)||'null')}catch(_){return null}};
 const recMetaPut=m=>{try{m?localStorage.setItem(RECK,JSON.stringify(m)):localStorage.removeItem(RECK)}catch(_){}};
@@ -2261,14 +2289,15 @@ async function recStart(){
   if(listening&&dict){try{await dict.stop()}catch(_){}}
   let inp;try{inp=await getInput()}catch(x){log('warn','Eingangsquelle für die Aufnahme nicht verfügbar: '+((x&&x.name)||'')+' '+((x&&x.message)||''));return toast(inputErr(x))}
   recS=inp.stream;recInStop=inp.stop;
-  const mime=recPick();try{recM=new MediaRecorder(recS,mime?{mimeType:mime,audioBitsPerSecond:64000}:{})}catch(_){recM=new MediaRecorder(recS)}
+  const mime=recPick();try{recM=new MediaRecorder(recS,mime?{mimeType:mime,audioBitsPerSecond:REC_BPS}:{audioBitsPerSecond:REC_BPS})}catch(_){recM=new MediaRecorder(recS)}
+  log('info','Aufnahmeformat: '+(recM.mimeType||mime||'Browser-Standard')+' · '+REC_BPS/1000+' kbit/s'+(inp.parts.mic?' · Mikrofon: '+trackInfo(inp.parts.mic):'')+(inp.parts.ext?' · Extern: '+trackInfo(inp.parts.ext):''));
   recChunks=[];recSid=nid();recT0=Date.now();recPausedMs=0;recPauseAt=0;recStopping=false;recDropping=false;
   recMeta={sid:recSid,start:recT0,mime:recM.mimeType||mime||'audio/webm',n:0,last:recT0,pid:cur.id};recMetaPut(recMeta);
   recM.ondataavailable=e=>{if(!e.data||!e.data.size||recDropping)return;const i=recChunks.length;recChunks.push(e.data);IDB.put('recbuf-'+recSid+'-'+i,e.data).then(()=>{if(recMeta&&recMeta.sid===recSid&&!recDropping){recMeta.n=Math.max(recMeta.n,i+1);recMeta.last=Date.now()-recPausedMs;recMetaPut(recMeta)}}).catch(x=>log('warn','Zwischenspeichern der Aufnahme fehlgeschlagen: '+((x&&x.message)||x)))};
   recM.onstop=()=>recFinish();
   const tr=inp.watch;if(tr){tr.onended=()=>{if(recM&&recM.state!=='inactive'){log('warn',extIsDisplay()?'Freigabe beendet – Aufnahme wird abgeschlossen':'Mikrofon wurde vom System beendet (z. B. Anruf, Bildschirmsperre oder App gewechselt) – Aufnahme wird abgeschlossen');toast((extIsDisplay()?'Freigabe beendet':'Mikrofon wurde beendet')+' – Aufnahme wird abgeschrieben');recStop()}};tr.onmute=()=>log('warn','Mikrofon stumm geschaltet (App im Hintergrund?) – in dieser Zeit fehlt Ton');tr.onunmute=()=>log('info','Mikrofon wieder aktiv')}
   if(MET.tag==='test')meterStop('test');meterStart(recS,'rec');if(typeof AUT!=='undefined'&&AUT.on)auTestStop();
-  recSub=[];if(audEff().mode==='mix'&&audGet().tracks&&inp.parts.mic&&inp.parts.ext){for(const [k,lab] of [['mic','nur Mikrofon'],['ext','nur Extern']]){try{const mr=new MediaRecorder(inp.parts[k],mime?{mimeType:mime,audioBitsPerSecond:64000}:{}),ch=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};mr.start(5000);recSub.push({k,lab,mr,ch})}catch(x){log('warn','Getrennte Spur „'+lab+'“ nicht möglich: '+((x&&x.message)||x))}}if(recSub.length)log('info','Getrennte Spuren werden mit aufgenommen')}
+  recSub=[];if(audEff().mode==='mix'&&audGet().tracks&&inp.parts.mic&&inp.parts.ext){for(const [k,lab] of [['mic','nur Mikrofon'],['ext','nur Extern']]){try{const mr=new MediaRecorder(inp.parts[k],mime?{mimeType:mime,audioBitsPerSecond:REC_BPS}:{}),ch=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};mr.start(5000);recSub.push({k,lab,mr,ch})}catch(x){log('warn','Getrennte Spur „'+lab+'“ nicht möglich: '+((x&&x.message)||x))}}if(recSub.length)log('info','Getrennte Spuren werden mit aufgenommen')}
   keepAwake('rec',true);recWake=!!navigator.wakeLock;
   recM.start(5000);recTick=setInterval(recUI,250);
   log('ok',`Aufnahme gestartet (${recMeta.mime}, ${inp.label}${recWake?', Bildschirm bleibt an':''})`);if(!MICS.some(m=>!/^Mikrofon \d+$/.test(m.label)))micScan(false);renderForm();recUI();
