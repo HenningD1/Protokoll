@@ -571,7 +571,7 @@ details[open]::details-content{block-size:auto}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.44',APP_DATE='15.12.2026';
+const APP_VERSION='1.45',APP_DATE='15.12.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -1864,7 +1864,7 @@ const sysOK=()=>browserInfo.chrome&&!!(navigator.mediaDevices&&navigator.mediaDe
 const AUDK='protokolle.audio';let OUTS=[];
 function audGet(){let o=null;try{o=JSON.parse(localStorage.getItem(AUDK)||'null')}catch(_){}
   if(!o){o={};const old=micId();if(old==='__display'){o.ext='__display';o.mode='ext'}else if(old==='__mix'){o.ext='__display';o.mode='mix'}else if(old)o.mic=old}
-  return Object.assign({mic:'',ext:'',mode:'mic',gMic:1,gExt:1,agc:true,ns:false,aec:false,fmt:'auto',mon:false,monOut:'',monVol:.8,tracks:false},o)}
+  return Object.assign({mic:'',ext:'',mode:'mic',gMic:1,gExt:1,agc:true,ns:false,aec:false,fmt:'auto',mon:false,monOut:'',monVol:1,tracks:false},o)}
 const lin2db=g=>Math.max(-24,Math.min(24,Math.round(20*Math.log10(Math.max(g,1e-4))*2)/2)),db2lin=d=>Math.pow(10,d/20),fmtGain=d=>(d>0?'+':d<0?'−':'±')+Math.abs(d).toFixed(1).replace('.',',')+' dB';
 function audPut(o){try{localStorage.setItem(AUDK,JSON.stringify(o))}catch(_){}}
 const VCABLE=/cable|blackhole|loopback|virtual|kabel|soundflower|vb-audio|voicemeeter|rode connect|unify|stream ?mix/i;
@@ -1886,7 +1886,7 @@ async function extOpenSrc(A){if(extLive()&&EXT.id===A.ext)return EXT;extClose();
     ds.getVideoTracks().forEach(t=>{t.enabled=false});track=ds.getAudioTracks()[0];if(!track){ds.getTracks().forEach(t=>t.stop());throw Object.assign(new Error('Beim Teilen wurde kein Ton freigegeben'),{name:'NoAudio'})}
     ds.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>{if(EXT.track===track)extClose('Freigabe beendet')}));
     st=new MediaStream([track]);stopSrc=()=>ds.getTracks().forEach(t=>t.stop());label='Systemton ('+(track.label||'geteilt')+')';log('info','Freigabe gestartet: '+label+' – bleibt bestehen, bis sie beendet wird')}
-  else{st=await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:A.ext},echoCancellation:false,noiseSuppression:false,autoGainControl:false}});track=st.getAudioTracks()[0];stopSrc=()=>st.getTracks().forEach(x=>x.stop());label=(track&&track.label)||'externer Eingang'}
+  else{st=await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:A.ext},echoCancellation:false,noiseSuppression:false,autoGainControl:false,voiceIsolation:false,channelCount:{ideal:2},sampleRate:{ideal:48000},sampleSize:{ideal:24}}});track=st.getAudioTracks()[0];stopSrc=()=>st.getTracks().forEach(x=>x.stop());label=(track&&track.label)||'externer Eingang'}
   Object.assign(EXT,{id:A.ext,st,track,stopSrc,label,users:0,gen:EXT.gen+1});
   track.addEventListener('ended',()=>{if(EXT.track!==track)return;const d=EXT.id==='__display';extClose(d?'Freigabe beendet':'Externer Eingang wurde vom System beendet');toast(d?'Freigabe beendet':'Externer Eingang getrennt')});
   monSync();setTimeout(()=>{if(typeof auRender==='function')auRender()},0);return EXT}
@@ -1900,7 +1900,7 @@ async function monSync(){const A=audEff(),want=A.mon&&A.mode!=='mic'&&extLive();
   if(!want){if(MONI.ctx){try{MONI.ctx.close()}catch(_){}MONI.ctx=MONI.g=MONI.track=null;log('info','Mithören aus')}return}
   if(MONI.ctx&&MONI.track===EXT.track)return monApply();if(MONI.ctx){try{MONI.ctx.close()}catch(_){}}
   try{const ctx=mkCtx(),g=ctx.createGain();MONI.ctx=ctx;MONI.g=g;MONI.track=EXT.track;MONI.out=null;g.gain.value=A.gExt*A.monVol;
-    ctx.createMediaStreamSource(EXT.st).connect(g).connect(ctx.destination);monApply();if(ctx.state==='suspended')await ctx.resume().catch(()=>{});
+    ctx.createMediaStreamSource(EXT.st).connect(g).connect(softClip(ctx)).connect(ctx.destination);monApply();if(ctx.state==='suspended')await ctx.resume().catch(()=>{});
     log('info','Mithören dauerhaft aktiv'+(A.monOut?' über '+((OUTS.find(o=>o.id===A.monOut)||{}).label||'gewähltes Ausgabegerät'):''))}catch(x){log('warn','Mithören nicht möglich: '+((x&&x.message)||x))}}
 async function monEnsure(){const A=audEff();if(A.mon&&A.mode!=='mic'&&A.ext&&A.ext!=='__display'&&!extLive()){try{await extOpenSrc(A)}catch(x){log('warn','Externer Eingang fürs Mithören nicht verfügbar: '+((x&&x.name)||x))}}else monSync()}
 document.addEventListener('pointerdown',()=>{if(MONI.ctx&&MONI.ctx.state==='suspended')MONI.ctx.resume().catch(()=>{})});
@@ -1911,9 +1911,9 @@ async function getInput(au,o){o=o||{};const A0=audEff(),A=Object.assign({},A0);i
   const parts={mic:m&&m.st,ext:e&&e.st},stopAll=()=>{m&&m.stop();e&&e.stop();mon&&mon()};
   const needMix=A.mode==='mix'||(m&&A.gMic!==1)||(e&&A.gExt!==1);
   if(!needMix){const one=m||e;return{stream:one.st,stop:stopAll,label:(m?'Mikrofon: ':'Extern: ')+one.label,watch:one.watch,parts}}
-  const ctx=mkCtx(),dst=ctx.createMediaStreamDestination();
-  if(m){const g=ctx.createGain();g.gain.value=A.gMic;ctx.createMediaStreamSource(m.st).connect(g).connect(dst)}
-  if(e){const g=ctx.createGain();g.gain.value=A.gExt;ctx.createMediaStreamSource(e.st).connect(g).connect(dst)}
+  const ctx=mkCtx(),dst=ctx.createMediaStreamDestination(),sum=softClip(ctx);sum.connect(dst);
+  if(m){const g=ctx.createGain();g.gain.value=A.gMic;ctx.createMediaStreamSource(m.st).connect(g).connect(sum)}
+  if(e){const g=ctx.createGain();g.gain.value=A.gExt;ctx.createMediaStreamSource(e.st).connect(g).connect(sum)}
   if(ctx.state==='suspended')await ctx.resume().catch(()=>{});
   return{stream:dst.stream,stop:()=>{stopAll();try{ctx.close()}catch(_){}},label:[m&&'Mikrofon: '+m.label,e&&'Extern: '+e.label].filter(Boolean).join(' + '),watch:(e||m).watch,parts}}
 const inputErr=x=>{const n=x&&x.name;return n==='NoAudio'?'Kein Ton freigegeben – beim Teilen „Tab-Audio teilen“ bzw. „Systemaudio teilen“ einschalten':n==='NotAllowedError'&&extIsDisplay()?'Freigabe abgebrochen':n==='NotSupported'?'Computerton geht nur in Chrome/Edge am Computer':'Kein Zugriff aufs Mikrofon – bitte in den Browser-Einstellungen erlauben'};
@@ -1988,12 +1988,13 @@ async function ttSpeaker(){try{const A=audGet(),ctx=new (window.AudioContext||wi
   toast('Testton über '+(A.monOut?((OUTS.find(o=>o.id===A.monOut)||{}).label||'gewähltes Gerät'):'Standard-Ausgabe'));setTimeout(()=>{try{ctx.close()}catch(_){}},2200)}catch(x){toast('Lautsprechertest nicht möglich')}}
 function auSet(k,v){const A=audGet();A[k]=v;audPut(A);if(k==='monVol'||k==='monOut'){monApply();auRender();log('info','Ton-Einstellung: '+k+' = '+(typeof v==='string'?((OUTS.find(o=>o.id===v)||{}).label||'Standard'):v));return}if(k==='mon'||k==='mode'){if(!extKeep()&&EXT.id&&!EXT.users)extClose();monEnsure()}const re=AUT.on;if(AUT.on)auTestStop();if(re||!$('#vLog').hidden)setTimeout(()=>auTestStart(true),80);auRender();if(cur)renderForm();log('info','Ton-Einstellung: '+k+' = '+(typeof v==='string'?(devLabel(v)||v||'Standard'):v))}
 async function auTestStart(auto){if(recM||listening){if(!auto)toast('Erst Aufnahme bzw. Diktat beenden');return}if(AUT.on)return;if(MET.tag==='test')meterStop('test');
-  try{const inp=await getInput(null,auto?{noDisplay:true,noMon:true}:null);AUT.auto=!!auto;const ctx=new (window.AudioContext||window.webkitAudioContext)();AUT.an={};const A1=audGet();for(const k of ['mic','ext']){if(!inp.parts[k])continue;const an=ctx.createAnalyser();an.fftSize=2048;const g=ctx.createGain();g.gain.value=k==='mic'?A1.gMic:A1.gExt;ctx.createMediaStreamSource(inp.parts[k]).connect(g).connect(an);AUT.an[k]={an,g,buf:new Float32Array(2048),lvl:0,hf:hfNew(),hfT:0}}
+  try{const inp=await getInput(null,auto?{noDisplay:true,noMon:true}:null);AUT.auto=!!auto;const ctx=new (window.AudioContext||window.webkitAudioContext)();AUT.an={};const A1=audGet();for(const k of ['mic','ext']){if(!inp.parts[k])continue;const an=ctx.createAnalyser();an.fftSize=2048;const g=ctx.createGain();g.gain.value=k==='mic'?A1.gMic:A1.gExt;ctx.createMediaStreamSource(inp.parts[k]).connect(g).connect(an);AUT.an[k]={an,g,buf:new Float32Array(2048),lvl:0,hf:hfNew(),hfT:0,bt:k==='mic'&&BT_RE.test(((inp.parts[k].getAudioTracks()[0]||{}).label)||''),mono:k==='ext'&&audGet().ext!=='__display'&&(((inp.parts[k].getAudioTracks()[0]||{}).getSettings||(()=>({})))().channelCount===1)}}
+    if(AUT.an.mic&&AUT.an.mic.bt)log('warn','Mikrofon ist ein Bluetooth-Headset („'+((inp.parts.mic.getAudioTracks()[0]||{}).label||'')+'“) – das System schaltet dabei auf Freisprechen, Mikrofon und Kopfhörer klingen blechern. Anderes Mikrofon wählen oder „Extern“.');
     {const ti=Object.keys(AUT.an).map(k=>(k==='mic'?'Mikrofon: ':'Extern: ')+trackInfo(inp.parts[k])).join(' | ');if(ti&&ti!==AUT.lastInfo){AUT.lastInfo=ti;log('info','Eingang laut Browser – '+ti)}}
     if(ctx.state==='suspended')await ctx.resume().catch(()=>{});AUT.on=true;AUT.stop=()=>{inp.stop();try{ctx.close()}catch(_){}};meterStart(inp.stream,'test');
     const loop=()=>{if(!AUT.on)return;for(const k of ['mic','ext']){const bar=$('#au'+(k==='mic'?'Mic':'Ext')+'Bar'),db=$('#au'+(k==='mic'?'Mic':'Ext')+'Db'),x=AUT.an[k];if(!x){bar.style.width='0';db.textContent='–';const hl=$('#au'+(k==='mic'?'Mic':'Ext')+'Hf');if(hl)hl.textContent='';continue}
         x.an.getFloatTimeDomainData(x.buf);let pk=0;for(const v of x.buf){const a=Math.abs(v);if(a>pk)pk=a}x.lvl=Math.max(pk,x.lvl*.92);const d=x.lvl>1e-6?20*Math.log10(x.lvl):-Infinity,fr=Math.max(0,Math.min(1,(d+60)/60));bar.style.width=(fr*100)+'%';bar.style.setProperty('--mw',fr>0?(100/fr)+'%':'100%');db.textContent=isFinite(d)?d.toFixed(0)+' dB':'–∞';
-        const now=performance.now(),hl=$('#au'+(k==='mic'?'Mic':'Ext')+'Hf');if(now-x.hfT>250&&x.hf.verdict!=='ok'){x.hfT=now;const ch=hfMeasure(x.an,x.hf);if(hl)hl.innerHTML=hfText(x.hf,k==='ext');
+        const now=performance.now(),hl=$('#au'+(k==='mic'?'Mic':'Ext')+'Hf');if(now-x.hfT>250&&x.hf.verdict!=='ok'){x.hfT=now;const ch=hfMeasure(x.an,x.hf);if(hl)hl.innerHTML=(x.bt?'<span class="warn">⚠ Bluetooth-Headset als Mikrofon: Das System schaltet auf Freisprechen (16 kHz mono) – auch was du darüber hörst, klingt dann blechern. Für Musik/Meetings ein anderes Mikrofon wählen.</span><br>':'')+(x.mono?'<span class="warn">Nur Mono – Stereo kommt nicht an.</span> ':'')+hfText(x.hf,k==='ext');
           if(ch&&x.hf.verdict==='low'&&!x.hf.logged){x.hf.logged=true;log('warn',`${k==='mic'?'Mikrofon':'Externer Eingang'}: Signal endet hart bei ≈ ${(x.hf.max/1000).toFixed(1)} kHz – Quelle mit ${(x.hf.max/500).toFixed(0)} kHz Abtastrate, klingt blechern`)}
           if(ch&&x.hf.verdict==='ok')log('info',(k==='mic'?'Mikrofon':'Externer Eingang')+': volle Bandbreite gemessen')}}
       AUT.raf=requestAnimationFrame(loop)};loop();if(!auto)log('info','Pegel prüfen (Einstellungen): '+inp.label);auRender()}
@@ -2253,6 +2254,11 @@ const recSupported=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUser
 const REC_BPS=128000,IS_SAFARI=/^((?!chrome|chromium|crios|fxios|edg|android).)*safari/i.test(navigator.userAgent)||(typeof IS_IOS!=='undefined'&&IS_IOS);
 const FMT_AAC=['audio/mp4;codecs=mp4a.40.2','audio/mp4'],FMT_OPUS=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/webm'];
 const recPick=()=>{const f=(audGet().fmt)||'auto',L=f==='aac'||(f==='auto'&&IS_SAFARI)?FMT_AAC.concat(FMT_OPUS):FMT_OPUS.concat(FMT_AAC);for(const m of L)try{if(MediaRecorder.isTypeSupported(m))return m}catch(_){}return''};
+/* Weiche Begrenzung: bis −1 dBFS exakt unverändert (lineare Kurve), darüber sanft gegen 0 dBFS statt hartem Abschneiden – nur relevant, wenn die Verstärkung > 0 dB ist */
+let SC_CURVE=null;function softClip(ctx){if(!SC_CURVE){const N=65537,T=.891,c=new Float32Array(N);for(let i=0;i<N;i++){const x=(i/(N-1))*2-1,a=Math.abs(x);c[i]=a<=T?x:Math.sign(x)*(T+(1-T)*Math.tanh((a-T)/(1-T)))}SC_CURVE=c}
+  const w=ctx.createWaveShaper();w.curve=SC_CURVE;w.oversample='none';return w}
+/* Bluetooth-Headsets: Wird ihr Mikrofon benutzt, schaltet das System auf Freisprechen (16 kHz mono) – auch die Wiedergabe klingt dann blechern */
+const BT_RE=/hands-?free|freisprech|airpods|bluetooth|\bbt\b|jabra|buds|headset \(|wh-1000|bose|beats|soundcore|\bhfp\b/i;
 function mkCtx(){const C=window.AudioContext||window.webkitAudioContext;try{return new C({sampleRate:48000,latencyHint:'playback'})}catch(_){return new C()}}
 /* Was der Browser über eine Eingangsspur meldet */
 function trackInfo(st){const t=st&&st.getAudioTracks&&st.getAudioTracks()[0];if(!t||!t.getSettings)return'';const g=t.getSettings(),o=v=>v===true?'an':v===false?'aus':'?';
