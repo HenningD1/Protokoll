@@ -328,6 +328,30 @@ aside h2{font-size:17px;margin-bottom:var(--s1)}
 .cap.has{background:color-mix(in oklab,var(--green) 7%,var(--raise2));box-shadow:-1px 0 0 var(--line),0 -1px 0 var(--line),inset 3px 0 0 var(--green)}
 .cap.has:hover{background:color-mix(in oklab,var(--green) 11%,var(--raise2))}
 .capok{color:var(--green);font-weight:600}
+.dikt.imgdrop{outline:2px dashed var(--primary-edge);outline-offset:-6px;box-shadow:0 0 0 6px color-mix(in oklab,var(--primary) 25%,transparent)}
+.imgstrip{margin:12px 0 0;padding:12px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--raise2)}
+.ishead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:8px}.ishead .hint{margin:0;font-size:13px}
+.itiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px}
+.itile{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px;border-radius:8px;background:var(--well)}  /* R1: 12 − 6 ≈ 8 */
+.ithumb{position:relative;width:72px;height:72px;border-radius:6px;overflow:hidden;background:var(--field);box-shadow:0 0 0 1px var(--line)}
+.ithumb img{width:100%;height:100%;object-fit:cover;display:block}
+.ithumb em{position:absolute;left:4px;top:4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--ink);color:var(--canvas);font:700 11px/18px system-ui,sans-serif;font-style:normal;text-align:center}
+.itf{display:grid;gap:6px;min-width:0}.itf input,.itf select{min-height:34px;font-size:14px;padding:4px 8px;width:100%}
+.itile.miss .ithumb::after{content:"fehlt auf diesem Gerät";position:absolute;inset:0;display:grid;place-items:center;font-size:10px;text-align:center;color:var(--mute)}
+.sheet figure.pimg{position:relative;margin:12px 0;text-align:center;break-inside:avoid}
+.sheet figure.pimg img{max-width:100%;max-height:560px;display:inline-block;border:1px solid #ddd}
+.sheet figure.pimg figcaption{font-size:12.5px;color:#555;margin-top:4px}
+.sheet .pimgbar{position:absolute;top:6px;right:6px;display:flex;gap:4px;opacity:0;transition:opacity var(--dur-out) var(--ease)}
+.sheet figure.pimg:hover .pimgbar,.sheet figure.pimg:focus-within .pimgbar{opacity:1}
+@media(pointer:coarse){.sheet .pimgbar{opacity:1}}
+.sheet .pimgbar button{min-height:32px;min-width:32px;padding:0 10px;border:1px solid #0002;border-radius:8px;background:#fffffff0;color:#111;font:600 13px system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 3px #0002}
+.sheet .pgrip{cursor:grab;touch-action:none}
+.sheet figure.dragging{opacity:.35}.sheet figure.landed img{outline:3px solid var(--primary);transition:outline-color .6s}
+.sheet .islot{display:none;height:0;margin:0;border-radius:8px;border:2px dashed transparent;color:#777;font:600 12px system-ui,sans-serif;text-align:center}
+body.imgdrag .sheet .islot{display:grid;place-items:center;height:30px;margin:6px 0;border-color:#c9c9c4;background:#f6f6f3}
+body.imgdrag .sheet .islot.over{border-color:#b39b00;background:#fff7c2;color:#111;height:44px}
+body.imgdrag{cursor:grabbing;user-select:none;-webkit-user-select:none}
+.imgghost{position:fixed;left:0;top:0;z-index:60;width:120px;max-height:90px;object-fit:cover;border-radius:8px;box-shadow:var(--sh-pop);pointer-events:none;opacity:.9}
 .optbody{border-top:1px solid var(--line)}
 .ent{background:var(--well);border-radius:var(--r-card);padding:var(--s1)}    /* R1: 16 − 8 = Feld 8 */
 .top{border-top:1px solid var(--edge)}
@@ -574,7 +598,7 @@ details[open]::details-content{block-size:auto}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.48',APP_DATE='15.12.2026';
+const APP_VERSION='1.49',APP_DATE='15.12.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -591,6 +615,42 @@ const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
 const fmtD=s=>{if(!s)return'';const d=new Date(s+'T00:00');return isNaN(d)?s:d.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})};
 const fmtS=s=>{if(!s)return'';const d=new Date(s+'T00:00');return isNaN(d)?s:d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})};
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+/* ---------- Bilder: Datei in IndexedDB, Angaben (Unterschrift, Position) im Protokoll; Position = Stelle im Bericht ---------- */
+const IMGURL={},imgKey=id=>'img-'+id;
+async function imgBlob(id){try{return await IDB.get(imgKey(id))}catch(_){return null}}
+async function imgURL(id){if(IMGURL[id])return IMGURL[id];const b=await imgBlob(id);return b?(IMGURL[id]=URL.createObjectURL(b)):''}
+function imgHydrate(root){if(!root)return;root.querySelectorAll('img[data-img]:not([src])').forEach(async el=>{const u=await imgURL(el.dataset.img);if(u)el.src=u;else{const f=el.closest('figure,.itile');if(f)f.classList.add('miss')}})}
+const ensureTopIds=p=>(p.tops||[]).forEach(t=>{if(!t.id)t.id=nid()});
+function imgSlots(p){ensureTopIds(p);const M=MO(p),L=[['head','Nach den Kopfdaten']];if(sumBody(p.zusammenfassung))L.push(['sum','Nach der Zusammenfassung']);
+  if(hasTops(p))p.tops.forEach((t,i)=>L.push(['top:'+t.id,`${M.topChip} ${i+1} · ${t.titel||'Ohne Titel'}`]));if(tasksOf(p).length)L.push(['tasks','Nach „'+M.tasksSum+'“']);L.push(['end','Anhang am Ende']);return L}
+const imgPos=(p,b,S)=>(S||imgSlots(p)).some(x=>x[0]===b.pos)?b.pos:'end';
+/* Reihenfolge im Bericht (für Abbildungsnummern und ▲/▼) */
+function imgOrder(p){const S=imgSlots(p),B=p.bilder||[],out=[];S.forEach(([k])=>B.forEach(b=>{if(imgPos(p,b,S)===k)out.push(b)}));return out}
+function figHTML(p,pos,o){o=o||{};const S=imgSlots(p),ord=imgOrder(p),L=(p.bilder||[]).filter(b=>imgPos(p,b,S)===pos);
+  const f=L.map(b=>{const n=ord.indexOf(b)+1,src=o.img?o.img(b.id):null;
+    return `<figure class="pimg" data-id="${esc(b.id)}">${o.edit?`<div class="pimgbar"><button class="pgrip" type="button" aria-label="Abbildung ${n} verschieben">⠿ Verschieben</button><button type="button" data-a="imgUp" data-id="${esc(b.id)}" aria-label="Abbildung ${n} nach oben">▲</button><button type="button" data-a="imgDown" data-id="${esc(b.id)}" aria-label="Abbildung ${n} nach unten">▼</button></div>`:''}<img data-img="${esc(b.id)}" alt="${esc(b.cap||b.name||'Bild')}"${src!=null?` src="${src}"`:''}><figcaption>Abbildung ${n}${b.cap?': '+esc(b.cap):''}</figcaption></figure>`}).join('');
+  return f+(o.edit?`<div class="islot" data-pos="${esc(pos)}" aria-hidden="true"><span>Hier ablegen</span></div>`:'')}
+async function imgPrep(file){let bmp=null;try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(_){
+    bmp=await new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{res(im);setTimeout(()=>URL.revokeObjectURL(u),1000)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Format wird hier nicht unterstützt'))};im.src=u})}
+  const W0=bmp.width||bmp.naturalWidth,H0=bmp.height||bmp.naturalHeight,sc=Math.min(1,2000/Math.max(W0,H0)),w=Math.max(1,Math.round(W0*sc)),h=Math.max(1,Math.round(H0*sc));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),png=/png|gif/.test(file.type);if(!png){g.fillStyle='#fff';g.fillRect(0,0,w,h)}g.drawImage(bmp,0,0,w,h);if(bmp.close)bmp.close();
+  let blob=await new Promise(r=>c.toBlob(r,png?'image/png':'image/jpeg',.86));
+  if(png&&blob&&blob.size>1.5e6){g.globalCompositeOperation='destination-over';g.fillStyle='#fff';g.fillRect(0,0,w,h);blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.86))}
+  if(!blob)throw new Error('Bild konnte nicht umgewandelt werden');return{blob,w,h}}
+async function imgAdd(files,pos){const p=cur;p.bilder=p.bilder||[];let n=0;
+  for(const f of files){if(!/^image\//.test(f.type)&&!/\.(jpe?g|png|webp|gif|heic|heif|bmp)$/i.test(f.name||''))continue;
+    try{const r=await imgPrep(f),id=nid();await IDB.put(imgKey(id),r.blob);p.bilder.push({id,name:f.name||'Bild',w:r.w,h:r.h,cap:'',pos:pos||'end',kb:Math.round(r.blob.size/1024)});n++;
+      log('info',`Bild hinzugefügt: ${f.name||'aus Zwischenablage'} (${r.w}×${r.h} px, ${Math.round(r.blob.size/1024)} KB)`)}
+    catch(x){log('warn',`Bild nicht lesbar: ${f.name||''} – ${(x&&x.message)||x}`);toast('Bild nicht lesbar: '+(f.name||''))}}
+  if(n){changed();lsSave();renderForm();toast(n===1?'Bild hinzugefügt – Position wählen oder im Bericht verschieben':n+' Bilder hinzugefügt')}return n}
+function imgMove(p,id,dir){const S=imgSlots(p),B=p.bilder||[],b=B.find(x=>x.id===id);if(!b)return;const pos=imgPos(p,b,S),same=B.filter(x=>imgPos(p,x,S)===pos),i=same.indexOf(b),si=S.findIndex(x=>x[0]===pos);
+  if(dir<0&&i>0){const o=same[i-1],a=B.indexOf(o),c=B.indexOf(b);B[a]=b;B[c]=o}
+  else if(dir>0&&i<same.length-1){const o=same[i+1],a=B.indexOf(o),c=B.indexOf(b);B[a]=b;B[c]=o}
+  else{const nk=S[si+dir];if(!nk)return false;b.pos=nk[0];B.splice(B.indexOf(b),1);const tgt=B.filter(x=>imgPos(p,x,S)===nk[0]);if(dir>0&&tgt.length)B.splice(B.indexOf(tgt[0]),0,b);else if(dir<0&&tgt.length)B.splice(B.indexOf(tgt[tgt.length-1])+1,0,b);else B.push(b)}
+  return true}
+function imgDel(p,id){const b=(p.bilder||[]).find(x=>x.id===id);if(!b)return;p.bilder=p.bilder.filter(x=>x!==b);IDB.del(imgKey(id)).catch(()=>{});if(IMGURL[id]){URL.revokeObjectURL(IMGURL[id]);delete IMGURL[id]}log('info','Bild entfernt: '+(b.cap||b.name))}
+const blobDataURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
+async function imgDataMap(p){const m={};for(const b of p.bilder||[]){const x=await imgBlob(b.id);if(x)m[b.id]=await blobDataURL(x)}return m}
 const clone=o=>JSON.parse(JSON.stringify(o));
 const TYP={I:'Info',B:'Beschluss',A:'Aufgabe',K:'Kernaussage',D:'Definition',F:'Offene Frage',N:'Norm',S:'Streitstand',R:'Rechtsprechung',T:'Klausurtipp',P:'Prüfungshinweis'};
 const MODES={
@@ -1055,7 +1115,13 @@ function preApply(f,v){const p=cur;freshFromSample(p);v=String(v||'').trim();
 function preStore(k,v){v=String(v||'').trim();if(!v)return;const S=preGet();S[k]=S[k]||[];if(!S[k].includes(v)){S[k].push(v);S[k].sort((a,b)=>a.localeCompare(b,'de'))}prePut(S)}
 function vorgTxt(p){const F=preFields(p).filter(([f])=>!(f==='titel'&&p.titelAuto)).map(([f,l])=>[l,preVal(p,f)]).filter(x=>x[1]);
   return F.length?`\nFeststehende Angaben (vom Nutzer vorgegeben – unverändert übernehmen, in Kopfdaten bzw. Eckdaten eintragen und zum Korrigieren falsch erkannter Namen nutzen):\n${F.map(([l,v])=>`- ${l}: ${v}`).join('\n')}`:''}
-function renderForm(){
+function imgStripHTML(p){const B=p.bilder||[];if(!B.length)return'';const S=imgSlots(p),ord=imgOrder(p);
+  return `<div class="imgstrip" aria-label="Bilder im Bericht"><div class="ishead"><b>Bilder im Bericht (${B.length})</b><span class="hint">Stelle hier wählen oder in „Vorschau &amp; Export“ mit ⠿ an die passende Stelle ziehen</span></div>
+  <div class="itiles">${ord.map(b=>`<div class="itile" data-id="${esc(b.id)}"><div class="ithumb"><img data-img="${esc(b.id)}" alt="${esc(b.cap||b.name)}"><em>${ord.indexOf(b)+1}</em></div>
+    <div class="itf"><input data-icap="${esc(b.id)}" value="${esc(b.cap||'')}" placeholder="Bildunterschrift (optional)" aria-label="Bildunterschrift Abbildung ${ord.indexOf(b)+1}">
+    <select data-ipos="${esc(b.id)}" aria-label="Stelle im Bericht">${S.map(([k,l])=>`<option value="${esc(k)}"${imgPos(p,b,S)===k?' selected':''}>${esc(l)}</option>`).join('')}</select></div>
+    <button class="btn sm ico" type="button" data-a="imgDel" data-id="${esc(b.id)}" aria-label="Abbildung ${ord.indexOf(b)+1} entfernen" title="Bild entfernen">✕</button></div>`).join('')}</div></div>`}
+function renderForm(){setTimeout(()=>imgHydrate(document.querySelector('.imgstrip')),0);
   if(typeof editing!=='undefined'&&editing&&document.getElementById('trans'))saveEdits();
   const p=cur,an=p.teilnehmer.filter(t=>t.name&&t.status==='anwesend').length,M=MO(p),lec=isLec(p),unk=k=>(p.unbekannt||[]).includes(k)?'nicht genannt':'';
   $('#form').innerHTML=`${p.beispiel?'<p class="note">Beispielinhalt. Mit „Neu“ beginnst du ein leeres Protokoll, dieses kannst du löschen.</p>':''}
@@ -1067,8 +1133,10 @@ function renderForm(){
     <div class="capture" role="group" aria-label="Text erfassen">
       ${(()=>{const c=capState(p);return `<button class="cap mic${c.txt?' has':''}" data-a="mic" data-t="diktat" data-cap="1">${capMic()}</button>
       ${recSupported()?`<button class="cap recgo${c.nRec&&!recM?' has':''}" data-a="recGo"${recM?' disabled':''}>${recM?'<b>● Aufnahme läuft</b><small>siehe unten</small>':capRec(c)}</button>`:''}
-      <label class="cap${c.nFile?' has':''}">${capFile(c)}<input type="file" id="audioIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label>`})()}
+      <label class="cap${c.nFile?' has':''}">${capFile(c)}<input type="file" id="audioIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label>
+      <label class="cap img${(p.bilder||[]).length?' has':''}">${capImg((p.bilder||[]).length)}<input type="file" id="imgIn" accept="image/*" multiple hidden></label>`})()}
     </div>
+    ${imgStripHTML(p)}
     ${vuHTML()}
     ${recBarHTML()}
     <textarea data-p="diktat" rows="7" aria-label="Eingabetext" placeholder="${lec?'Abschrift oder Stichpunkte …':'z. B.: Zu TOP 1 Prüfstand: Klimakammer ist geliefert, Inbetriebnahme läuft. Aufgabe für Frau Hoffmann: Thermoelemente bis Freitag nachbestellen. Beschluss: M2 wird um zwei Wochen verschoben …'}">${esc(p.diktat||'')}</textarea>
@@ -1148,7 +1216,7 @@ const mdHTML=s=>{const out=[];let ul=false,pa=[];const flushP=()=>{if(pa.length)
   flushP();if(ul)out.push('</ul>');return out.join('')};
 const hasTops=p=>p.tops.some(t=>t.titel||(t.notiz||'').trim()||t.eintraege.some(e=>e.text));
 const para=s=>esc(s).split(/\n{2,}/).map(b=>`<p>${b.replace(/\n/g,'<br>')}</p>`).join('');
-function protoHTML(p){
+function protoHTML(p,o){o=o||{};const FG=pos=>figHTML(p,pos,o);
   const tn=p.teilnehmer.filter(t=>t.name),ts=tasksOf(p),td=today();
   const zeit=[p.beginn,p.ende].filter(Boolean).join(' – ')+(p.beginn?' Uhr':'');
   const M=MO(p),meta=[['Datum',fmtD(p.datum)],['Zeit',zeit],['Ort',p.ort],[M.lead,p.leitung],['Veranstaltung',isLec(p)?p.veranstaltung:''],['Rechtsgebiet',isLegal(p)?p.rechtsgebiet:''],[M.rec,p.protokoll],['Verteiler',M.showVt?p.verteiler:'']].filter(r=>r[1]);
@@ -1156,13 +1224,15 @@ function protoHTML(p){
   return `<p class="sub">${M.doc}${p.art?' · '+esc(p.art):''}</p><h1>${esc(p.titel||'Ohne Titel')}</h1>
   <table class="meta"><colgroup><col style="width:24%"><col></colgroup>${meta.map(r=>`<tr><th>${r[0]}</th><td>${esc(r[1])}</td></tr>`).join('')}</table>
   ${tn.length&&M.showTn?`<h2>Teilnehmende</h2><table class="stack fx"><colgroup><col style="width:36%"><col style="width:42%"><col style="width:22%"></colgroup><thead><tr><th>Name</th><th>Funktion</th><th>Status</th></tr></thead><tbody>${tn.map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.org)}</td><td>${esc(t.status)}</td></tr>`).join('')}</tbody></table>`:''}
-  ${sumBody(p.zusammenfassung)?`<h2>Zusammenfassung</h2>${mdHTML(sumBody(p.zusammenfassung))}`:''}
+  ${FG('head')}
+  ${sumBody(p.zusammenfassung)?`<h2>Zusammenfassung</h2>${mdHTML(sumBody(p.zusammenfassung))}${FG('sum')}`:''}
   ${hasTops(p)?`<h2>${M.topSec}</h2><ol>${p.tops.map(t=>`<li>${esc(t.titel||'Ohne Titel')}</li>`).join('')}</ol>
   <h2>${M.verlauf}</h2><p class="leg">${esc(legend(p))}</p>`:''}
   ${(hasTops(p)?p.tops:[]).map((t,i)=>`<h3>${M.topChip} ${i+1} · ${esc(t.titel||'Ohne Titel')}</h3>${t.verantw&&!isLec(p)?`<p class="who">Verantwortlich: ${esc(t.verantw)}</p>`:''}${para(t.notiz)}
-   ${t.eintraege.filter(e=>e.text).length?`<table class="stack fx"><colgroup><col style="width:8%"><col style="width:58%"><col style="width:20%"><col style="width:14%"></colgroup><thead><tr><th>Art</th><th>Inhalt</th><th>Wer</th><th>Bis</th></tr></thead><tbody>${t.eintraege.filter(e=>e.text).map(e=>`<tr><td class="k">${e.typ}</td><td>${esc(e.text)}</td><td>${e.typ==='A'?esc(e.wer):''}</td><td class="nw">${e.typ==='A'?esc(fmtS(e.bis)):''}</td></tr>`).join('')}</tbody></table>`:''}`).join('')}
-  ${ts.length?`<h2>${M.tasksSum}</h2><table class="stack fx"><colgroup><col style="width:8%"><col style="width:44%"><col style="width:20%"><col style="width:14%"><col style="width:14%"></colgroup><thead><tr><th>Nr.</th><th>${M.taskCol}</th><th>Wer</th><th>Bis</th><th>Status</th></tr></thead><tbody>${ts.map(t=>{const late=!t.erledigt&&t.bis&&t.bis<td;return `<tr><td class="nw">${t.nr}</td><td>${esc(t.text)}</td><td>${esc(t.wer)}</td><td class="nw">${esc(fmtS(t.bis))}</td><td class="${late?'late':''}">${t.erledigt?'erledigt':late?'überfällig':'offen'}</td></tr>`}).join('')}</tbody></table>`:''}
+   ${t.eintraege.filter(e=>e.text).length?`<table class="stack fx"><colgroup><col style="width:8%"><col style="width:58%"><col style="width:20%"><col style="width:14%"></colgroup><thead><tr><th>Art</th><th>Inhalt</th><th>Wer</th><th>Bis</th></tr></thead><tbody>${t.eintraege.filter(e=>e.text).map(e=>`<tr><td class="k">${e.typ}</td><td>${esc(e.text)}</td><td>${e.typ==='A'?esc(e.wer):''}</td><td class="nw">${e.typ==='A'?esc(fmtS(e.bis)):''}</td></tr>`).join('')}</tbody></table>`:''}${FG('top:'+t.id)}`).join('')}
+  ${ts.length?`<h2>${M.tasksSum}</h2><table class="stack fx"><colgroup><col style="width:8%"><col style="width:44%"><col style="width:20%"><col style="width:14%"><col style="width:14%"></colgroup><thead><tr><th>Nr.</th><th>${M.taskCol}</th><th>Wer</th><th>Bis</th><th>Status</th></tr></thead><tbody>${ts.map(t=>{const late=!t.erledigt&&t.bis&&t.bis<td;return `<tr><td class="nw">${t.nr}</td><td>${esc(t.text)}</td><td>${esc(t.wer)}</td><td class="nw">${esc(fmtS(t.bis))}</td><td class="${late?'late':''}">${t.erledigt?'erledigt':late?'überfällig':'offen'}</td></tr>`}).join('')}</tbody></table>${FG('tasks')}`:''}
   ${nx.datum?`<h2>Nächster Termin</h2><p>${esc(fmtD(nx.datum))}${nx.zeit?', '+esc(nx.zeit)+' Uhr':''}${nx.ort?', '+esc(nx.ort):''}</p>`:''}
+  ${(p.bilder||[]).some(b=>imgPos(p,b)==='end')?`<h2>Anhang</h2>`:''}${FG('end')}
   <p class="foot" style="margin-top:28px">${M.rec}: ${esc(p.protokoll||'–')} · erstellt am ${esc(fmtS(today()))}</p>`;
 }
 function protoMD(p){
@@ -1178,12 +1248,14 @@ function protoMD(p){
     t.eintraege.filter(e=>e.text).forEach(e=>L.push(`- **${TL(p,e.typ)}:** ${e.text}${e.typ==='A'?` — ${e.wer||'offen'}${e.bis?', bis '+fmtS(e.bis):''}${e.erledigt?' ✓':''}`:''}`))});
   if(ts.length){L.push('',`## ${M.tasksSum}`,'',`| Nr. | ${M.taskCol} | Wer | Bis | Status |`,'|---|---|---|---|---|');ts.forEach(t=>L.push(`| ${t.nr} | ${c(t.text)} | ${c(t.wer)} | ${fmtS(t.bis)} | ${t.erledigt?'erledigt':'offen'} |`))}
   if(nx.datum)L.push('','## Nächster Termin','',`${fmtD(nx.datum)}${nx.zeit?', '+nx.zeit+' Uhr':''}${nx.ort?', '+nx.ort:''}`);
+  {const ord=imgOrder(p);if(ord.length){L.push('','## Abbildungen','');ord.forEach((b,i)=>L.push(`- Abbildung ${i+1}${b.cap?': '+b.cap:''} (${b.name}, im PDF und in Word enthalten)`))}}
   return L.join('\n')+'\n';
 }
-const EXCSS='body{font-family:Arial,Helvetica,sans-serif;font-size:11pt;line-height:1.4;color:#111;max-width:800px;margin:24px auto;padding:0 16px}h1{font-size:20pt;margin:0 0 14px}.sub{font-size:10pt;font-weight:bold;color:#555;margin:0 0 4px}h2{font-size:13pt;border-bottom:1.5pt solid #111;padding-bottom:2pt;margin:18pt 0 6pt}h3{font-size:11.5pt;margin:12pt 0 3pt}table{width:100%;border-collapse:collapse;margin:4pt 0 8pt;table-layout:fixed}th,td{border:1px solid #999;padding:4pt 6pt;text-align:left;vertical-align:top;font-size:10pt}th{background:#ececea}.k{text-align:center;font-weight:bold}.who,.leg,.foot{color:#555;font-size:9.5pt}.late{color:#b3261e;font-weight:bold}.meta th{width:auto}td{overflow-wrap:anywhere}';
-const docHTML=p=>`<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>${esc('Protokoll '+(p.titel||''))}</title><style>${EXCSS}</style></head><body>${protoHTML(p)}</body></html>`;
+const EXCSS='figure{margin:10pt 0;text-align:center;page-break-inside:avoid}figure img{max-width:100%;max-height:15cm}figcaption{font-size:9.5pt;color:#555;margin-top:3pt}body{font-family:Arial,Helvetica,sans-serif;font-size:11pt;line-height:1.4;color:#111;max-width:800px;margin:24px auto;padding:0 16px}h1{font-size:20pt;margin:0 0 14px}.sub{font-size:10pt;font-weight:bold;color:#555;margin:0 0 4px}h2{font-size:13pt;border-bottom:1.5pt solid #111;padding-bottom:2pt;margin:18pt 0 6pt}h3{font-size:11.5pt;margin:12pt 0 3pt}table{width:100%;border-collapse:collapse;margin:4pt 0 8pt;table-layout:fixed}th,td{border:1px solid #999;padding:4pt 6pt;text-align:left;vertical-align:top;font-size:10pt}th{background:#ececea}.k{text-align:center;font-weight:bold}.who,.leg,.foot{color:#555;font-size:9.5pt}.late{color:#b3261e;font-weight:bold}.meta th{width:auto}td{overflow-wrap:anywhere}';
+const docHTML=(p,m)=>`<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>${esc('Protokoll '+(p.titel||''))}</title><style>${EXCSS}</style></head><body>${protoHTML(p,{img:id=>(m&&m[id])||''})}</body></html>`;
+const docHTMLA=async p=>docHTML(p,await imgDataMap(p));
 const fname=(p,ext)=>`Protokoll_${p.datum||'ohne-Datum'}_${(p.titel||'').replace(/[^\wäöüÄÖÜß-]+/g,'_').replace(/^_|_$/g,'').slice(0,50)||'ohne-Titel'}.${ext}`;
-function renderOut(){$('#sheet').innerHTML=protoHTML(cur);zoomApply()}
+function renderOut(){const sh=$('#sheet');sh.innerHTML=protoHTML(cur,{edit:true});imgHydrate(sh);zoomApply()}
 /* ---------- Zoom der Vorschau (unten rechts, wie in Word/Acrobat) ---------- */
 const ZK='protokolle.zoom',ZSTEPS=[25,33,50,67,75,80,90,100,110,125,150,175,200,250,300],PAGEW=794;
 let zoomMode=(()=>{try{const v=localStorage.getItem(ZK);return v==='fit'?'fit':v&&+v?+v:'auto'}catch(_){return'auto'}})();
@@ -1209,7 +1281,7 @@ async function save(name,text,mime){
 async function copy(kind){
   const md=protoMD(cur);
   try{
-    if(kind==='html'&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([docHTML(cur)],{type:'text/html'}),'text/plain':new Blob([md],{type:'text/plain'})})]);toast('Formatiert kopiert – in Word oder Outlook einfügen');log('ok','Protokoll formatiert in die Zwischenablage kopiert')}
+    if(kind==='html'&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'text/html':docHTMLA(cur).then(h=>new Blob([h],{type:'text/html'})),'text/plain':new Blob([md],{type:'text/plain'})})]);toast('Formatiert kopiert – in Word oder Outlook einfügen');log('ok','Protokoll formatiert in die Zwischenablage kopiert')}
     else{await navigator.clipboard.writeText(md);toast('Als Text kopiert');log('ok','Protokoll als Text kopiert')}
   }catch(e){toast('Kopieren nicht erlaubt in dieser Ansicht');log('warn','Kopieren fehlgeschlagen: '+((e&&e.message)||e))}
 }
@@ -1572,6 +1644,9 @@ async function makePDF(p){
     if(hd){ensure(hd.h+30);draw(hd,true)}
     rows.forEach(r=>draw(prep(r),false));y-=8;
   };
+  const EMB={},ORD=imgOrder(p),SL=imgSlots(p);for(const b of ORD){const x=await imgBlob(b.id);if(!x)continue;try{const by=new Uint8Array(await x.arrayBuffer());EMB[b.id]=/png/.test(x.type)?await doc.embedPng(by):await doc.embedJpg(by)}catch(e){log('warn','Bild im PDF übersprungen: '+(b.cap||b.name))}}
+  const figs=pos=>{for(const b of ORD){if(imgPos(p,b,SL)!==pos||!EMB[b.id])continue;const im=EMB[b.id],sc=Math.min(CW/im.width,330/im.height,1.6),w=im.width*sc,h=im.height*sc,cap=`Abbildung ${ORD.indexOf(b)+1}${b.cap?': '+b.cap:''}`,cl=wrap(cap,F,9,CW);
+    y-=6;ensure(h+cl.length*12+10);page.drawImage(im,{x:M+(CW-w)/2,y:y-h,width:w,height:h});y-=h+4;cl.forEach(l=>{const tw=F.widthOfTextAtSize(l,9);page.drawText(l,{x:M+(CW-tw)/2,y:y-9,size:9,font:F,color:grey});y-=12});y-=6}};
   const td=today(),ts=tasksOf(p),nx=p.naechster||{};
   const MM=MO(p);text(MM.doc+(p.art?' · '+p.art:''),{f:B,s:10,c:grey,gap:2});
   text(p.titel||'Ohne Titel',{f:B,s:20,lh:1.2,gap:10});
@@ -1580,11 +1655,12 @@ async function makePDF(p){
   if(meta.length)table([{w:.24},{w:.76}],meta.map(r=>[{t:r[0],b:true,bg:true},r[1]]),false);
   const tn=p.teilnehmer.filter(t=>t.name);
   if(tn.length&&MM.showTn){h2('Teilnehmende');table([{t:'Name',w:.36},{t:'Funktion',w:.42},{t:'Status',w:.22}],tn.map(t=>[t.name,t.org,t.status]))}
+  figs('head');
   if(sumBody(p.zusammenfassung)){h2('Zusammenfassung');
     for(const raw of sumBody(p.zusammenfassung).split('\n')){const l=raw.trim();if(!l){y-=4;continue}
       if(/^#{1,4}\s+/.test(l))h3(l.replace(/^#{1,4}\s+/,'').replace(/\*\*/g,''));
       else if(/^[-*•]\s+/.test(l)){const t=l.replace(/^[-*•]\s+/,'').replace(/\*\*/g,'');const lines=wrap(t,F,10.5,CW-16);lines.forEach((ln,k)=>{ensure(10.5*1.38);if(!k)page.drawText('•',{x:M+3,y:y-10.5,size:10.5,font:F,color:ink});page.drawText(ln,{x:M+16,y:y-10.5,size:10.5,font:F,color:ink});y-=10.5*1.38});y-=2}
-      else text(l.replace(/\*\*/g,''),{gap:3})}}
+      else text(l.replace(/\*\*/g,''),{gap:3})}figs('sum')}
   if(hasTops(p)){h2(MM.topSec);p.tops.forEach((t,i)=>text(`${i+1}.  ${t.titel||'Ohne Titel'}`,{x:M+6,gap:1}));
   h2(MM.verlauf);text(legend(p),{s:9,c:grey,gap:2})}
   (hasTops(p)?p.tops:[]).forEach((t,i)=>{
@@ -1593,9 +1669,11 @@ async function makePDF(p){
     t.notiz.trim().split(/\n{2,}/).filter(Boolean).forEach(pa=>text(pa,{gap:5}));
     const es=t.eintraege.filter(e=>e.text);
     if(es.length){y-=2;table([{t:'Art',w:.08,c:true},{t:'Inhalt',w:.58},{t:'Wer',w:.2},{t:'Bis',w:.14}],es.map(e=>[{t:e.typ,b:true},e.text,e.typ==='A'?e.wer:'',e.typ==='A'?fmtS(e.bis):'']))}
+    figs('top:'+t.id);
   });
-  if(ts.length){h2(MM.tasksSum);table([{t:'Nr.',w:.08},{t:MM.taskCol,w:.44},{t:'Wer',w:.2},{t:'Bis',w:.14},{t:'Status',w:.14}],ts.map(t=>{const late=!t.erledigt&&t.bis&&t.bis<td;return[t.nr,t.text,t.wer,fmtS(t.bis),{t:t.erledigt?'erledigt':late?'überfällig':'offen',b:!!late,col:late?red:ink}]}))}
+  if(ts.length){h2(MM.tasksSum);table([{t:'Nr.',w:.08},{t:MM.taskCol,w:.44},{t:'Wer',w:.2},{t:'Bis',w:.14},{t:'Status',w:.14}],ts.map(t=>{const late=!t.erledigt&&t.bis&&t.bis<td;return[t.nr,t.text,t.wer,fmtS(t.bis),{t:t.erledigt?'erledigt':late?'überfällig':'offen',b:!!late,col:late?red:ink}]}));figs('tasks')}
   if(nx.datum){h2('Nächster Termin');text(`${fmtD(nx.datum)}${nx.zeit?', '+nx.zeit+' Uhr':''}${nx.ort?', '+nx.ort:''}`)}
+  if(ORD.some(b=>imgPos(p,b,SL)==='end'&&EMB[b.id])){h2('Anhang');figs('end')}
   y-=18;text(`${MM.rec}: ${p.protokoll||'–'} · erstellt am ${fmtS(td)}`,{s:9,c:grey});
   const pages=doc.getPages(),foot=san(`${MM.doc} ${p.titel||''} · ${fmtS(p.datum)}`);
   pages.forEach((pg,i)=>{const r=san(`Seite ${i+1} von ${pages.length}`);pg.drawLine({start:{x:M,y:44},end:{x:W-M,y:44},thickness:.5,color:lineC});pg.drawText(wrap(foot,F,8,CW-90)[0],{x:M,y:32,size:8,font:F,color:grey});pg.drawText(r,{x:W-M-F.widthOfTextAtSize(r,8),y:32,size:8,font:F,color:grey})});
@@ -1659,6 +1737,7 @@ const isRecX=x=>x.src==='rec'||(!x.src&&/^Aufnahme \d/.test(x.name||''));
 function capState(p){const L=allRecs(p);return{txt:!!(p&&(p.diktat||'').trim()),nRec:L.filter(isRecX).length,nFile:L.filter(x=>!isRecX(x)).length}}
 const capMic=()=>{const c=capState(cur);return c.txt?'<b>🎙 Weiter diktieren</b><small><span class="capok">✓ Text vorhanden</span> · wird angehängt</small>':'<b>🎙 Live-Diktat</b><small>Spracherkennung des Geräts</small>'};
 const capRec=c=>c.nRec?`<b>⏺ Weitere Aufnahme</b><small><span class="capok">✓ ${c.nRec===1?'1 Aufnahme':c.nRec+' Aufnahmen'} vorhanden</span> · wird ergänzt</small>`:'<b>⏺ Aufnehmen</b><small>Whisper · offline · mit Ton</small>';
+const capImg=n=>n?`<b>🖼 Weitere Bilder</b><small><span class="capok">✓ ${n===1?'1 Bild':n+' Bilder'} im Bericht</span> · verschiebbar</small>`:'<b>🖼 Bilder</b><small>Fotos, Skizzen, Screenshots</small>';
 const capFile=c=>c.nFile?`<b>🎵 Weitere Audiodatei</b><small><span class="capok">✓ ${c.nFile===1?'1 Datei':c.nFile+' Dateien'} vorhanden</span> · wird ergänzt</small>`:'<b>🎵 Audiodatei</b><small>MP3, M4A, WAV abschreiben</small>';
 function micUI(){document.querySelectorAll('[data-a=mic]').forEach(b=>{const on=listening&&b.dataset.t===dictP;b.classList.toggle('on',on);if(b.dataset.cap){b.innerHTML=on?'<b>■ Diktat stoppen</b><small>hört zu …</small>':capMic();b.classList.toggle('has',!on&&capState(cur).txt)}else b.textContent=on?'■ Diktat stoppen':b.dataset.l0})}
 /* ---------- Ereignisse ---------- */
@@ -1712,7 +1791,7 @@ app.addEventListener('click',e=>{
   if(a==='kiForm'&&ki)return kiForm(i,b);
   if(a==='kiExt'&&ki)return kiExt(i,b);
   const x=b.dataset.x;
-  if(x){({pdf:()=>pdf(b),doc:()=>save(fname(cur,'doc'),docHTML(cur),'application/msword'),html:()=>save(fname(cur,'html'),docHTML(cur),'text/html'),md:()=>save(fname(cur,'md'),protoMD(cur),'text/markdown'),json:()=>save(fname(cur,'json'),JSON.stringify(cur,null,2),'application/json'),copyhtml:()=>copy('html'),copymd:()=>copy('md')}[x]||(()=>{}))();return}
+  if(x){({pdf:()=>pdf(b),doc:async()=>save(fname(cur,'doc'),await docHTMLA(cur),'application/msword'),html:async()=>save(fname(cur,'html'),await docHTMLA(cur),'text/html'),md:()=>save(fname(cur,'md'),protoMD(cur),'text/markdown'),json:()=>save(fname(cur,'json'),JSON.stringify(cur,null,2),'application/json'),copyhtml:()=>copy('html'),copymd:()=>copy('md')}[x]||(()=>{}))();return}
   let focus=null;
   if(a==='addTn'){cur.teilnehmer.push({name:'',org:'',status:'anwesend'});focus=`teilnehmer.${cur.teilnehmer.length-1}.name`}
   else if(a==='delTn')cur.teilnehmer.splice(i,1);
@@ -1744,7 +1823,7 @@ const bDel=$('#bDel');let delT;
 bDel.addEventListener('click',()=>{
   if(bDel.dataset.sure!=='1'){bDel.dataset.sure='1';bDel.querySelector('.lbl').textContent='Wirklich löschen?';bDel.classList.add('warn');clearTimeout(delT);delT=setTimeout(()=>{bDel.dataset.sure='';bDel.querySelector('.lbl').textContent='Löschen';bDel.classList.remove('warn')},3500);return}
   clearTimeout(delT);bDel.dataset.sure='';bDel.querySelector('.lbl').textContent='Löschen';bDel.classList.remove('warn');
-  const id=cur.id;{allRecs(docs[id]).concat((docs[id]&&docs[id].derived)||[]).forEach(au=>{if(au&&au.id)IDB.del(au.id).catch(()=>{})})}delete docs[id];lsSave();coll&&remote(id);
+  const id=cur.id;{allRecs(docs[id]).concat((docs[id]&&docs[id].derived)||[]).forEach(au=>{if(au&&au.id)IDB.del(au.id).catch(()=>{})});((docs[id]&&docs[id].bilder)||[]).forEach(b=>IDB.del(imgKey(b.id)).catch(()=>{}))}delete docs[id];lsSave();coll&&remote(id);
   const rest=Object.values(docs).sort((a,b)=>b.updated-a.updated);
   if(rest.length)open(rest[0].id);else add(blank());toast('Protokoll gelöscht');log('info','Protokoll gelöscht');
 });
@@ -2468,7 +2547,36 @@ async function transcribe(file,opt){opt=opt||{};
   }finally{asrBusy=false;busyClear();keepAwake('asr',false)}
 }
 $('#asrStop').addEventListener('click',()=>{asrCancel=true;if(asrW){asrW.terminate();asrW=null}asrState={status:'nicht geladen',model:'',dev:'',lib:''};asrStatus();if(asrRej){asrRej(new Error('cancel'));asrRej=null}});
-app.addEventListener('change',e=>{if(e.target.id==='audioIn'){const f=e.target.files[0];e.target.value='';if(f)transcribe(f)}});
+app.addEventListener('change',e=>{if(e.target.id==='audioIn'){const f=e.target.files[0];e.target.value='';if(f)transcribe(f)}
+  if(e.target.id==='imgIn'){const fs=[...e.target.files];e.target.value='';if(fs.length)imgAdd(fs)}
+  const ip=e.target.dataset&&e.target.dataset.ipos;if(ip){const b=(cur.bilder||[]).find(x=>x.id===ip);if(b){b.pos=e.target.value;const B=cur.bilder;B.splice(B.indexOf(b),1);B.push(b);changed();lsSave();renderForm();log('info','Bild verschoben: '+(b.cap||b.name)+' → '+(imgSlots(cur).find(x=>x[0]===b.pos)||[0,''])[1])}}});
+app.addEventListener('input',e=>{const ic=e.target.dataset&&e.target.dataset.icap;if(!ic)return;const b=(cur.bilder||[]).find(x=>x.id===ic);if(b){b.cap=e.target.value;changed()}});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a="imgDel"],[data-a="imgUp"],[data-a="imgDown"]');if(!t)return;const id=t.dataset.id,a=t.dataset.a;
+  if(a==='imgDel'){imgDel(cur,id);changed();lsSave();renderForm();toast('Bild entfernt');return}
+  if(imgMove(cur,id,a==='imgUp'?-1:1)!==false){changed();lsSave();renderOut();const f=document.querySelector(`#sheet figure[data-id="${CSS.escape(id)}"] [data-a="${a}"]`);if(f)f.focus({preventScroll:false})}});
+/* Bilder auf die Eingabekarte ziehen oder einfügen (Strg+V) */
+{let dz=0;const card=()=>document.querySelector('.dikt'),hasImg=e=>[...(e.dataTransfer&&e.dataTransfer.items||[])].some(i=>i.kind==='file'&&/^image\//.test(i.type));
+  document.addEventListener('dragenter',e=>{const c=card();if(!c||!c.contains(e.target)||!hasImg(e))return;dz++;c.classList.add('imgdrop')});
+  document.addEventListener('dragleave',e=>{const c=card();if(!c||!c.contains(e.target))return;if(--dz<=0){dz=0;c.classList.remove('imgdrop')}});
+  document.addEventListener('dragover',e=>{const c=card();if(c&&c.contains(e.target)&&hasImg(e)){e.preventDefault();e.dataTransfer.dropEffect='copy'}});
+  document.addEventListener('drop',e=>{const c=card();if(!c||!c.contains(e.target))return;const fs=[...(e.dataTransfer&&e.dataTransfer.files||[])].filter(f=>/^image\//.test(f.type));dz=0;c.classList.remove('imgdrop');if(!fs.length)return;e.preventDefault();imgAdd(fs)});
+  document.addEventListener('paste',e=>{if($('#vEdit').hidden)return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>/^image\//.test(f.type));if(!fs.length)return;e.preventDefault();imgAdd(fs)})}
+/* Bilder im Bericht verschieben: Griff ⠿ ziehen (Maus und Touch), Ablageplätze erscheinen zwischen den Abschnitten */
+{const sh=$('#sheet');let D=null;
+  const end=ok=>{if(!D)return;cancelAnimationFrame(D.raf);document.body.classList.remove('imgdrag');D.fig.classList.remove('dragging');if(D.ghost)D.ghost.remove();
+    const tgt=D.over;sh.querySelectorAll('.islot.over').forEach(x=>x.classList.remove('over'));const id=D.id;D=null;
+    if(ok&&tgt){const b=(cur.bilder||[]).find(x=>x.id===id);if(b){const pos=tgt.dataset.pos,before=tgt.dataset.before;b.pos=pos;const B=cur.bilder;B.splice(B.indexOf(b),1);B.push(b);changed();lsSave();renderOut();
+      log('info','Bild im Bericht verschoben: '+(b.cap||b.name)+' → '+(imgSlots(cur).find(x=>x[0]===pos)||[0,pos])[1]);const f=sh.querySelector(`figure[data-id="${CSS.escape(id)}"]`);if(f){f.classList.add('landed');setTimeout(()=>f.classList.remove('landed'),700)}}}};
+  const near=y=>{let best=null,bd=1e9;sh.querySelectorAll('.islot').forEach(s=>{const r=s.getBoundingClientRect(),d=Math.abs((r.top+r.bottom)/2-y);if(d<bd){bd=d;best=s}});return best};
+  sh.addEventListener('pointerdown',e=>{const g=e.target.closest('.pgrip');if(!g||e.button>0)return;e.preventDefault();const fig=g.closest('figure');
+    D={id:fig.dataset.id,fig,over:null,y:e.clientY,x:e.clientX,raf:0};try{g.setPointerCapture(e.pointerId)}catch(_){}document.body.classList.add('imgdrag');fig.classList.add('dragging');
+    const im=fig.querySelector('img');if(im&&im.src){const gh=document.createElement('img');gh.src=im.src;gh.className='imgghost';gh.alt='';document.body.appendChild(gh);D.ghost=gh}
+    const tick=()=>{if(!D)return;if(D.ghost){D.ghost.style.transform=`translate(${D.x+14}px,${D.y+14}px)`}const o=near(D.y);if(o!==D.over){if(D.over)D.over.classList.remove('over');D.over=o;if(o)o.classList.add('over')}
+      const desk=sh.closest('.desk'),H=innerHeight,edge=70;let dy=0;if(D.y<edge)dy=-Math.ceil((edge-D.y)/5);else if(D.y>H-edge)dy=Math.ceil((D.y-(H-edge))/5);if(dy){if(desk&&desk.scrollHeight>desk.clientHeight+2)desk.scrollTop+=dy;else scrollBy(0,dy)}
+      D.raf=requestAnimationFrame(tick)};D.raf=requestAnimationFrame(tick)});
+  sh.addEventListener('pointermove',e=>{if(!D)return;D.x=e.clientX;D.y=e.clientY});
+  sh.addEventListener('pointerup',()=>end(true));sh.addEventListener('pointercancel',()=>end(false));
+  document.addEventListener('keydown',e=>{if(D&&e.key==='Escape')end(false)})}
 const asrSel=$('#asrModel');try{asrSel.value=asrModel()}catch(_){}
 asrSel.addEventListener('change',()=>{if(IS_IOS&&/small/.test(asrSel.value))setTimeout(()=>toast('Hinweis: „small“ kann auf iPhone/iPad wegen Speichermangel abstürzen – „base“ ist dort stabiler'),300);try{localStorage.setItem(ASRLS,asrSel.value)}catch(_){}if(asrW&&!asrBusy){asrW.terminate();asrW=null;asrState={status:'nicht geladen',model:'',dev:'',lib:''};asrStatus()}toast('Modell gespeichert');log('info','Sprachmodell gewählt: '+asrShort(asrSel.value))});
 /* ---------- Status & Ablaufprotokoll ---------- */
