@@ -339,8 +339,22 @@ aside h2{font-size:17px;margin-bottom:var(--s1)}
 .itf{display:grid;gap:6px;min-width:0}.itf input,.itf select{min-height:34px;font-size:14px;padding:4px 8px;width:100%}
 .itile.miss .ithumb::after{content:"fehlt auf diesem Gerät";position:absolute;inset:0;display:grid;place-items:center;font-size:10px;text-align:center;color:var(--mute)}
 .sheet figure.pimg{position:relative;margin:12px 0;text-align:center;break-inside:avoid}
-.sheet figure.pimg img{max-width:100%;max-height:560px;display:inline-block;border:1px solid #ddd}
+.sheet figure.pimg img{display:block;max-width:100%;height:auto}
 .sheet figure.pimg figcaption{font-size:12.5px;color:#555;margin-top:4px}
+.sheet figure.pimg.sel .pimgwrap{outline:2px solid #b39b00;outline-offset:3px}
+.sheet .pres{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;border-radius:3px;background:#fff;border:2px solid #b39b00;cursor:nwse-resize;touch-action:none;opacity:0;transition:opacity var(--dur-out) var(--ease)}
+.sheet figure.pimg:hover .pres,.sheet figure.pimg.sel .pres{opacity:1}@media(pointer:coarse){.sheet .pres{width:22px;height:22px;right:-11px;bottom:-11px;opacity:1}}
+body.imgresize{cursor:nwse-resize;user-select:none;-webkit-user-select:none}
+.sheet figure.pimg{cursor:pointer}
+.imgp{z-index:41}.ipbody{flex:1 1 auto;overflow:auto;overscroll-behavior:contain;padding:8px 16px 16px;display:grid;gap:4px;align-content:start}
+.ipbody section{padding:12px 0;border-bottom:1px solid var(--line);display:grid;gap:8px}.ipbody section:last-child{border-bottom:0}
+.ipbody h3{margin:0;font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.ipbody .seg{display:flex;flex-wrap:wrap}.ipbody .seg button{flex:1 1 auto;min-height:34px;font-size:13.5px;padding:0 8px}
+.ipbody input[type=text],.ipbody select{width:100%}.ipbody .hint{margin:0;font-size:12.5px}.ipbody .chkrow{margin:0}
+.iprange{display:grid;grid-template-columns:1fr 4em;align-items:center;gap:8px}.iprange output{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+.ipprev{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;padding:8px 0}.ipprev img{width:64px;height:64px;object-fit:cover;border-radius:8px;box-shadow:0 0 0 1px var(--line)}.ipprev small{display:block;color:var(--mute);font-size:12.5px}
+.ithumb{cursor:pointer}
+@media(min-width:1100px){body.imgp-on main{padding-right:calc(min(420px,100vw - 16px) + 16px)}}
 .sheet .pimgbar{position:absolute;top:6px;right:6px;display:flex;gap:4px;opacity:0;transition:opacity var(--dur-out) var(--ease)}
 .sheet figure.pimg:hover .pimgbar,.sheet figure.pimg:focus-within .pimgbar{opacity:1}
 @media(pointer:coarse){.sheet .pimgbar{opacity:1}}
@@ -479,6 +493,10 @@ details[open]::details-content{block-size:auto}
   <select id="pick" aria-label="Protokoll auswählen" hidden></select>
   <div class="dhact"><button class="btn sm" id="bFollow" title="Folgeprotokoll mit Teilnehmenden, Tagesordnung und offenen Aufgaben"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg><span class="lbl">Folgeprotokoll</span></button><button class="btn sm" id="bDel" title="Protokoll löschen"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg><span class="lbl">Löschen</span></button></div>
 </div>
+<aside class="msgp imgp" id="imgPanel" aria-label="Bild formatieren" aria-hidden="true">
+  <div class="mhead"><h2>Bild formatieren</h2><button class="btn sm ico" id="imgPClose" aria-label="Bildformat schließen"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="ipbody" id="imgPBody"></div>
+</aside>
 <aside class="msgp" id="msgPanel" aria-label="Meldungen" aria-hidden="true">
   <div class="mhead"><h2>Meldungen</h2><div class="seg mseg" role="group" aria-label="Filter"><button data-mf="" aria-pressed="true">Alle</button><button data-mf="warn" aria-pressed="false">Warnungen</button><button data-mf="error" aria-pressed="false">Fehler</button></div><button class="btn sm ico" id="msgClose" aria-label="Meldungen schließen"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
   <div class="mlist" id="msgList"></div>
@@ -598,7 +616,7 @@ details[open]::details-content{block-size:auto}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.49',APP_DATE='15.12.2026';
+const APP_VERSION='1.50',APP_DATE='15.12.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -616,7 +634,7 @@ const fmtD=s=>{if(!s)return'';const d=new Date(s+'T00:00');return isNaN(d)?s:d.t
 const fmtS=s=>{if(!s)return'';const d=new Date(s+'T00:00');return isNaN(d)?s:d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})};
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* ---------- Bilder: Datei in IndexedDB, Angaben (Unterschrift, Position) im Protokoll; Position = Stelle im Bericht ---------- */
-const IMGURL={},imgKey=id=>'img-'+id;
+const IMGURL={},imgKey=id=>'img-'+id;let IMGSEL=null;
 async function imgBlob(id){try{return await IDB.get(imgKey(id))}catch(_){return null}}
 async function imgURL(id){if(IMGURL[id])return IMGURL[id];const b=await imgBlob(id);return b?(IMGURL[id]=URL.createObjectURL(b)):''}
 function imgHydrate(root){if(!root)return;root.querySelectorAll('img[data-img]:not([src])').forEach(async el=>{const u=await imgURL(el.dataset.img);if(u)el.src=u;else{const f=el.closest('figure,.itile');if(f)f.classList.add('miss')}})}
@@ -626,9 +644,15 @@ function imgSlots(p){ensureTopIds(p);const M=MO(p),L=[['head','Nach den Kopfdate
 const imgPos=(p,b,S)=>(S||imgSlots(p)).some(x=>x[0]===b.pos)?b.pos:'end';
 /* Reihenfolge im Bericht (für Abbildungsnummern und ▲/▼) */
 function imgOrder(p){const S=imgSlots(p),B=p.bilder||[],out=[];S.forEach(([k])=>B.forEach(b=>{if(imgPos(p,b,S)===k)out.push(b)}));return out}
-function figHTML(p,pos,o){o=o||{};const S=imgSlots(p),ord=imgOrder(p),L=(p.bilder||[]).filter(b=>imgPos(p,b,S)===pos);
-  const f=L.map(b=>{const n=ord.indexOf(b)+1,src=o.img?o.img(b.id):null;
-    return `<figure class="pimg" data-id="${esc(b.id)}">${o.edit?`<div class="pimgbar"><button class="pgrip" type="button" aria-label="Abbildung ${n} verschieben">⠿ Verschieben</button><button type="button" data-a="imgUp" data-id="${esc(b.id)}" aria-label="Abbildung ${n} nach oben">▲</button><button type="button" data-a="imgDown" data-id="${esc(b.id)}" aria-label="Abbildung ${n} nach unten">▼</button></div>`:''}<img data-img="${esc(b.id)}" alt="${esc(b.cap||b.name||'Bild')}"${src!=null?` src="${src}"`:''}><figcaption>Abbildung ${n}${b.cap?': '+esc(b.cap):''}</figcaption></figure>`}).join('');
+/* Bild-Format (wie Word „Grafik formatieren“): Breite in % der Textbreite, Ausrichtung, Rahmen, Unterschrift ein/aus.
+   Gleiche Rechnung für Vorschau (Textbreite 658 px), PDF (483 pt) und Word/HTML (600 px); Höhe höchstens 1,1 × Textbreite. */
+const IMGDEF={size:100,align:'c',border:false,capOn:true};
+const imgF=b=>Object.assign({},IMGDEF,{size:b.size,align:b.align,border:b.border,capOn:b.capOn===undefined?true:b.capOn},{size:b.size||100,align:b.align||'c'});
+function imgDims(b,TW){const f=imgF(b),iw=b.w||1000,ih=b.h||750;let w=TW*f.size/100,h=w*ih/iw;const mh=TW*1.1;if(h>mh){w*=mh/h;h=mh}return{w:Math.round(w*10)/10,h:Math.round(h*10)/10}}
+const ALIGN={l:'left',c:'center',r:'right'};
+function figHTML(p,pos,o){o=o||{};const S=imgSlots(p),ord=imgOrder(p),L=(p.bilder||[]).filter(b=>imgPos(p,b,S)===pos),TW=o.edit?658:600;
+  const f=L.map(b=>{const n=ord.indexOf(b)+1,src=o.img?o.img(b.id):null,F=imgF(b),d=imgDims(b,TW),sel=o.edit&&IMGSEL===b.id;
+    return `<figure class="pimg${sel?' sel':''}" data-id="${esc(b.id)}" style="text-align:${ALIGN[F.align]};margin:12px 0">${o.edit?`<div class="pimgbar"><button class="pgrip" type="button" aria-label="Abbildung ${n} verschieben">⠿ Verschieben</button><button type="button" data-a="imgUp" data-id="${esc(b.id)}" aria-label="Abbildung ${n} nach oben">▲</button><button type="button" data-a="imgDown" data-id="${esc(b.id)}" aria-label="Abbildung ${n} nach unten">▼</button><button type="button" data-a="imgFmt" data-id="${esc(b.id)}" aria-label="Abbildung ${n} formatieren">Format …</button></div>`:''}<span class="pimgwrap" style="display:inline-block;position:relative;max-width:100%"><img data-img="${esc(b.id)}" alt="${esc(b.cap||b.name||'Bild')}" width="${Math.round(d.w)}" height="${Math.round(d.h)}" style="width:${d.w}px;height:auto;max-width:100%;${F.border?'border:1px solid #888;':'border:0;'}"${src!=null?` src="${src}"`:''}>${o.edit?`<span class="pres" data-id="${esc(b.id)}" aria-hidden="true"></span>`:''}</span>${F.capOn?`<figcaption style="text-align:${ALIGN[F.align]}">Abbildung ${n}${b.cap?': '+esc(b.cap):''}</figcaption>`:''}</figure>`}).join('');
   return f+(o.edit?`<div class="islot" data-pos="${esc(pos)}" aria-hidden="true"><span>Hier ablegen</span></div>`:'')}
 async function imgPrep(file){let bmp=null;try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(_){
     bmp=await new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{res(im);setTimeout(()=>URL.revokeObjectURL(u),1000)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Format wird hier nicht unterstützt'))};im.src=u})}
@@ -1251,7 +1275,7 @@ function protoMD(p){
   {const ord=imgOrder(p);if(ord.length){L.push('','## Abbildungen','');ord.forEach((b,i)=>L.push(`- Abbildung ${i+1}${b.cap?': '+b.cap:''} (${b.name}, im PDF und in Word enthalten)`))}}
   return L.join('\n')+'\n';
 }
-const EXCSS='figure{margin:10pt 0;text-align:center;page-break-inside:avoid}figure img{max-width:100%;max-height:15cm}figcaption{font-size:9.5pt;color:#555;margin-top:3pt}body{font-family:Arial,Helvetica,sans-serif;font-size:11pt;line-height:1.4;color:#111;max-width:800px;margin:24px auto;padding:0 16px}h1{font-size:20pt;margin:0 0 14px}.sub{font-size:10pt;font-weight:bold;color:#555;margin:0 0 4px}h2{font-size:13pt;border-bottom:1.5pt solid #111;padding-bottom:2pt;margin:18pt 0 6pt}h3{font-size:11.5pt;margin:12pt 0 3pt}table{width:100%;border-collapse:collapse;margin:4pt 0 8pt;table-layout:fixed}th,td{border:1px solid #999;padding:4pt 6pt;text-align:left;vertical-align:top;font-size:10pt}th{background:#ececea}.k{text-align:center;font-weight:bold}.who,.leg,.foot{color:#555;font-size:9.5pt}.late{color:#b3261e;font-weight:bold}.meta th{width:auto}td{overflow-wrap:anywhere}';
+const EXCSS='figure{margin:10pt 0;text-align:center;page-break-inside:avoid}figure img{max-width:100%}figcaption{font-size:9.5pt;color:#555;margin-top:3pt}body{font-family:Arial,Helvetica,sans-serif;font-size:11pt;line-height:1.4;color:#111;max-width:800px;margin:24px auto;padding:0 16px}h1{font-size:20pt;margin:0 0 14px}.sub{font-size:10pt;font-weight:bold;color:#555;margin:0 0 4px}h2{font-size:13pt;border-bottom:1.5pt solid #111;padding-bottom:2pt;margin:18pt 0 6pt}h3{font-size:11.5pt;margin:12pt 0 3pt}table{width:100%;border-collapse:collapse;margin:4pt 0 8pt;table-layout:fixed}th,td{border:1px solid #999;padding:4pt 6pt;text-align:left;vertical-align:top;font-size:10pt}th{background:#ececea}.k{text-align:center;font-weight:bold}.who,.leg,.foot{color:#555;font-size:9.5pt}.late{color:#b3261e;font-weight:bold}.meta th{width:auto}td{overflow-wrap:anywhere}';
 const docHTML=(p,m)=>`<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>${esc('Protokoll '+(p.titel||''))}</title><style>${EXCSS}</style></head><body>${protoHTML(p,{img:id=>(m&&m[id])||''})}</body></html>`;
 const docHTMLA=async p=>docHTML(p,await imgDataMap(p));
 const fname=(p,ext)=>`Protokoll_${p.datum||'ohne-Datum'}_${(p.titel||'').replace(/[^\wäöüÄÖÜß-]+/g,'_').replace(/^_|_$/g,'').slice(0,50)||'ohne-Titel'}.${ext}`;
@@ -1645,8 +1669,8 @@ async function makePDF(p){
     rows.forEach(r=>draw(prep(r),false));y-=8;
   };
   const EMB={},ORD=imgOrder(p),SL=imgSlots(p);for(const b of ORD){const x=await imgBlob(b.id);if(!x)continue;try{const by=new Uint8Array(await x.arrayBuffer());EMB[b.id]=/png/.test(x.type)?await doc.embedPng(by):await doc.embedJpg(by)}catch(e){log('warn','Bild im PDF übersprungen: '+(b.cap||b.name))}}
-  const figs=pos=>{for(const b of ORD){if(imgPos(p,b,SL)!==pos||!EMB[b.id])continue;const im=EMB[b.id],sc=Math.min(CW/im.width,330/im.height,1.6),w=im.width*sc,h=im.height*sc,cap=`Abbildung ${ORD.indexOf(b)+1}${b.cap?': '+b.cap:''}`,cl=wrap(cap,F,9,CW);
-    y-=6;ensure(h+cl.length*12+10);page.drawImage(im,{x:M+(CW-w)/2,y:y-h,width:w,height:h});y-=h+4;cl.forEach(l=>{const tw=F.widthOfTextAtSize(l,9);page.drawText(l,{x:M+(CW-tw)/2,y:y-9,size:9,font:F,color:grey});y-=12});y-=6}};
+  const figs=pos=>{for(const b of ORD){if(imgPos(p,b,SL)!==pos||!EMB[b.id])continue;const im=EMB[b.id],Fm=imgF(Object.assign({},b,{w:b.w||im.width,h:b.h||im.height})),d=imgDims(Object.assign({},b,{w:im.width,h:im.height}),CW),w=d.w,h=d.h,cap=`Abbildung ${ORD.indexOf(b)+1}${b.cap?': '+b.cap:''}`,cl=Fm.capOn?wrap(cap,F,9,Math.max(w,CW*.6)):[],ax=Fm.align==='l'?M:Fm.align==='r'?M+CW-w:M+(CW-w)/2;
+    y-=6;ensure(h+cl.length*12+10);page.drawImage(im,{x:ax,y:y-h,width:w,height:h});if(Fm.border)page.drawRectangle({x:ax,y:y-h,width:w,height:h,borderColor:lineC,borderWidth:.8});y-=h+4;cl.forEach(l=>{const tw=F.widthOfTextAtSize(l,9),tx=Fm.align==='l'?M:Fm.align==='r'?M+CW-tw:M+(CW-tw)/2;page.drawText(l,{x:tx,y:y-9,size:9,font:F,color:grey});y-=12});y-=6}};
   const td=today(),ts=tasksOf(p),nx=p.naechster||{};
   const MM=MO(p);text(MM.doc+(p.art?' · '+p.art:''),{f:B,s:10,c:grey,gap:2});
   text(p.titel||'Ohne Titel',{f:B,s:20,lh:1.2,gap:10});
@@ -1673,7 +1697,7 @@ async function makePDF(p){
   });
   if(ts.length){h2(MM.tasksSum);table([{t:'Nr.',w:.08},{t:MM.taskCol,w:.44},{t:'Wer',w:.2},{t:'Bis',w:.14},{t:'Status',w:.14}],ts.map(t=>{const late=!t.erledigt&&t.bis&&t.bis<td;return[t.nr,t.text,t.wer,fmtS(t.bis),{t:t.erledigt?'erledigt':late?'überfällig':'offen',b:!!late,col:late?red:ink}]}));figs('tasks')}
   if(nx.datum){h2('Nächster Termin');text(`${fmtD(nx.datum)}${nx.zeit?', '+nx.zeit+' Uhr':''}${nx.ort?', '+nx.ort:''}`)}
-  if(ORD.some(b=>imgPos(p,b,SL)==='end'&&EMB[b.id])){h2('Anhang');figs('end')}
+  if(ORD.some(b=>imgPos(p,b,SL)==='end'&&EMB[b.id])){const b0=ORD.find(b=>imgPos(p,b,SL)==='end'&&EMB[b.id]),d0=imgDims(Object.assign({},b0,{w:EMB[b0.id].width,h:EMB[b0.id].height}),CW);ensure(d0.h+90);h2('Anhang');figs('end')}
   y-=18;text(`${MM.rec}: ${p.protokoll||'–'} · erstellt am ${fmtS(td)}`,{s:9,c:grey});
   const pages=doc.getPages(),foot=san(`${MM.doc} ${p.titel||''} · ${fmtS(p.datum)}`);
   pages.forEach((pg,i)=>{const r=san(`Seite ${i+1} von ${pages.length}`);pg.drawLine({start:{x:M,y:44},end:{x:W-M,y:44},thickness:.5,color:lineC});pg.drawText(wrap(foot,F,8,CW-90)[0],{x:M,y:32,size:8,font:F,color:grey});pg.drawText(r,{x:W-M-F.widthOfTextAtSize(r,8),y:32,size:8,font:F,color:grey})});
@@ -1862,7 +1886,7 @@ let msgSeen=0,msgF='';try{msgSeen=+(localStorage.getItem('protokolle.msgseen')||
 function msgBadge(){const nw=LOG.filter(x=>x.t>msgSeen),b=$('#msgBadge');b.hidden=!nw.length;b.textContent=nw.length>99?'99+':nw.length;b.dataset.l=nw.some(x=>x.l==='error')?'error':nw.some(x=>x.l==='warn')?'warn':''}
 function msgRender(){const L=LOG.filter(x=>!msgF||(msgF==='error'?x.l==='error':x.l==='error'||x.l==='warn')).slice(-200).reverse();
   $('#msgList').innerHTML=L.length?L.map(x=>`<div class="mrow m-${esc(x.l)}"><i aria-hidden="true"></i><div><span>${esc(x.m)}</span><time>${esc(fmtT(x.t))} · ${esc(LV[x.l]||x.l)}</time></div></div>`).join(''):'<p class="empty">Keine Meldungen.</p>'}
-function msgShow(o){MSGP.classList.toggle('on',o);MSGP.setAttribute('aria-hidden',!o);$('#tMsg').setAttribute('aria-expanded',!!o);
+function msgShow(o){if(o&&typeof ipClose==='function')ipClose();MSGP.classList.toggle('on',o);MSGP.setAttribute('aria-hidden',!o);$('#tMsg').setAttribute('aria-expanded',!!o);
   if(o){msgRender();msgSeen=Date.now();try{localStorage.setItem('protokolle.msgseen',msgSeen)}catch(_){}msgBadge();if(narrow())sideOpen(false);setTimeout(()=>$('#msgClose').focus({preventScroll:true}),60)}}
 $('#tMsg').addEventListener('click',()=>msgShow(!MSGP.classList.contains('on')));$('#msgClose').addEventListener('click',()=>msgShow(false));
 MSGP.querySelectorAll('[data-mf]').forEach(b=>b.addEventListener('click',()=>{msgF=b.dataset.mf;MSGP.querySelectorAll('[data-mf]').forEach(x=>x.setAttribute('aria-pressed',x===b));msgRender()}));
@@ -2553,7 +2577,62 @@ app.addEventListener('change',e=>{if(e.target.id==='audioIn'){const f=e.target.f
 app.addEventListener('input',e=>{const ic=e.target.dataset&&e.target.dataset.icap;if(!ic)return;const b=(cur.bilder||[]).find(x=>x.id===ic);if(b){b.cap=e.target.value;changed()}});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a="imgDel"],[data-a="imgUp"],[data-a="imgDown"]');if(!t)return;const id=t.dataset.id,a=t.dataset.a;
   if(a==='imgDel'){imgDel(cur,id);changed();lsSave();renderForm();toast('Bild entfernt');return}
-  if(imgMove(cur,id,a==='imgUp'?-1:1)!==false){changed();lsSave();renderOut();const f=document.querySelector(`#sheet figure[data-id="${CSS.escape(id)}"] [data-a="${a}"]`);if(f)f.focus({preventScroll:false})}});
+  if(imgMove(cur,id,a==='imgUp'?-1:1)!==false){changed();lsSave();renderOut();if(IMGSEL&&typeof ipRender==='function')ipRender();if(!$('#vEdit').hidden)renderForm();const f=document.querySelector(`#sheet figure[data-id="${CSS.escape(id)}"] [data-a="${a}"]`);if(f)f.focus({preventScroll:false})}});
+/* ---------- Seitenleiste „Bild formatieren“ (rechts, wie in Word) ---------- */
+const IMP=$('#imgPanel');
+function ipOpen(id){const b=(cur.bilder||[]).find(x=>x.id===id);if(!b)return;IMGSEL=id;if(MSGP.classList.contains('on'))msgShow(false);if(narrow()&&sbOpen())sideOpen(false);
+  IMP.classList.add('on');IMP.setAttribute('aria-hidden','false');document.body.classList.add('imgp-on');ipRender();
+  document.querySelectorAll('#sheet figure.pimg').forEach(f=>f.classList.toggle('sel',f.dataset.id===id));setTimeout(()=>{const f=IMP.querySelector('[data-ip-size]');if(f)f.focus({preventScroll:true})},60)}
+function ipClose(){if(!IMP.classList.contains('on'))return;IMP.classList.remove('on');IMP.setAttribute('aria-hidden','true');document.body.classList.remove('imgp-on');IMGSEL=null;document.querySelectorAll('#sheet figure.sel').forEach(f=>f.classList.remove('sel'))}
+function ipRender(){const b=(cur.bilder||[]).find(x=>x.id===IMGSEL);if(!b){ipClose();return}const F=imgF(b),S=imgSlots(cur),n=imgOrder(cur).indexOf(b)+1,seg=(k,v,l,cur2)=>`<button type="button" data-ip-${k}="${v}" aria-pressed="${cur2===v}">${l}</button>`;
+  $('#imgPBody').innerHTML=`<div class="ipprev"><img data-img="${esc(b.id)}" alt=""><div><b>Abbildung ${n}</b><small>${esc(b.name||'Bild')} · ${b.w||'?'}×${b.h||'?'} px</small></div></div>
+  <section><h3>Größe</h3><div class="seg" role="group" aria-label="Größe">${[[25,'Klein'],[50,'Mittel'],[75,'Groß'],[100,'Ganze Breite']].map(([v,l])=>seg('preset',v,l,F.size)).join('')}</div>
+    <label class="iprange"><input type="range" min="10" max="100" step="5" value="${F.size}" data-ip-size aria-label="Breite in Prozent der Textbreite"><output>${F.size} %</output></label>
+    <p class="hint">Breite in % der Textbreite. Auch direkt am Bild: Ecke unten rechts ziehen.</p></section>
+  <section><h3>Ausrichtung</h3><div class="seg" role="group" aria-label="Ausrichtung">${seg('align','l','⇤ Links',F.align)}${seg('align','c','↔ Mitte',F.align)}${seg('align','r','Rechts ⇥',F.align)}</div></section>
+  <section><h3>Bildunterschrift</h3><input type="text" data-ip-cap value="${esc(b.cap||'')}" placeholder="z. B. Klimakammer im Prüfstand" aria-label="Bildunterschrift">
+    <label class="chkrow"><input type="checkbox" data-ip-capon${F.capOn?' checked':''}> „Abbildung ${n}“ mit Unterschrift anzeigen</label></section>
+  <section><h3>Darstellung</h3><label class="chkrow"><input type="checkbox" data-ip-border${F.border?' checked':''}> Dünner Rahmen</label>
+    <div class="tools"><button class="btn sm" type="button" data-ip-rot="-1">⟲ 90° links</button><button class="btn sm" type="button" data-ip-rot="1">⟳ 90° rechts</button></div></section>
+  <section><h3>Stelle im Bericht</h3><select data-ip-pos aria-label="Stelle im Bericht">${S.map(([k,l])=>`<option value="${esc(k)}"${imgPos(cur,b,S)===k?' selected':''}>${esc(l)}</option>`).join('')}</select>
+    <div class="tools"><button class="btn sm" type="button" data-a="imgUp" data-id="${esc(b.id)}">▲ Nach oben</button><button class="btn sm" type="button" data-a="imgDown" data-id="${esc(b.id)}">▼ Nach unten</button></div></section>
+  <section><h3>Bild</h3><div class="tools"><label class="btn sm">Ersetzen …<input type="file" accept="image/*" data-ip-repl hidden></label><button class="btn sm warn" type="button" data-ip-del>Entfernen</button><button class="btn sm" type="button" data-ip-reset>Format zurücksetzen</button></div></section>`;
+  imgHydrate($('#imgPBody'))}
+function ipApply(fn,msg,full){const b=(cur.bilder||[]).find(x=>x.id===IMGSEL);if(!b)return;fn(b);changed();lsSave();if(!$('#vOut').hidden)renderOut();if(full)renderForm();ipRender();if(msg)log('info',msg+' – '+(b.cap||b.name))}
+async function imgRotate(b,dir){const bl=await imgBlob(b.id);if(!bl)return toast('Bilddatei fehlt auf diesem Gerät');const bmp=await createImageBitmap(bl),c=document.createElement('canvas');c.width=bmp.height;c.height=bmp.width;const g=c.getContext('2d');
+  g.translate(c.width/2,c.height/2);g.rotate(dir*Math.PI/2);g.drawImage(bmp,-bmp.width/2,-bmp.height/2);if(bmp.close)bmp.close();const nb=await new Promise(r=>c.toBlob(r,bl.type||'image/jpeg',.9));
+  await IDB.put(imgKey(b.id),nb);if(IMGURL[b.id]){URL.revokeObjectURL(IMGURL[b.id]);delete IMGURL[b.id]}const w=b.w;b.w=b.h;b.h=w;b.kb=Math.round(nb.size/1024)}
+IMP.addEventListener('click',async e=>{const t=e.target;
+  if(t.closest('#imgPClose')){ipClose();return}
+  const pr=t.closest('[data-ip-preset]');if(pr){ipApply(b=>{b.size=+pr.dataset.ipPreset},'Bildgröße '+pr.dataset.ipPreset+' %');return}
+  const al=t.closest('[data-ip-align]');if(al){ipApply(b=>{b.align=al.dataset.ipAlign},'Bild ausgerichtet: '+({l:'links',c:'mittig',r:'rechts'})[al.dataset.ipAlign]);return}
+  const ro=t.closest('[data-ip-rot]');if(ro){const b=(cur.bilder||[]).find(x=>x.id===IMGSEL);if(!b)return;ro.disabled=true;try{await imgRotate(b,+ro.dataset.ipRot);ipApply(()=>{},'Bild gedreht',true)}catch(x){toast('Drehen nicht möglich')}return}
+  if(t.closest('[data-ip-del]')){const btn=t.closest('[data-ip-del]');if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent='Wirklich entfernen?';setTimeout(()=>{if(btn.isConnected){btn.dataset.sure='';btn.textContent='Entfernen'}},3000);return}
+    const id=IMGSEL;ipClose();imgDel(cur,id);changed();lsSave();renderForm();if(!$('#vOut').hidden)renderOut();toast('Bild entfernt');return}
+  if(t.closest('[data-ip-reset]'))ipApply(b=>{delete b.size;delete b.align;delete b.border;delete b.capOn},'Bildformat zurückgesetzt')});
+IMP.addEventListener('input',e=>{const t=e.target;
+  if(t.matches('[data-ip-size]')){t.nextElementSibling.textContent=t.value+' %';const b=(cur.bilder||[]).find(x=>x.id===IMGSEL);if(!b)return;b.size=+t.value;const im=document.querySelector(`#sheet figure[data-id="${CSS.escape(b.id)}"] img`);if(im)im.style.width=imgDims(b,658).w+'px';
+    IMP.querySelectorAll('[data-ip-preset]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.ipPreset===b.size));changed()}
+  if(t.matches('[data-ip-cap]')){const b=(cur.bilder||[]).find(x=>x.id===IMGSEL);if(!b)return;b.cap=t.value;changed();const fc=document.querySelector(`#sheet figure[data-id="${CSS.escape(b.id)}"] figcaption`);if(fc)fc.textContent=`Abbildung ${imgOrder(cur).indexOf(b)+1}${b.cap?': '+b.cap:''}`;const ti=document.querySelector(`[data-icap="${CSS.escape(b.id)}"]`);if(ti)ti.value=b.cap}});
+IMP.addEventListener('change',async e=>{const t=e.target;
+  if(t.matches('[data-ip-size]')){lsSave();log('info','Bildgröße '+t.value+' %');return}
+  if(t.matches('[data-ip-cap]')){lsSave();return}
+  if(t.matches('[data-ip-capon]'))ipApply(b=>{b.capOn=t.checked},t.checked?'Bildunterschrift eingeblendet':'Bildunterschrift ausgeblendet');
+  if(t.matches('[data-ip-border]'))ipApply(b=>{b.border=t.checked},t.checked?'Bildrahmen an':'Bildrahmen aus');
+  if(t.matches('[data-ip-pos]'))ipApply(b=>{b.pos=t.value;const B=cur.bilder;B.splice(B.indexOf(b),1);B.push(b)},'Bild verschoben',true);
+  if(t.matches('[data-ip-repl]')&&t.files[0]){const f=t.files[0];t.value='';try{const r=await imgPrep(f);const b=(cur.bilder||[]).find(x=>x.id===IMGSEL);if(!b)return;await IDB.put(imgKey(b.id),r.blob);if(IMGURL[b.id]){URL.revokeObjectURL(IMGURL[b.id]);delete IMGURL[b.id]}ipApply(x=>{x.w=r.w;x.h=r.h;x.name=f.name;x.kb=Math.round(r.blob.size/1024)},'Bild ersetzt (Format behalten)',true)}catch(x){toast('Bild nicht lesbar')}}});
+document.addEventListener('pointerdown',e=>{if(!IMP.classList.contains('on'))return;if(IMP.contains(e.target)||e.target.closest('#sheet figure.pimg,.itile .ithumb,[data-a=imgFmt]'))return;ipClose()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&IMP.classList.contains('on')){ipClose()}});
+document.addEventListener('click',e=>{const f=e.target.closest('[data-a=imgFmt]');if(f){ipOpen(f.dataset.id);return}
+  const th=e.target.closest('.itile .ithumb');if(th){ipOpen(th.closest('.itile').dataset.id);return}
+  const fg=e.target.closest('#sheet figure.pimg');if(fg&&!e.target.closest('.pimgbar,.pres'))ipOpen(fg.dataset.id)});
+/* Größe direkt am Bild: Ecke unten rechts ziehen */
+{let R=null;const sh=$('#sheet');
+  sh.addEventListener('pointerdown',e=>{const h=e.target.closest('.pres');if(!h||e.button>0)return;e.preventDefault();e.stopPropagation();const b=(cur.bilder||[]).find(x=>x.id===h.dataset.id);if(!b)return;
+    const im=h.parentElement.querySelector('img'),r=im.getBoundingClientRect(),z=r.width/(parseFloat(im.style.width)||r.width);R={b,im,x0:e.clientX,w0:parseFloat(im.style.width)||r.width,z:z||1,al:imgF(b).align};try{h.setPointerCapture(e.pointerId)}catch(_){}document.body.classList.add('imgresize');ipOpen(b.id)},true);
+  sh.addEventListener('pointermove',e=>{if(!R)return;const dx=(e.clientX-R.x0)/R.z*(R.al==='c'?2:R.al==='r'?-1:1);const pct=Math.max(10,Math.min(100,Math.round((R.w0+dx)/658*100/5)*5));if(pct!==R.b.size){R.b.size=pct;R.im.style.width=imgDims(R.b,658).w+'px';const rg=IMP.querySelector('[data-ip-size]');if(rg){rg.value=pct;rg.nextElementSibling.textContent=pct+' %'}IMP.querySelectorAll('[data-ip-preset]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.ipPreset===pct))}});
+  const done=()=>{if(!R)return;document.body.classList.remove('imgresize');const b=R.b;R=null;changed();lsSave();renderOut();ipRender();log('info','Bildgröße '+imgF(b).size+' % (am Bild gezogen)')};
+  sh.addEventListener('pointerup',done);sh.addEventListener('pointercancel',done)}
 /* Bilder auf die Eingabekarte ziehen oder einfügen (Strg+V) */
 {let dz=0;const card=()=>document.querySelector('.dikt'),hasImg=e=>[...(e.dataTransfer&&e.dataTransfer.items||[])].some(i=>i.kind==='file'&&/^image\//.test(i.type));
   document.addEventListener('dragenter',e=>{const c=card();if(!c||!c.contains(e.target)||!hasImg(e))return;dz++;c.classList.add('imgdrop')});
@@ -2568,7 +2647,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a="imgDel"
     if(ok&&tgt){const b=(cur.bilder||[]).find(x=>x.id===id);if(b){const pos=tgt.dataset.pos,before=tgt.dataset.before;b.pos=pos;const B=cur.bilder;B.splice(B.indexOf(b),1);B.push(b);changed();lsSave();renderOut();
       log('info','Bild im Bericht verschoben: '+(b.cap||b.name)+' → '+(imgSlots(cur).find(x=>x[0]===pos)||[0,pos])[1]);const f=sh.querySelector(`figure[data-id="${CSS.escape(id)}"]`);if(f){f.classList.add('landed');setTimeout(()=>f.classList.remove('landed'),700)}}}};
   const near=y=>{let best=null,bd=1e9;sh.querySelectorAll('.islot').forEach(s=>{const r=s.getBoundingClientRect(),d=Math.abs((r.top+r.bottom)/2-y);if(d<bd){bd=d;best=s}});return best};
-  sh.addEventListener('pointerdown',e=>{const g=e.target.closest('.pgrip');if(!g||e.button>0)return;e.preventDefault();const fig=g.closest('figure');
+  sh.addEventListener('pointerdown',e=>{const g=e.target.closest('.pgrip');if(!g||e.button>0)return;if(typeof ipClose==='function'&&IMGSEL&&IMGSEL!==g.closest('figure').dataset.id)ipClose();e.preventDefault();const fig=g.closest('figure');
     D={id:fig.dataset.id,fig,over:null,y:e.clientY,x:e.clientX,raf:0};try{g.setPointerCapture(e.pointerId)}catch(_){}document.body.classList.add('imgdrag');fig.classList.add('dragging');
     const im=fig.querySelector('img');if(im&&im.src){const gh=document.createElement('img');gh.src=im.src;gh.className='imgghost';gh.alt='';document.body.appendChild(gh);D.ghost=gh}
     const tick=()=>{if(!D)return;if(D.ghost){D.ghost.style.transform=`translate(${D.x+14}px,${D.y+14}px)`}const o=near(D.y);if(o!==D.over){if(D.over)D.over.classList.remove('over');D.over=o;if(o)o.classList.add('over')}
