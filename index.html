@@ -110,7 +110,8 @@ h2{font-size:22px;line-height:1.1;margin:0 0 14px;display:flex;align-items:basel
 @media(max-width:600px){.spkrow{grid-template-columns:auto 1fr}.spkrow input[data-spk]{grid-column:1/-1}}
 .ttest{border-top:1px solid var(--line);margin-top:14px}.ttrun{display:flex;gap:8px;align-items:center;font-weight:600;margin-top:8px}.ttrun .dot{width:12px;height:12px;border-radius:50%;background:var(--red);animation:rb 1.2s infinite}.ttrep{margin-top:8px;display:grid;gap:8px}.ttrow{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.ttrow span{display:block;font-size:13px;color:var(--mute);margin:2px 0 4px}.ttrow ul{margin:0;padding-left:0;list-style:none}.ttrow li{font-weight:600;font-size:14.5px}.tt-ok{color:var(--green)}.tt-warn{color:var(--amber)}.tt-bad{color:var(--red)}
 .cinch{width:3em;height:1.15em;vertical-align:-.25em;flex:none}
-.audgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.aubox{display:grid;gap:8px;align-content:start;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.aubox h3{margin:0;font-size:15px}.hfline{font-size:12.5px;color:var(--mute);min-height:1em;margin-top:-2px}.hfline .ok{color:var(--green)}.hfline .warn{color:var(--amber)}.hfline b{color:var(--ink)}
+.audgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.aubox{display:grid;gap:8px;align-content:start;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.aubox h3{margin:0;font-size:15px}.updrow{display:grid;gap:8px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--line)}.badge.dot{min-width:9px;width:9px;height:9px;padding:0;left:27px;top:8px;background:var(--primary);box-shadow:0 0 0 2px var(--canvas)}
+.hfline{font-size:12.5px;color:var(--mute);min-height:1em;margin-top:-2px}.hfline .ok{color:var(--green)}.hfline .warn{color:var(--amber)}.hfline b{color:var(--ink)}
 .lvrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.lvrow .hint{margin:0;font-variant-numeric:tabular-nums}.lvrow .btn.run{border-color:var(--acc);color:var(--acc)}.slid{display:grid;grid-template-columns:auto 1fr 4.6em;gap:8px;align-items:center;font-size:14px}.slid input{padding:0;border:0;background:none;min-height:28px;accent-color:var(--ink)}.slid b{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}#audCard.flash{box-shadow:0 0 0 3px var(--acc)}#auMode{display:flex;flex-wrap:wrap}
 .vurow{display:grid;grid-template-columns:auto minmax(120px,1fr) auto;gap:6px 10px;align-items:center;margin:10px 0 0;padding:8px 12px;border-radius:12px;background:var(--raise);border:1px solid var(--line)}
 .vulab{font-size:12.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
@@ -412,6 +413,7 @@ details[open]::details-content{block-size:auto}
 <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4"/></symbol>
 <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
 <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
@@ -442,7 +444,7 @@ details[open]::details-content{block-size:auto}
   <div class="sbsep"></div>
   <button class="sbi" id="bNew" title="Neues Protokoll"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span class="sbl">Neues Protokoll</span></button>
   <div class="sbdocs" id="sbDocs"></div>
-  <div class="sbfoot"><button class="sbi" id="themeSw" role="switch" aria-checked="false" title="Nachtmodus"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg><span class="sbl">Nachtmodus</span><i class="sw" aria-hidden="true"></i></button></div>
+  <div class="sbfoot"><button class="sbi" id="sbUpd" title="Nach neuer Version suchen"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span class="sbl" id="sbUpdL">Nach Update suchen</span><em class="badge dot" id="updDot" hidden></em></button><button class="sbi" id="themeSw" role="switch" aria-checked="false" title="Nachtmodus"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg><span class="sbl">Nachtmodus</span><i class="sw" aria-hidden="true"></i></button></div>
 </nav>
 <div class="dochead" id="dochead">
   <div class="dtitle"><b id="dhTitle"></b><small id="dhMeta"></small></div>
@@ -522,6 +524,10 @@ details[open]::details-content{block-size:auto}
     <p class="hint" id="keyst"></p>
     </details>
     <details class="card scard wide2" data-k="c5" open><summary><h2>Status</h2><span class="cbtn" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary>
+      <div class="updrow"><div class="tools"><button class="btn sm" id="updCheck"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Nach neuer Version suchen</button><button class="btn sm pri" id="updLoad" hidden>Neue Version laden</button></div>
+        <p class="hint" id="updMsg" style="margin:0"></p>
+        <label class="chkrow" style="margin:0"><input type="checkbox" id="updAuto"> Beim Öffnen automatisch nach einer neuen Version suchen</label>
+        <p class="hint" style="margin:0">Die App kommt von GitHub Pages. Nach einer Änderung im Repo kann es bis zu 10 Minuten dauern, bis die neue Version abrufbar ist. Protokolle, Aufnahmen und Einstellungen bleiben beim Update erhalten; während Aufnahme oder Abschrift wird nicht neu geladen.</p></div>
       <table class="stat" id="statTab"></table>
       <div class="tools" style="margin-top:12px"><button class="btn" id="bAsrLoad">Sprachmodell jetzt laden</button><button class="btn" id="bOffline">📴 Offline vorbereiten</button><button class="btn" id="bStatRef">Aktualisieren</button></div>
     </details>
@@ -565,7 +571,7 @@ details[open]::details-content{block-size:auto}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.43',APP_DATE='02.12.2026';
+const APP_VERSION='1.44',APP_DATE='15.12.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -1779,6 +1785,25 @@ const THK='protokolle.theme',thGet=()=>{try{return localStorage.getItem(THK)||''
 function thApply(){const v=thGet(),r=document.documentElement;if(v)r.dataset.theme=v;else delete r.dataset.theme;$('#themeSw').setAttribute('aria-checked',v?v==='dark':sysDark.matches)}
 $('#themeSw').addEventListener('click',()=>{const dark=$('#themeSw').getAttribute('aria-checked')==='true',v=dark?'light':'dark';try{localStorage.setItem(THK,v===(sysDark.matches?'dark':'light')?'':v)}catch(_){}thApply();log('info','Darstellung: '+(v==='dark'?'Nachtmodus':'hell'))});
 sysDark.addEventListener('change',thApply);thApply();
+/* Update: neueste index.html am Server abfragen (am Cache vorbei), Versionsnummer vergleichen, auf Wunsch laden */
+const UPK='protokolle.autoupd',UPD={v:'',d:'',busy:false};
+const verNewer=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false};
+function updUI(state,txt){const L=$('#sbUpdL'),m=$('#updMsg');if(m&&txt!=null)m.textContent=txt;$('#updLoad').hidden=!UPD.v;$('#updDot').hidden=!UPD.v;
+  L.textContent=state==='busy'?'Suche …':UPD.v?'Update auf v'+UPD.v+' laden':state==='ok'?'Aktuell (v'+APP_VERSION+')':'Nach Update suchen';$('#updCheck').disabled=state==='busy'}
+async function updCheck(manual){if(UPD.busy)return;if(location.protocol==='file:'){updUI('',`Lokal geöffnet – Updates gibt es nur über die GitHub-Pages-Adresse.`);return}
+  UPD.busy=true;updUI('busy','Suche nach neuer Version …');
+  try{const r=await fetch(location.pathname,{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);const t=await r.text();
+    const v=(t.match(/APP_VERSION='([^']+)'/)||[])[1],d=(t.match(/APP_DATE='([^']+)'/)||[])[1]||'';if(!v)throw new Error('Versionsnummer nicht gefunden');
+    if(verNewer(v,APP_VERSION)){UPD.v=v;UPD.d=d;updUI('new',`Neue Version v${v}${d?' vom '+d:''} verfügbar (geladen: v${APP_VERSION}).`);log('info',`Update verfügbar: v${v}${d?' ('+d+')':''}`);if(!manual)toast(`Neue Version v${v} – zum Laden links auf „Update“ tippen`)}
+    else{UPD.v='';updUI('ok',`Du hast die neueste Version (v${APP_VERSION}) · geprüft um ${new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}`);if(manual){log('info','Update-Prüfung: v'+APP_VERSION+' ist aktuell');toast('Neueste Version (v'+APP_VERSION+')')}}}
+  catch(x){updUI('',`Prüfung fehlgeschlagen: ${(x&&x.message)||x}`);log('warn','Update-Prüfung fehlgeschlagen: '+((x&&x.message)||x));if(manual)toast('Update-Prüfung fehlgeschlagen – offline?')}
+  finally{UPD.busy=false;if($('#sbUpdL').textContent==='Suche …')updUI(UPD.v?'new':'')}}
+async function updLoad(){if(recM)return toast('Erst die Aufnahme beenden');if(asrBusy)return toast('Erst die Abschrift abwarten');
+  try{if(editing)saveEdits()}catch(_){}try{lsSave()}catch(_){}updUI('busy','Lade neue Version …');log('info','Neue Version v'+UPD.v+' wird geladen');
+  try{await Promise.all(['index.html','asr-worker.js','manifest.webmanifest'].map(f=>fetch(f,{cache:'reload'}).catch(()=>{})));const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg)await reg.update().catch(()=>{})}catch(_){}
+  setTimeout(()=>location.reload(),150)}
+$('#sbUpd').addEventListener('click',()=>{UPD.v?updLoad():updCheck(true)});$('#updCheck').addEventListener('click',()=>updCheck(true));$('#updLoad').addEventListener('click',updLoad);
+{const au=(()=>{try{return localStorage.getItem(UPK)!=='0'}catch(_){return true}})();$('#updAuto').checked=au;$('#updAuto').addEventListener('change',e=>{try{localStorage.setItem(UPK,e.target.checked?'1':'0')}catch(_){}});if(au&&navigator.onLine!==false)setTimeout(()=>updCheck(false),4000)}
 /* ---------- Eigenständige Version (GitHub Pages): Browser-APIs statt Claude-Funktionen ---------- */
 const KEYLS='protokolle.apikey';
 const getKey=()=>{try{return localStorage.getItem(KEYLS)||''}catch(_){return''}};
