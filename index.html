@@ -325,6 +325,9 @@ aside h2{font-size:17px;margin-bottom:var(--s1)}
 .cap:hover{background:color-mix(in oklab,var(--raise2),var(--ink) 5%)}
 .cap:active{background:color-mix(in oklab,var(--raise2),var(--ink) 9%)}
 .cap.on{background:var(--red);color:var(--canvas)}.cap.on small{color:var(--canvas)}
+.cap.has{background:color-mix(in oklab,var(--green) 7%,var(--raise2));box-shadow:-1px 0 0 var(--line),0 -1px 0 var(--line),inset 3px 0 0 var(--green)}
+.cap.has:hover{background:color-mix(in oklab,var(--green) 11%,var(--raise2))}
+.capok{color:var(--green);font-weight:600}
 .optbody{border-top:1px solid var(--line)}
 .ent{background:var(--well);border-radius:var(--r-card);padding:var(--s1)}    /* R1: 16 − 8 = Feld 8 */
 .top{border-top:1px solid var(--edge)}
@@ -571,7 +574,7 @@ details[open]::details-content{block-size:auto}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.46',APP_DATE='15.12.2026';
+const APP_VERSION='1.47',APP_DATE='15.12.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -1062,9 +1065,9 @@ function renderForm(){
     <p class="hint">${{meeting:'Sprich frei oder TOP für TOP – mit Beschlüssen und Aufgaben. Die KI-Auswertung sortiert den Text in Kopfdaten, Tagesordnung, Beschlüsse, Aufgaben und eine Kurzfassung.',lecture:'Nimm den Vortrag auf, schreibe eine Audiodatei ab oder füge eine Abschrift ein. Die KI-Auswertung erstellt Kopfdaten, Themen mit Kernaussagen und Definitionen sowie eine Zusammenfassung.',legal:'Nimm die AG auf, schreibe eine Audiodatei ab oder füge eine Abschrift ein. Die KI-Auswertung erstellt Kopfdaten, Prüfungsschema, Normen, Streitstände und Rechtsprechung sowie eine Zusammenfassung.'}[modeKey(p)]}</p>
     ${preHTML(p)}
     <div class="capture" role="group" aria-label="Text erfassen">
-      <button class="cap mic" data-a="mic" data-t="diktat" data-cap="1">${CAP_MIC}</button>
-      ${recSupported()?`<button class="cap recgo" data-a="recGo"${recM?' disabled':''}>${recM?'<b>● Aufnahme läuft</b><small>siehe unten</small>':'<b>⏺ Aufnehmen</b><small>Whisper · offline · mit Ton</small>'}</button>`:''}
-      <label class="cap"><b>🎵 Audiodatei</b><small>MP3, M4A, WAV abschreiben</small><input type="file" id="audioIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label>
+      ${(()=>{const c=capState(p);return `<button class="cap mic${c.txt?' has':''}" data-a="mic" data-t="diktat" data-cap="1">${capMic()}</button>
+      ${recSupported()?`<button class="cap recgo${c.nRec&&!recM?' has':''}" data-a="recGo"${recM?' disabled':''}>${recM?'<b>● Aufnahme läuft</b><small>siehe unten</small>':capRec(c)}</button>`:''}
+      <label class="cap${c.nFile?' has':''}">${capFile(c)}<input type="file" id="audioIn" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" hidden></label>`})()}
     </div>
     ${vuHTML()}
     ${recBarHTML()}
@@ -1651,13 +1654,18 @@ async function copyDiktat(){
   try{await navigator.clipboard.writeText(t);toast(`Text kopiert (${t.length.toLocaleString('de-DE')} Zeichen)`);log('ok','Eingabetext kopiert ('+t.length+' Zeichen)');}
   catch(e){const ta=document.querySelector('[data-p="diktat"]');if(ta){ta.focus();ta.select();try{ta.setSelectionRange(0,ta.value.length)}catch(_){}}toast('Automatisches Kopieren nicht erlaubt – Text ist markiert, bitte „Kopieren“ wählen');log('warn','Kopieren fehlgeschlagen: '+((e&&e.message)||e));}
 }
-const CAP_MIC='<b>🎙 Live-Diktat</b><small>Spracherkennung des Geräts</small>';
-function micUI(){document.querySelectorAll('[data-a=mic]').forEach(b=>{const on=listening&&b.dataset.t===dictP;b.classList.toggle('on',on);if(b.dataset.cap)b.innerHTML=on?'<b>■ Diktat stoppen</b><small>hört zu …</small>':CAP_MIC;else b.textContent=on?'■ Diktat stoppen':b.dataset.l0})}
+/* Erfassungsknöpfe zeigen, was schon da ist: dann „Weiter …“/„Weitere …“ mit Anzahl, grüner Haken, leicht getönt */
+const isRecX=x=>x.src==='rec'||(!x.src&&/^Aufnahme \d/.test(x.name||''));
+function capState(p){const L=allRecs(p);return{txt:!!(p&&(p.diktat||'').trim()),nRec:L.filter(isRecX).length,nFile:L.filter(x=>!isRecX(x)).length}}
+const capMic=()=>{const c=capState(cur);return c.txt?'<b>🎙 Weiter diktieren</b><small><span class="capok">✓ Text vorhanden</span> · wird angehängt</small>':'<b>🎙 Live-Diktat</b><small>Spracherkennung des Geräts</small>'};
+const capRec=c=>c.nRec?`<b>⏺ Weitere Aufnahme</b><small><span class="capok">✓ ${c.nRec===1?'1 Aufnahme':c.nRec+' Aufnahmen'} vorhanden</span> · wird ergänzt</small>`:'<b>⏺ Aufnehmen</b><small>Whisper · offline · mit Ton</small>';
+const capFile=c=>c.nFile?`<b>🎵 Weitere Audiodatei</b><small><span class="capok">✓ ${c.nFile===1?'1 Datei':c.nFile+' Dateien'} vorhanden</span> · wird ergänzt</small>`:'<b>🎵 Audiodatei</b><small>MP3, M4A, WAV abschreiben</small>';
+function micUI(){document.querySelectorAll('[data-a=mic]').forEach(b=>{const on=listening&&b.dataset.t===dictP;b.classList.toggle('on',on);if(b.dataset.cap){b.innerHTML=on?'<b>■ Diktat stoppen</b><small>hört zu …</small>':capMic();b.classList.toggle('has',!on&&capState(cur).txt)}else b.textContent=on?'■ Diktat stoppen':b.dataset.l0})}
 /* ---------- Ereignisse ---------- */
 const app=$('#app');
 app.addEventListener('input',e=>{
   const el=e.target,p=el.dataset&&el.dataset.p;if(!p)return;
-  const v=el.type==='checkbox'?el.checked:el.value;setP(cur,p,v);if(p==='titel')cur.titelAuto=false;if(cur.unbekannt&&cur.unbekannt.includes(p))cur.unbekannt=cur.unbekannt.filter(x=>x!==p);
+  const v=el.type==='checkbox'?el.checked:el.value;setP(cur,p,v);if(p==='diktat'&&!listening){const b=document.querySelector('.cap.mic');if(b&&b.classList.contains('has')!==!!v.trim())micUI()}if(p==='titel')cur.titelAuto=false;if(cur.unbekannt&&cur.unbekannt.includes(p))cur.unbekannt=cur.unbekannt.filter(x=>x!==p);
   document.querySelectorAll(`[data-p="${p}"]`).forEach(x=>{if(x!==el){x.type==='checkbox'?x.checked=v:x.value=v}});
   if(p.endsWith('.typ')){el.closest('.ent').className='ent t-'+v}
   if(p==='art'){setTimeout(()=>{renderForm();renderTasks()},0)}
@@ -2404,7 +2412,7 @@ async function transcribe(file,opt){opt=opt||{};
     const ri=opt.start?{start:opt.start,src:opt.redo?'aus der ersten Abschrift':'Aufnahme in der App'}:opt.redo?{start:null,src:''}:await recInfo(file,total),endD=ri.start?new Date(+ri.start+total*1000):null;
     const hdr=opt.der?`[Abschrift: ${file.name} · ${mmss(total)} min · Fassung „${opt.verLabel||''}“${lang!=='de'||autoL?` · Sprache: ${LN[lang]}${autoL?' (automatisch erkannt)':''}`:''}]`:`[Abschrift: ${file.name} · ${mmss(total)} min${ri.start?` · aufgenommen am ${fmtD(iso(ri.start))}, ${hhmm(ri.start)}–${hhmm(endD)} Uhr (${ri.src})`:' · Aufnahmezeit unbekannt'}${lang!=='de'||autoL?` · Sprache: ${LN[lang]}${autoL?' (automatisch erkannt)':''}`:''}]`;
     log(ri.start?'ok':'warn',ri.start?`Aufnahmezeit erkannt: ${fmtD(iso(ri.start))} ${hhmm(ri.start)}–${hhmm(endD)} (${ri.src})`:'Keine Aufnahmezeit in der Datei gefunden');
-    {const P=docs[pid];if(P){if(opt.der){const d=TG();if(d){if(d.hdr)opt.oldHdr=d.hdr;d.segs=[];d.hdr=hdr;delete d.spk}}else{if(P.audio&&P.audio.id){if(opt.redo){IDB.del(P.audio.id).catch(()=>{})}else{(P.recs=P.recs||[]).push(P.audio);log('info',`Bisherige Aufnahme bleibt erhalten – dieses Protokoll hat jetzt ${P.recs.length+1} Aufnahmen`)}}P.audio={id:aid,name:file.name,dur:+total.toFixed(2),segs:[],hdr,rec:ri.start?+ri.start:(opt.redo&&opt.t0?opt.t0:null),t0:opt.t0||Date.now()};VIEW[pid]={seq:aid,ver:aid}}
+    {const P=docs[pid];if(P){if(opt.der){const d=TG();if(d){if(d.hdr)opt.oldHdr=d.hdr;d.segs=[];d.hdr=hdr;delete d.spk}}else{if(P.audio&&P.audio.id){if(opt.redo){IDB.del(P.audio.id).catch(()=>{})}else{(P.recs=P.recs||[]).push(P.audio);log('info',`Bisherige Aufnahme bleibt erhalten – dieses Protokoll hat jetzt ${P.recs.length+1} Aufnahmen`)}}P.audio={id:aid,name:file.name,dur:+total.toFixed(2),segs:[],hdr,rec:ri.start?+ri.start:(opt.redo&&opt.t0?opt.t0:null),t0:opt.t0||Date.now(),src:opt.rec?'rec':opt.redo?undefined:'file'};VIEW[pid]={seq:aid,ver:aid}}
       if(opt.redo&&opt.oldHdr&&P.diktat&&P.diktat.includes(opt.oldHdr)){undoClean[pid]=P.diktat;const i=P.diktat.indexOf(opt.oldHdr),j=P.diktat.indexOf('\n[Abschrift:',i+opt.oldHdr.length);P.diktat=(P.diktat.slice(0,i)+(j>=0?P.diktat.slice(j+1):'')).replace(/\n{3,}/g,'\n\n').trim();log('info','Bisherige Abschrift dieser Aufnahme im Eingabefeld ersetzt (rückgängig über „Bereinigung rückgängig“)')}
       if(!opt.rec&&!opt.redo&&(!P.titel||P.titelAuto)){const ft=fileTitle(file.name);if(ft){P.titel=ft;P.titelAuto=true;log('info','Titel aus dem Dateinamen übernommen: '+ft)}}
       if(ri.start&&!P.beginn){P.datum=iso(ri.start);P.beginn=hhmm(ri.start);P.ende=hhmm(endD);log('info','Datum, Beginn und Ende aus der Aufnahme übernommen')}
