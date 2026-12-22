@@ -1127,12 +1127,12 @@ function spkPanelHTML(p,X){const st=spkStats(X),ks=Object.keys(st).sort((a,b)=>s
     ${ks.map(k=>{const a=I[k]&&I[k].auto,ex=spkExamples(X,k,5);return `<div class="spkrow"><span class="spkdot">${k}</span>
       <div class="spkinfo"><b>Sprecher ${k}</b><span class="spkex">${ex.map((g,i)=>`<span class="spkchip"><button class="btn sm" data-a="spkHear" data-k="${k}" data-s="${g.s.toFixed(2)}" data-e="${g.e.toFixed(2)}" title="${esc(g.t.trim().slice(0,140))}" aria-label="Beispiel ${i+1} von Sprecher ${k} bei ${tsf(g.s)} anhören">▶︎ ${tsf(g.s)}</button><button class="btn sm" data-a="spkMove" data-i="${g.i}" title="Andere Person zuweisen" aria-haspopup="dialog" aria-label="Stimmprobe bei ${tsf(g.s)} einer anderen Person zuweisen"><svg class="i" aria-hidden="true"><use href="#i-swap"/></svg></button></span>`).join('')}</span><small>${Math.round(st[k].dur/tot*100)} % Redeanteil · ${st[k].n} Abschnitte${a?` · erkannt als ${esc(a.name)} (${Math.round(a.sim*100)} %)`:''}</small>${st[k].n>ex.length?`<button class="lnk" data-a="spkAll" data-k="${k}" aria-expanded="${SPKALL.has(X.id+':'+k)}">${SPKALL.has(X.id+':'+k)?'Abschnitte ausblenden':`Alle ${st[k].n} Abschnitte zeigen`}</button>`:''}</div>
       <input list="spkNames" data-spk="${k}" value="${esc(N[k]||'')}" placeholder="Name …" aria-label="Name für Sprecher ${k}">
-      ${I[k]&&I[k].cent?`<label class="chkrow" title="Stimme speichern, damit sie in künftigen Aufnahmen automatisch erkannt wird"><input type="checkbox" data-vk="${k}"${N[k]&&V[N[k]]?' checked':''}> merken</label>`:'<span></span>'}
+      ${(I[k]&&I[k].cent)||(diarAllowed()&&st[k].dur>=4)?`<label class="chkrow" title="Stimme speichern, damit sie in künftigen Aufnahmen automatisch erkannt wird"><input type="checkbox" data-vk="${k}"${N[k]&&V[N[k]]?' checked':''}> merken</label>`:'<span></span>'}
       ${SPKALL.has(X.id+':'+k)?`<ul class="spkall" data-k="${k}">${spkSegs(X,k).map(g=>`<li><button class="btn sm" data-a="spkHear" data-k="${k}" data-s="${g.s.toFixed(2)}" data-e="${g.e.toFixed(2)}" aria-label="Abschnitt bei ${tsf(g.s)} anhören">▶︎ ${tsf(g.s)}</button><p>${esc(g.t)}${g.m?' <em>· von Hand</em>':''}</p><button class="btn sm" data-a="spkMove" data-i="${g.i}" title="Andere Person zuweisen" aria-haspopup="dialog" aria-label="Abschnitt bei ${tsf(g.s)} einer anderen Person zuweisen"><svg class="i" aria-hidden="true"><use href="#i-swap"/></svg></button></li>`).join('')}</ul>`:''}</div>`}).join('')}
-    <div class="tools"><button class="btn sm pri" data-a="spkApply">Namen übernehmen</button>${(SPKU[X.id]||[]).length?'<button class="btn sm" data-a="spkUndo">↶ Letzte Zuordnung rückgängig</button>':''}</div>
+    <div class="tools"><button class="btn sm pri" data-a="spkApply">Namen übernehmen</button>${(SPKU[X.id]||[]).length?'<button class="btn sm" data-a="spkUndo">↶ Letzte Zuordnung rückgängig</button>':''}</div>${spkCorr(X)&&diarAllowed()?'<p class="hint" style="margin:0"><b>Korrekturen noch nicht gelernt.</b> Bei Personen mit Haken „merken“ lernt „Namen übernehmen“ die Stimme neu aus den richtig zugeordneten Stellen; deine Korrekturen zählen doppelt, unsaubere Proben fallen heraus.</p>':''}
     ${diarAllowed()?`<div class="tools spkredo"><label class="f" style="margin:0"><span>Anzahl Personen</span><select id="spkCnt"><option value="0">automatisch</option>${[2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}"${X.spkN===n?' selected':''}>${n}</option>`).join('')}</select></label><button class="btn sm" data-a="spkRedo" title="Nur die Stimmen neu analysieren und zuordnen – die Abschrift und von Hand zugewiesene Stellen bleiben">↻ Sprecher neu zuordnen</button></div>
     <p class="hint" style="margin:0">Werden zwei Personen als eine erkannt: Anzahl Personen angeben (wirkt am stärksten) oder in den Einstellungen „Stimmen trennen: streng“ wählen, dann neu zuordnen. Lieber eine Person zu oft trennen – das lässt sich oben per gleichem Namen zusammenführen.</p>`:''}
-    <p class="hint" style="margin:0">Gleicher Name bei zwei Sprechern = zusammenführen. Die Namen erscheinen im Text, im Eingabefeld („[Name] …“) und gehen an die KI – sie ordnet damit Aufgaben, Beschlüsse und Beiträge den Personen zu.${Object.values(I).some(x=>x&&x.cent)?' „merken“ speichert ein Stimmprofil nur in diesem Browser, damit die Person künftig automatisch erkannt wird – bitte nur mit Einverständnis.':''}</p></div></details>`}
+    <p class="hint" style="margin:0">Gleicher Name bei zwei Sprechern = zusammenführen. Die Namen erscheinen im Text, im Eingabefeld („[Name] …“) und gehen an die KI – sie ordnet damit Aufgaben, Beschlüsse und Beiträge den Personen zu.${diarAllowed()?' „merken“ speichert ein Stimmprofil nur in diesem Browser, damit die Person künftig automatisch erkannt wird – bitte nur mit Einverständnis.':''}</p></div></details>`}
 let spkOpen=true;
 /* Sprecher neu zuordnen: pyannote + Stimm-Analyse erneut, Text bleibt; Namen werden über die Stimm-Mittelpunkte übernommen */
 async function spkRedo(X){const p=cur;if(asrBusy)return toast('Es läuft gerade eine Abschrift');if(recM)return toast('Erst die laufende Aufnahme beenden');if(!diarAllowed())return toast('Sprechererkennung nur am PC/Mac');
@@ -1151,7 +1151,7 @@ async function spkRedo(X){const p=cur;if(asrBusy)return toast('Es läuft gerade 
     if(info){const auto=matchVoices(info);Object.keys(info).forEach(k=>{if(auto[k]){names[k]=auto[k].name;info[k].auto=auto[k]}});
       const pairs=[];for(const k in info)for(const ko in oldI)if(oldN[ko]&&oldI[ko].cent){const v=cosv(info[k].cent,oldI[ko].cent);if(v>=.8)pairs.push([v,k,oldN[ko]])}
       pairs.sort((a,b)=>b[0]-a[0]).forEach(([v,k,nm])=>{if(!names[k]&&!Object.values(names).includes(nm))names[k]=nm})}
-    const kept=spkKeepManual(segs,names,oldN);if(kept)log('info',`${kept} von Hand zugewiesene Abschnitte beibehalten`);delete SPKU[X.id];
+    const kept=spkKeepManual(segs,names,oldN);if(kept)log('info',`${kept} von Hand zugewiesene Abschnitte beibehalten`);delete SPKU[X.id];delete X.lsig;
     const was=Object.keys(spkStats(X)).length;X.segs=segs;X.spkN=N||undefined;if(info){X.spkInfo=info;X.spk=Object.keys(info).length}else{delete X.spkInfo;X.spk=spN}X.spkNames=names;
     if(X.hdr&&p.diktat&&p.diktat.includes(X.hdr)){undoClean[p.id]=p.diktat;const i=p.diktat.indexOf(X.hdr),j0=p.diktat.indexOf('\n[Abschrift:',i+X.hdr.length),j=j0<0?p.diktat.length:j0;p.diktat=p.diktat.slice(0,i)+X.hdr+'\n'+segsText(segs,names)+p.diktat.slice(j)}
     const now=Object.keys(spkStats(X)).length;asrHide();changed();lsSave();renderForm();
@@ -1166,13 +1166,10 @@ function spkApply(X){const p=cur,rows=[...document.querySelectorAll('input[data-
     const ph={};ks.forEach(k=>{const from=old[k]||'Sprecher '+k,re=new RegExp('^\\['+from.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\] ','gm');blk=blk.replace(re,`[\u0001${k}\u0001] `)});
     blk=blk.replace(/\[\u0001(\d+)\u0001\] /g,(_,k)=>`[${nw[k]||'Sprecher '+k}] `);undoClean[p.id]=p.diktat;p.diktat=p.diktat.slice(0,i)+blk+p.diktat.slice(j)}
   X.spkNames=nw;
-  // Stimmprofile
-  const V=voicesGet();let saved=0;document.querySelectorAll('input[data-vk]').forEach(c=>{const k=c.dataset.vk,nm=nw[k],I=X.spkInfo&&X.spkInfo[k];if(!c.checked||!nm||!I||!I.cent)return;const o=V[nm],w=I.dur||10;
-    if(o&&o.emb&&o.emb.length===I.cent.length){const W=o.w||10;const e=o.emb.map((v,q)=>(v*W+I.cent[q]*w)/(W+w));let n=0;for(const v of e)n+=v*v;n=Math.sqrt(n)||1;V[nm]={emb:e.map(v=>+(v/n).toFixed(4)),w:W+w,t:Date.now(),c:o.c||o.t||Date.now(),n:(o.n||1)+1}}else V[nm]={emb:I.cent,w,t:Date.now(),c:Date.now(),n:1};saved++});
-  if(saved)voicesPut(V);
+  const want=[...document.querySelectorAll('input[data-vk]')].filter(c=>c.checked&&nw[c.dataset.vk]).map(c=>[c.dataset.vk,nw[c.dataset.vk]]);
   // Teilnehmende ergänzen (Besprechung)
   const added=spkAddTn(p,Object.values(nw));
-  changed();lsSave();renderForm();toast(`Namen übernommen${added?` – ${added} zu den Teilnehmenden hinzugefügt`:''}${saved?` – ${saved} Stimmprofil${saved>1?'e':''} gespeichert`:''}`);log('info',`Sprechernamen: ${Object.entries(nw).map(([k,v])=>k+'→'+v).join(', ')||'keine'}${saved?' · '+saved+' Stimmprofil(e)':''}`)}
+  changed();lsSave();renderForm();toast(`Namen übernommen${added?` – ${added} zu den Teilnehmenden hinzugefügt`:''}`);log('info',`Sprechernamen übernommen: ${Object.keys(nw).length}`);if(want.length||(spkCorr(X)&&Object.values(voicesGet()).some(v=>v.src&&v.src[X.id])))return spkLearn(X,want)}
 /* ---------- Einzelne Stimmproben / Redebeiträge einer anderen Person zuweisen ---------- */
 const SPKALL=new Set(),SPKU={};let spkM=null;
 const spkLabel=(X,k)=>(X.spkNames||{})[k]||'Sprecher '+k;
@@ -1241,6 +1238,45 @@ function spkKeepManual(segs,names,oldN){const v={},map={};let mx=Math.max(0,...s
   segs.forEach(g=>{if(g._o!=null&&g.sp)(v[g._o]=v[g._o]||{})[g.sp]=((v[g._o]||{})[g.sp]||0)+(g.e-g.s)});
   segs.forEach(g=>{if(g._k!=null){const o=g._k;if(map[o]==null){const nm=oldN[o];let k=nm&&Object.keys(names).find(x=>names[x]===nm);if(!k&&v[o]){const c=Object.keys(v[o]).sort((a,b)=>v[o][b]-v[o][a])[0];if(!nm||!names[c])k=c}
         if(!k)k=++mx;if(nm&&!names[k])names[k]=nm;map[o]=+k}g.sp=map[o];n++}delete g._k;delete g._o});return n}
+/* ---------- Stimmprofile aus geprüften Abschnitten lernen ----------
+   Profil: {emb,w,t,c,n,src:{Aufnahme-ID:{emb,w,t}}}. Jede Aufnahme zählt mit genau einem Beitrag; erneutes Lernen ersetzt ihn, statt ihn noch einmal dazuzumischen. „_alt“ = Bestand aus Versionen vor 1.51. */
+const spkSig=X=>{let h=5381;(X.segs||[]).forEach(g=>{const s=g.s+':'+(g.sp||'');for(let i=0;i<s.length;i++)h=(Math.imul(h,33)+s.charCodeAt(i))|0});return(h>>>0).toString(36)};
+const spkCorr=X=>(X.lsig||(X.segs||[]).some(g=>g.m))&&spkSig(X)!==X.lsig;     // Korrekturen, die noch nicht in den Stimm-Merkmalen stecken
+const vNorm=e=>{let n=0;for(const v of e)n+=v*v;n=Math.sqrt(n)||1;return Array.from(e,v=>+(v/n).toFixed(4))};
+function voiceMix(v){const S=Object.values(v.src);const L=S[0].emb.length,e=new Float64Array(L);let w=0;S.forEach(x=>{const q=Math.min(x.w,120);w+=x.w;for(let i=0;i<L;i++)e[i]+=x.emb[i]*q});v.emb=vNorm(e);v.w=+w.toFixed(1);v.n=S.length;return v}
+const voiceSrc=v=>{if(!v.src)v.src={_alt:{emb:v.emb,w:Math.min(v.w||10,120),t:v.t||0}};return v};
+function voiceLearn(V,nm,rid,emb,w,clean){const now=Date.now(),v=V[nm]&&V[nm].emb&&V[nm].emb.length===emb.length?voiceSrc(V[nm]):{c:now,src:{}};
+  if(clean&&v.src._alt)v.src._alt.w=Math.min(v.src._alt.w,20);                 // Altbestand kann Verwechslungen enthalten: geprüfte Stimme zählt mehr
+  v.src[rid]={emb:vNorm(emb),w,t:now};const ks=Object.keys(v.src).sort((a,b)=>v.src[b].t-v.src[a].t);ks.slice(5).forEach(k=>delete v.src[k]);v.t=now;V[nm]=voiceMix(v)}
+/* Beitrag dieser Aufnahme aus Profilen nehmen, deren Person hier nicht (mehr) spricht */
+function voiceDrop(V,rid,names){const out=[];Object.keys(V).forEach(nm=>{const v=V[nm];if(!v.src||!v.src[rid]||names.has(nm))return;delete v.src[rid];if(Object.keys(v.src).length)voiceMix(v);else delete V[nm];out.push(nm)});return out}
+/* Proben je Person säubern: E = Merkmale, M = [{k,w,m}]. Verworfen wird, was einer anderen Person ähnlicher ist oder deutlich aus der Reihe fällt; von Hand Zugewiesenes zählt doppelt und bleibt. */
+function voiceClean(E,M){const ks=[...new Set(M.map(x=>x.k))],keep=M.map(()=>true),cent=()=>{const C={};ks.forEach(k=>{const I=M.map((x,i)=>i).filter(i=>M[i].k===k&&keep[i]);if(I.length)C[k]=centOf(E,I,M.map(x=>x.w*(x.m?2:1)))});return C};
+  for(let r=0;r<3;r++){const C=cent(),S=M.map((x,i)=>cosv(E[i],C[x.k]));let ch=false;ks.forEach(k=>{const I=M.map((x,i)=>i).filter(i=>M[i].k===k),A=I.filter(i=>keep[i]);if(A.length<3)return;const s=A.map(i=>S[i]).sort((a,b)=>a-b),med=s[s.length>>1];
+      const bad=A.filter(i=>!M[i].m&&(S[i]<med-.12||ks.some(o=>o!==k&&C[o]&&cosv(E[i],C[o])>S[i]+.01))).sort((a,b)=>S[a]-S[b]);
+      bad.slice(0,Math.floor(I.length/2)-(I.length-A.length)).forEach(i=>{keep[i]=false;ch=true})});if(!ch)break}
+  return{cent:cent(),keep}}
+/* Merkmale aller Sprecher aus den aktuell zugeordneten Abschnitten neu berechnen */
+async function spkRelearn(X,pcm){const M=[],clips=[],max=pcm.length/16000;
+  Object.keys(spkStats(X)).forEach(k=>{const L=spkSegs(X,k).map(g=>({s:g.s+.1,e:Math.min(g.e-.1,max),m:!!g.m})).filter(g=>g.e-g.s>=1.2).sort((a,b)=>(b.m-a.m)||(b.e-b.s)-(a.e-a.s));
+    const man=L.filter(g=>g.m).slice(0,12);man.concat(L.filter(g=>!g.m).slice(0,24-man.length)).forEach(g=>{if(clips.length>=320)return;const len=Math.min(8,g.e-g.s),mid=(g.s+g.e)/2,a=Math.max(0,Math.floor((mid-len/2)*16000)),b=Math.min(pcm.length,a+Math.floor(len*16000)),f=new Float32Array(Math.max(0,b-a));for(let i=0;i<f.length;i++)f[i]=pcm[a+i]/32768;if(f.length<12000)return;clips.push(f);M.push({k,w:len,m:g.m})})});
+  if(!clips.length)return null;const n=clips.length,r=await wmsg({type:'emb',clips},clips.map(c=>c.buffer));if(!r.embs||r.embs.length!==n)throw new Error('Stimm-Analyse unvollständig');
+  const {cent,keep}=voiceClean(r.embs,M),I=X.spkInfo||{},out={};Object.keys(spkStats(X)).forEach(k=>{if(cent[k])out[k]=Object.assign({},I[k],{cent:vNorm(cent[k]),dur:+M.reduce((a,x,i)=>a+(x.k===k&&keep[i]?x.w:0),0).toFixed(1)});else if(I[k]&&I[k].auto)out[k]={auto:I[k].auto}});
+  X.spkInfo=out;X.lsig=spkSig(X);return{n,bad:keep.filter(v=>!v).length}}
+/* want = [[Sprecher-Nr., Name]] mit Haken „merken“ */
+async function spkLearn(X,want){const p=cur,corr=spkCorr(X),I=()=>X.spkInfo||{},need=corr||want.some(([k])=>!(I()[k]&&I()[k].cent));let info=null;
+  if(need){if(!diarAllowed())return toast('Namen übernommen – Stimmen lernen geht nur am PC/Mac');if(asrBusy||recM)return toast('Namen übernommen – Stimmen bitte nach der laufenden Aufnahme oder Abschrift noch einmal übernehmen');
+    let b=null;try{b=await IDB.get(X.id)}catch(_){}if(!b){log('warn','Stimmprofile nicht aktualisiert: Audiodatei fehlt auf diesem Gerät');return toast('Namen übernommen – Stimmprofile unverändert, die Audiodatei fehlt hier')}
+    aud.pause();asrBusy=true;asrCancel=false;keepAwake('asr',true);
+    try{asrUI('Lese Audiodatei …',0);const pcm=await decodeAudio(new File([b],X.name||'audio',{type:b.type}));const model=await ensureModel();busyMark('Stimm-Analyse',model,'wasm');asrUI('Lerne Stimmen aus deinen Korrekturen …',0);info=await spkRelearn(X,pcm);if(asrCancel)throw new Error('abgebrochen')}
+    catch(x){log(asrCancel?'info':'error','Stimmen lernen: '+((x&&x.message)||x));toast('Namen übernommen – Stimmprofile unverändert');return}
+    finally{asrBusy=false;busyClear();asrHide();keepAwake('asr',false)}
+    if(docs[p.id]!==p)return}
+  const V=voicesGet(),ok=want.filter(([k])=>I()[k]&&I()[k].cent),by={};ok.forEach(([k,nm])=>(by[nm]=by[nm]||[]).push(k));
+  Object.entries(by).forEach(([nm,ks])=>{const w=ks.reduce((a,k)=>a+(I()[k].dur||10),0),e=new Float64Array(I()[ks[0]].cent.length);ks.forEach(k=>I()[k].cent.forEach((v,i)=>e[i]+=v*(I()[k].dur||10)));voiceLearn(V,nm,X.id,e,w,!!X.lsig)});
+  const gone=corr?voiceDrop(V,X.id,new Set(Object.keys(spkStats(X)).map(k=>spkLabel(X,k)))):[];voicesPut(V);p.updated=Date.now();lsSave();voiceListRender();if(cur===p)renderForm();
+  const n=Object.keys(by).length,short=want.length-ok.length;toast(`${n} Stimmprofil${n===1?'':'e'} gelernt${info&&info.bad?` – ${info.bad} unsaubere Proben aussortiert`:''}${short?` – ${short} mit zu wenig Sprache`:''}`);
+  log('ok',`Stimmprofile gelernt: ${n}${info?` aus ${info.n-info.bad} von ${info.n} Proben`:''}${corr?' (mit Korrekturen von Hand)':''}${gone.length?` · falscher Anteil dieser Aufnahme aus ${gone.length} Profil(en) entfernt`:''}`)}
 /* ---------- Vorab-Angaben: gespeicherte Kopfdaten zum Auswählen ---------- */
 const PREK='protokolle.presets';let preOpen=null;const preNew={};
 const preGet=()=>{try{return JSON.parse(localStorage.getItem(PREK)||'{}')||{}}catch(_){return{}}};
@@ -2056,13 +2092,14 @@ const dvGo=f=>{DV.f=f;DV.n=60;jput(DVK,f);dvRender()};
 $('#tDocs').addEventListener('click',()=>showTab('docs'));
 
 /* ---------- Fester Speicherordner am PC (File System Access API, Chrome/Edge am Computer) ----------
-   Je Protokoll „<Ordner>/<Datum> <Titel>.json“ (vollständig, wieder einlesbar) und „.html“ (lesbar ohne App); Aufnahmen und Bilder unter „_Medien/…“.
+   Je Protokoll „<Ordner>/<Datum> <Titel>.json“ (vollständig, wieder einlesbar), wahlweise „.pdf“ und „.html“; Aufnahmen und Bilder unter „_Medien/…“.
    Der Browser bleibt der Arbeitsspeicher, der Ordner wird nach jeder Änderung nachgezogen. In der App Gelöschtes bleibt im Ordner. */
 const DKK='protokolle.disk',DKH='diskhandle',DKMED='_Medien',DKALT=' – andere Fassung ',DK={h:null,st:'aus',busy:false,again:false,t:0,last:0,miss:new Set(),newer:new Set(),scan:null,err:''};
-let DM=Object.assign({name:'',audio:true,files:{},del:{}},jget(DKK,{}));const dmPut=()=>jput(DKK,DM);
+let DM=Object.assign({name:'',audio:true,html:true,pdf:true,files:{},del:{}},jget(DKK,{}));const dmPut=()=>jput(DKK,DM);
 const dkCan=()=>typeof window.showDirectoryPicker==='function'&&!IS_IOS&&!/Android/i.test(navigator.userAgent);
 const dkStamp=p=>Math.max(p.updated||0,p.omod||0),dkHash=s=>{let a=2166136261,b=5381;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=(Math.imul(b,33)+c)|0}return(a>>>0).toString(36)+(b>>>0).toString(36)+s.length.toString(36)};
-const dkTxt=p=>JSON.stringify(p,null,1);
+const dkTxt=p=>JSON.stringify(p,(k,v)=>k==='cent'?undefined:v,1);   // ohne Stimm-Merkmale: die bleiben im Browser
+const dkFmt=()=>(DM.html?'h':'')+(DM.pdf?'p':''),DKLOCK=new Set();
 async function dkDir(segs,mk){let d=DK.h;for(const s of segs)d=await d.getDirectoryHandle(s,{create:!!mk});return d}
 const dkSplit=path=>{const a=path.split('/');return[a.slice(0,-1),a[a.length-1]]};
 async function dkWrite(segs,name,data){const d=await dkDir(segs,true),f=await d.getFileHandle(name,{create:true}),w=await f.createWritable();try{await w.write(data);await w.close()}catch(x){try{await w.abort()}catch(_){}throw x}}
@@ -2076,7 +2113,7 @@ async function dkMedia(p){const L=[...allRecs(p).concat(p.derived||[]).map(r=>({
       const used=new Set(Object.values(M.f).map(y=>y.n.toLowerCase()));let k=1;nm=folClean(n0)+e0;while(used.has(nm.toLowerCase()))nm=`${folClean(n0)} (${++k})${e0}`}
     await dkWrite([DKMED,M.d],nm,b);M.f[x.id]={n:nm,s:x.s,t:b.type||''};p.medien=M;try{localStorage.setItem(LS,JSON.stringify(docs))}catch(_){}}}
 async function dkPrune(segs){for(let a=segs.slice();a.length;a.pop()){try{await(await dkDir(a.slice(0,-1))).removeEntry(a[a.length-1])}catch(_){return}}}   // entfernt nur leere Ordner
-async function dkDoc(p){ensureTopIds(p);const m=DM.files[p.id];if(m&&m.h===dkHash(dkTxt(p))&&!(DM.audio&&dkOpen(p)))return false;
+async function dkDoc(p){ensureTopIds(p);const m=DM.files[p.id];const hot=!m||m.h!==dkHash(dkTxt(p));if(!hot&&![...dkFmt()].some(c=>!(m.fmt||'').includes(c))&&!(DM.audio&&dkOpen(p)))return false;
   const segs=folPath(p.ordner).split('/').filter(Boolean),base=folClean(`${p.datum||'ohne Datum'} ${p.titel?safeName(p.titel):'Ohne Titel'}`).slice(0,90),taken=new Set(Object.entries(DM.files).filter(([k])=>k!==p.id).map(([,x])=>x.p.toLowerCase()));
   let path='',ex=null;for(let k=1;k<200;k++){path=[...segs,k>1?`${base} (${k})`:base].join('/');if(m&&m.p.toLowerCase()===path.toLowerCase()){path=m.p;ex=await dkRead(path);break}if(taken.has(path.toLowerCase()))continue;ex=await dkRead(path);if(!ex||(ex.o&&ex.o.id===p.id))break}
   const was=m&&m.p!==path?await dkRead(m.p):ex;                         // bisherige Datei dieses Protokolls
@@ -2085,9 +2122,11 @@ async function dkDoc(p){ensureTopIds(p);const m=DM.files[p.id];if(m&&m.h===dkHas
     if(m?s!==m.u:s!==dkStamp(p)){const[a,n]=dkSplit(m?m.p:path);await dkWrite(a,n+DKALT+dkNow()+'.json',was.txt);log('warn','Datei im Speicherordner war inzwischen anders – die andere Fassung wurde daneben gesichert')}
     if(!m&&!p.medien&&was.o.medien)p.medien=was.o.medien}
   DK.newer.delete(p.id);if(DM.audio)await dkMedia(p);
-  const txt=dkTxt(p),u=dkStamp(p),[ds,n]=dkSplit(path);await dkWrite(ds,n+'.json',txt);await dkWrite(ds,n+'.html',await docHTMLA(p));
-  if(m&&m.p!==path&&was&&was.o&&was.o.id===p.id){const[os,on]=dkSplit(m.p);try{const d=await dkDir(os);for(const e of['.json','.html'])await d.removeEntry(on+e).catch(()=>{})}catch(_){}await dkPrune(os)}
-  if(docs[p.id]){DM.files[p.id]={p:path,u,h:dkHash(txt)};dmPut()}return true}
+  const txt=dkTxt(p),u=dkStamp(p),[ds,n]=dkSplit(path);await dkWrite(ds,n+'.json',txt);let fmt='';
+  for(const[c,ext,mk]of[['h','.html',()=>docHTMLA(p)],['p','.pdf',()=>makePDF(p)]]){if(!dkFmt().includes(c)||(m&&!hot&&m.p===path&&(m.fmt||'').includes(c))){if(m&&!hot&&(m.fmt||'').includes(c))fmt+=c;continue}
+    try{await dkWrite(ds,n+ext,await mk());fmt+=c;DKLOCK.delete(p.id+c)}catch(x){if(x&&x.name==='NotAllowedError')throw x;if(!DKLOCK.has(p.id+c)){DKLOCK.add(p.id+c);log('warn',`${ext} im Speicherordner nicht aktualisiert (vielleicht gerade geöffnet) – neuer Versuch beim nächsten Speichern: `+((x&&(x.message||x.name))||x))}}}
+  if(m&&m.p!==path&&was&&was.o&&was.o.id===p.id){const[os,on]=dkSplit(m.p);try{const d=await dkDir(os);for(const e of['.json','.html','.pdf'])await d.removeEntry(on+e).catch(()=>{})}catch(_){}await dkPrune(os)}
+  if(docs[p.id]){DM.files[p.id]={p:path,u,h:dkHash(txt),fmt};dmPut()}return true}
 const dkOpen=p=>{const f=(p.medien||{f:{}}).f;return allRecs(p).concat(p.derived||[]).some(r=>r.id&&!f[r.id]&&!DK.miss.has(r.id))||(p.bilder||[]).some(b=>{const k=imgKey(b.id);return!DK.miss.has(k)&&(!f[k]||f[k].s!==[b.w,b.h,b.kb].join('x'))})};
 async function dkSync(manual){if(!DK.h||DK.st==='aus'||DK.st==='frage')return;if(DK.busy){DK.again=true;return}DK.busy=true;clearTimeout(DK.t);let n=0,err=null;if(manual)dkUI('Speichere …');
   for(const id of Object.keys(docs)){const p=docs[id];if(!p||p.beispiel)continue;try{if(await dkDoc(p))n++}catch(x){err=x;if(x&&(x.name==='NotAllowedError'||x.name==='NotFoundError'&&!(await dkAlive())))break}}
@@ -2127,13 +2166,15 @@ function dkUI(busy){const c=dkCan(),st=DK.st,nm=esc(DM.name||''),b=$('#dkBox');
   <div class="tools">${!DK.h?'<button class="btn pri" data-dk="pick">Ordner wählen</button>':`${st==='ok'?'<button class="btn sm" data-dk="now">Jetzt speichern</button><button class="btn sm" data-dk="scan">Aus Ordner einlesen</button>':'<button class="btn sm pri" data-dk="grant">Ordner verbinden</button>'}<button class="btn sm" data-dk="pick">Anderen Ordner wählen</button><button class="btn sm" data-dk="off">Trennen</button>`}</div>
   ${DK.scan?`<fieldset class="dkscan"><legend>Im Ordner gefunden</legend>${DK.scan.map(x=>`<label class="chkrow"><input type="checkbox" value="${esc(x.o.id)}"${x.kind==='del'?'':' checked'}> <span>${esc(x.o.titel||'Ohne Titel')} <small>${esc(fmtS(x.o.datum))} · ${{neu:'fehlt in der App',neuer:'im Ordner neuer als hier',del:'in der App gelöscht'}[x.kind]}</small></span></label>`).join('')}<div class="tools"><button class="btn sm pri" data-dk="imp">Ausgewählte einlesen</button><button class="btn sm" data-dk="nimp">Schließen</button></div></fieldset>`:''}
   <label class="chkrow"><input type="checkbox" id="dkAudio"${DM.audio?' checked':''}> Aufnahmen und Bilder mitspeichern</label>
-  <p class="hint" style="margin:0">Je Protokoll entstehen eine .json (vollständig, wieder einlesbar) und eine .html (lesbar ohne die App), sortiert nach deinen Ordnern. Was du in der App löschst, bleibt im Ordner liegen – auch Aufnahmen.</p>`}
+  <label class="chkrow"><input type="checkbox" id="dkPdf"${DM.pdf?' checked':''}> PDF je Protokoll</label>
+  <label class="chkrow"><input type="checkbox" id="dkHtml"${DM.html?' checked':''}> HTML je Protokoll (im Browser lesbar)</label>
+  <p class="hint" style="margin:0">Je Protokoll entsteht immer eine .json (vollständig, wieder einlesbar), sortiert nach deinen Ordnern. PDF und HTML sind zum Lesen und Weitergeben. Liegt der Ordner in OneDrive oder einer anderen Cloud, werden die Dateien dorthin übertragen. Was du in der App löschst, bleibt im Ordner liegen – auch Aufnahmen.</p>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dk]');if(!b)return;const a=b.dataset.dk;
   if(a==='pick')dkPick();else if(a==='grant')(DK.st==='fehler'?(async()=>{DK.st='ok';await dkGrant()})():dkGrant());else if(a==='now')dkSync(true).then(()=>{if(DK.st==='ok')toast('Ordner ist aktuell')});else if(a==='scan')dkScan();
   else if(a==='imp')dkImport([...document.querySelectorAll('.dkscan input:checked')].map(x=>x.value));else if(a==='nimp'){DK.scan=null;dkUI()}
   else if(a==='set'){showTab('log');const c=$('#dkCard');c.open=true;setTimeout(()=>c.scrollIntoView({behavior:'smooth',block:'start'}),60)}
   else if(a==='off'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich trennen?';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Trennen'}},3500);return}DK.h=null;DK.st='aus';DK.scan=null;clearTimeout(DK.t);IDB.del(DKH).catch(()=>{});DM.name='';dmPut();dkUI();setSt('Lokal gespeichert');toast('Getrennt – die Dateien im Ordner bleiben');log('info','Speicherordner getrennt')}});
-document.addEventListener('change',e=>{if(e.target.id!=='dkAudio')return;DM.audio=e.target.checked;dmPut();dkSoon()});
+document.addEventListener('change',e=>{const k={dkAudio:'audio',dkPdf:'pdf',dkHtml:'html'}[e.target.id];if(!k)return;DM[k]=e.target.checked;dmPut();dkSoon()});
 async function dkInit(){dkUI();if(!dkCan())return;let h=null;try{h=await IDB.get(DKH)}catch(_){}if(!h)return;DK.h=h;if(!DM.name)DM.name=h.name;let q='prompt';try{q=await h.queryPermission({mode:'readwrite'})}catch(_){}DK.st=q==='granted'?'ok':'frage';dkUI();if(DK.st==='ok')dkSync();else log('info','Speicherordner „'+DM.name+'“ wartet auf Freigabe')}
 /* ---------- Seitenleiste, Meldungen, Nachtmodus (ui-designregeln R49–R52, R20, R45) ---------- */
 const SIDE=$('#side'),MSGP=$('#msgPanel'),narrow=()=>matchMedia('(max-width:700px)').matches,sbOpen=()=>SIDE.dataset.open==='1';

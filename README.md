@@ -12,7 +12,8 @@ Protokoll-Editor für Besprechungen – läuft komplett im Browser (GitHub Pages
 - Übersicht „Protokolle“ mit Suche und Ordnern (z. B. je Regeltermin ein Ordner)
 - Stimmproben und Redebeiträge einzeln einer anderen Person zuweisen
 - Export als PDF, Word (.doc), HTML, Markdown; formatiert kopieren
-- Fester Speicherordner am PC/Mac (Chrome, Edge): schreibt jedes Protokoll als JSON und HTML samt Aufnahmen mit, wieder einlesbar
+- Fester Speicherordner am PC/Mac (Chrome, Edge): schreibt jedes Protokoll als JSON, PDF und HTML samt Aufnahmen mit, wieder einlesbar
+- Stimmprofile lernen aus Korrekturen von Hand (geprüfte Abschnitte, unsaubere Proben fallen heraus)
 - Speicherung im Browser, Sicherung/Wiederherstellung als JSON
 - Aufnahme und Text verknüpft: Wort antippen = Stelle anhören, beim Abspielen läuft der Text mit (Audio wird lokal im Browser gespeichert)
 - Zusammenfassung von Vorträgen und Vorlesungen (KI, mit API-Schlüssel)
