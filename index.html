@@ -440,6 +440,55 @@ details[open]::details-content{block-size:auto}
 .vu .meter i{background:linear-gradient(90deg,var(--green) 0 70%,var(--amber) 70% 88%,var(--red) 88%);background-size:var(--mw,100%) 100%}
 .vu .meter{background:var(--well)}
 
+/* ---------- Stimmproben umhängen (v1.51): Probe und Zuweisen als Join (R35), Menü wächst aus dem Knopf (R13) ---------- */
+.spkchip{display:inline-flex}.spkchip .btn:first-child{border-radius:var(--r-field) 0 0 var(--r-field)}.spkchip .btn+.btn{border-radius:0 var(--r-field) var(--r-field) 0;border-left:0;padding:0 8px}
+.spkchip .i,.spkall .i{width:16px;height:16px}.spkinfo .lnk{justify-self:start}
+.spkex .btn{min-height:32px}@media(pointer:coarse){.spkex .btn,.spkall .btn{min-height:44px}.spkchip .btn+.btn{min-width:44px;justify-content:center}}
+.lnk{border:0;background:none;padding:4px 0;color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
+.spkall{grid-column:1/-1;list-style:none;margin:0;padding:4px;max-height:min(360px,50vh);overflow:auto;overscroll-behavior:contain;border-radius:var(--r-ctl);background:var(--well)}
+.spkall li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px;border-radius:8px}.spkall li+li{border-top:1px solid var(--line);border-radius:0}
+.spkall .btn{min-height:32px;padding:0 9px;font-size:13px;font-variant-numeric:tabular-nums}.spkall p{margin:0;font-size:14px;line-height:1.35}.spkall em{font-style:normal;font-size:12px;color:var(--mute)}
+button.spk{color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}button.spk:hover{background:var(--hov);border-color:var(--edge)}
+.spkmenu{position:fixed;z-index:50;width:min(320px,calc(100vw - 16px));max-height:min(460px,calc(100dvh - 16px));display:flex;flex-direction:column;gap:8px;padding:8px;background:var(--pop);border:1px solid var(--line);border-radius:var(--r-pop);box-shadow:var(--sh-pop);
+  opacity:0;transform:scale(.96);transition:opacity var(--dur-out) var(--ease),transform var(--dur-out) var(--ease)}
+.spkmenu.on{opacity:1;transform:none;transition-duration:var(--dur)}
+.smh{display:grid;gap:2px;padding:4px 8px 0}.smh small{font-size:12.5px;color:var(--mute)}.smh q{font-size:13.5px;quotes:"„" "“"}
+.smscope{display:grid;gap:2px}.smscope label{cursor:pointer}.smscope input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}.smscope span{display:block;padding:7px 10px;border-radius:var(--r-field);font-size:13.5px;font-weight:600;color:var(--mute)}
+.smscope input:checked+span{background:var(--raise2);color:var(--ink);box-shadow:0 1px 2px oklch(0% 0 0 / .14),0 0 0 1px var(--line)}.smscope input:focus-visible+span{outline:2px solid var(--ink);outline-offset:1px}
+.smlist{flex:1 1 auto;min-height:44px;overflow:auto;overscroll-behavior:contain;display:grid;align-content:start;gap:2px}
+.smlist button{display:flex;align-items:center;gap:10px;min-height:var(--hit);padding:4px 8px;border:0;border-radius:var(--r-field);background:transparent;color:var(--ink);font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer}.smlist button:hover{background:var(--hov)}.smlist button:active{background:var(--act)}
+.smlist .spkdot{width:26px;height:26px;font-size:13px;flex:none}.smlist button>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.smnew{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding-top:8px;border-top:1px solid var(--line)}.smnew input,.folnew input{font-size:16px;padding:0 10px;min-height:var(--hit-sm);min-width:0;width:100%}
+
+/* ---------- Ansicht „Protokolle“ mit Ordnern (v1.51) ---------- */
+body[data-view=docs] .dochead{display:none}
+.dvtop{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:var(--s2)}.dvtop h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em}.dvtop input{flex:1 1 220px;max-width:420px;padding:0 12px;font-size:16px;margin-left:auto}
+#dvDisk{font-size:13.5px;color:var(--mute);width:100%}#dvDisk:empty{display:none}
+.dvgrid{display:grid;gap:var(--s2);align-items:start}@media(min-width:900px){.dvgrid{grid-template-columns:260px minmax(0,1fr)}#dvTree{position:sticky;top:16px;max-height:calc(100dvh - 32px);overflow:auto}}
+#dvTree,.dvmain{background:var(--raise);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--s1)}
+#dvTree ul,#dvList{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+#dvTree li{position:relative;padding-left:calc(var(--lv) * 16px)}
+.dvf{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:var(--hit);padding:0 10px;border:0;border-radius:var(--r-field);background:transparent;color:var(--ink);font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer;transition:background-color var(--dur-out) var(--ease)}
+.dvf span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dvf em{font-style:normal;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}.dvf:hover{background:var(--hov)}
+.dvf[aria-current]{background:var(--raise2);box-shadow:var(--sh-1),0 0 0 1px var(--line)}
+.dvf.drop{background:color-mix(in oklab,var(--primary) 30%,var(--raise));outline:2px solid var(--ink);outline-offset:-2px}
+.dvch{position:absolute;right:38px;top:50%;translate:0 -50%;z-index:1;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--mute);cursor:pointer}.dvch:hover{background:var(--hov)}.dvch .i{width:16px;height:16px;transition:rotate var(--dur) var(--ease)}.dvch[aria-expanded=false] .i{rotate:-90deg}.dvch+.dvf{padding-right:10px}.dvch+.dvf span{padding-right:34px}
+.dvth{display:flex;align-items:center;gap:8px;margin:8px 0 4px;padding:8px 2px 0 10px;border-top:1px solid var(--line)}.dvth h2{margin:0 auto 0 0;font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}#dvTree .hint{padding:0 10px 8px;margin:0}
+#dvHead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px}#dvHead h2{margin:0 auto 0 0;font-size:18px}
+.dvrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,200px);gap:8px;align-items:center;padding:4px 8px 4px 0;border-top:1px solid var(--line)}
+.dvrow select,.dvrow .folnew{font-size:14px;min-width:0}.dvrow select{width:100%;min-height:var(--hit-sm);padding:4px 8px}
+.dvrow.dragging{opacity:.4}.dvrow[data-cur] .dvopen b::after{content:"geöffnet";margin-left:8px;padding:1px 7px;border-radius:6px;background:var(--well);font-size:12px;font-weight:600;color:var(--mute)}
+.dvopen{display:grid;gap:2px;min-width:0;padding:8px;border:0;border-radius:var(--r-field);background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.dvopen:hover{background:var(--hov)}.dvopen b{font-weight:600;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dvopen small{font-size:13px;color:var(--mute)}
+#dvList .empty,.dvmore{padding:16px 8px;border-top:1px solid var(--line)}
+.folnew{display:flex;gap:4px;align-items:center;flex:1 1 220px;max-width:340px}.folnew .btn{flex:none}
+@media(max-width:600px){.dvrow{grid-template-columns:minmax(0,1fr);gap:0;padding:4px 8px 10px}.dvopen{padding:8px 0}.dvtop input{max-width:none;margin:0;width:100%;flex-basis:100%}.dvrow select{font-size:16px}}
+.sbg summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- Speicherort (v1.51) ---------- */
+#dkBox{display:grid;gap:var(--s2)}.dkst{display:grid;grid-template-columns:12px minmax(0,1fr);gap:12px;align-items:start}.dkst i{width:10px;height:10px;margin-top:7px;border-radius:50%;background:var(--edge)}.dkst[data-st=ok] i{background:var(--green)}.dkst[data-st=frage] i,.dkst[data-st=busy] i{background:var(--amber)}.dkst[data-st=fehler] i{background:var(--red)}
+.dkst b{display:block}.dkst small{color:var(--mute);font-size:13.5px}.dkscan{margin:0;padding:8px 16px 16px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--raise2);max-height:360px;overflow:auto}.dkscan legend{padding:0 4px;font-weight:700;font-size:14px}.dkscan small{display:block;color:var(--mute)}.dkscan .tools{margin-top:12px}
+@media(max-width:600px){.spkrow>.chkrow{grid-column:1/-1}.spkrow{grid-template-columns:auto minmax(0,1fr)}}
+
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,::details-content{transition-duration:1ms!important;animation-duration:1ms!important;animation-delay:0ms!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -450,6 +499,8 @@ details[open]::details-content{block-size:auto}
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
 <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
 <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2.5 20a6.5 6.5 0 0 1 11-4.7M14 19h7M18 16l3 3-3 3"/></symbol>
 <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
 <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -477,6 +528,7 @@ details[open]::details-content{block-size:auto}
 <nav class="side" id="side" data-open="0" aria-label="Navigation">
   <div class="sbtop"><button class="sbi" id="sbMenu" aria-expanded="false" aria-controls="side" aria-label="Seitenleiste öffnen" title="Seitenleiste"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button><span class="sbbrand">Protokoll<span class="ver" id="verTag"></span></span></div>
   <ul class="sbnav" role="list">
+    <li><button class="sbi" id="tDocs" title="Protokolle"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span class="sbl">Protokolle</span></button></li>
     <li><button class="sbi" id="tEdit" aria-current="page" title="Erfassen"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg><span class="sbl">Erfassen</span></button></li>
     <li><button class="sbi" id="tOut" title="Vorschau &amp; Export"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg><span class="sbl">Vorschau &amp; Export</span></button></li>
     <li><button class="sbi" id="tLog" title="Einstellungen"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg><span class="sbl">Einstellungen</span></button></li>
@@ -490,6 +542,7 @@ details[open]::details-content{block-size:auto}
 <div class="dochead" id="dochead">
   <div class="dtitle"><b id="dhTitle"></b><small id="dhMeta"></small></div>
   <span class="st" id="st">Lokal gespeichert</span>
+  <button class="btn sm dkre" data-dk="grant" hidden><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span></span></button>
   <select id="pick" aria-label="Protokoll auswählen" hidden></select>
   <div class="dhact"><button class="btn sm" id="bFollow" title="Folgeprotokoll mit Teilnehmenden, Tagesordnung und offenen Aufgaben"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg><span class="lbl">Folgeprotokoll</span></button><button class="btn sm" id="bDel" title="Protokoll löschen"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg><span class="lbl">Löschen</span></button></div>
 </div>
@@ -502,12 +555,18 @@ details[open]::details-content{block-size:auto}
   <div class="mlist" id="msgList"></div>
   <p class="mfoot">Vollständig und exportierbar: <a href="#" data-a="goLog">Einstellungen → Ablaufprotokoll</a></p>
 </aside>
+<div class="spkmenu" id="spkMenu" role="dialog" aria-label="Stimmprobe zuweisen" hidden></div>
 <main id="app">
+  <div id="vDocs" hidden>
+    <div class="dvtop"><h1>Protokolle</h1><button class="btn sm dkre" data-dk="grant" hidden><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg><span></span></button><input type="search" id="dvQ" placeholder="Titel, Person, Ort oder Datum suchen" aria-label="Protokolle durchsuchen" enterkeyhint="search"><div id="dvDisk"></div></div>
+    <div class="dvgrid"><nav id="dvTree" aria-label="Ordner"></nav><section class="dvmain"><div id="dvHead"></div><ul id="dvList" role="list"></ul></section></div>
+  </div>
   <div class="layout" id="vEdit">
     <div id="form"></div>
     <aside><h2><span id="tkTitle">Aufgaben</span> <span class="cnt" id="tkc"></span></h2><div id="tasks"></div></aside>
   </div>
   <div id="vLog" hidden><div class="setgrid">
+    <details class="card scard wide2" id="dkCard" data-k="dkCard" open><summary><h2>Speicherort <span class="cnt">fester Ordner auf diesem Computer</span></h2><span class="cbtn" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary><div id="dkBox"></div></details>
     <details class="card scard wide2" id="audCard" data-k="audCard" open><summary><h2>Ton-Eingang &amp; -Ausgang <span class="cnt">für Aufnahme, Live-Diktat und Pegelanzeige</span></h2><span class="cbtn" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary>
       <div class="audgrid">
         <div class="aubox"><h3>🎙 Eigenes Mikrofon</h3><select id="auMic" aria-label="Eigenes Mikrofon"></select>
@@ -616,7 +675,7 @@ details[open]::details-content{block-size:auto}
 <script>
 {
 const $=s=>document.querySelector(s);
-const APP_VERSION='1.50',APP_DATE='15.12.2026';
+const APP_VERSION='1.51',APP_DATE='22.12.2026';
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const LOGLS='protokolle.log';let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LOGLS)||'[]');if(!Array.isArray(LOG))LOG=[]}catch(_){LOG=[]}
 let logT=null;
@@ -708,7 +767,7 @@ const sample=()=>({id:nid(),beispiel:true,titel:'Jour fixe Projektteam',art:'Jou
 /* ---------- Speicher: lokal + optional im Konto ---------- */
 const LS='protokolle.v1';
 const lsAll=()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')||{}}catch(e){return{}}};
-let lsErr=false;const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify(docs));if(lsErr){lsErr=false;log('ok','Speichern im Browser funktioniert wieder')}}catch(e){if(!lsErr)log('error','Speichern im Browser fehlgeschlagen: '+(e.name||'')+' '+(e.message||''));lsErr=true;setSt('Speichern fehlgeschlagen!')}};
+let lsErr=false;const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify(docs));if(lsErr){lsErr=false;log('ok','Speichern im Browser funktioniert wieder')}}catch(e){if(!lsErr)log('error','Speichern im Browser fehlgeschlagen: '+(e.name||'')+' '+(e.message||''));lsErr=true;setSt('Speichern fehlgeschlagen!')}if(window.__dkHook)window.__dkHook()};
 let docs=lsAll(),coll=null;
 if(!Object.keys(docs).length){const s=sample();docs[s.id]=s;lsSave()}
 let cur=Object.values(docs).sort((a,b)=>b.updated-a.updated)[0];
@@ -743,13 +802,13 @@ function renderPick(){
   const list=Object.values(docs).sort((a,b)=>(b.datum||'').localeCompare(a.datum||'')||tm(b).localeCompare(tm(a))||b.updated-a.updated);
   const lab=d=>`${fmtS(d.datum)} · ${tm(d)}${d.beginn?'':' (erstellt)'} · ${d.titel||'Ohne Titel'}`,cnt={};list.forEach(d=>{const l=lab(d);cnt[l]=(cnt[l]||0)+1});
   s.innerHTML=list.map(d=>{let l=lab(d);if(cnt[l]>1)l+=` · bearbeitet ${hm(d.updated||made(d))}`;return`<option value="${esc(d.id)}"${d.id===cur.id?' selected':''}>${esc(l)}</option>`}).join('');
-  renderSide(list,tm);
+  renderSide(list,tm);dvRender();
 }
 /* Seitenleiste: Protokolle nach Art gruppiert, Gruppen einklappbar (Zustand gemerkt) */
 const SBG='protokolle.sbgroups',GRP=[['meeting','Besprechungen','Besprechung'],['lecture','Vorträge','Vortrag'],['legal','Jur. Seminare','Jur. Seminar']];
 function renderSide(list,tm){const box=document.getElementById('sbDocs');if(!box)return;let st={};try{st=JSON.parse(localStorage.getItem(SBG)||'{}')}catch(_){}
-  box.innerHTML=GRP.map(([k,t])=>{const L=list.filter(d=>modeKey(d)===k);if(!L.length)return'';
-    return`<details class="sbg" data-g="${k}"${st[k]===false?'':' open'}><summary><span>${t}</span><em>${L.length}</em><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><ul role="list">${L.map((d,i)=>`<li><button class="sbdoc" data-doc="${esc(d.id)}" style="--i:${Math.min(i,8)}"${d.id===cur.id?' aria-current="true"':''}><b>${esc(d.titel||'Ohne Titel')}</b><small>${esc(fmtS(d.datum))} · ${esc(tm(d))}</small></button></li>`).join('')}</ul></details>`}).join('');
+  box.innerHTML=[...folAll().map(f=>['f:'+f,f.split('/').join(' › '),d=>d.ordner===f]),...GRP.map(([k,t])=>[k,t,d=>!d.ordner&&modeKey(d)===k])].map(([k,t,has])=>{const L=list.filter(has);if(!L.length)return'';
+    return`<details class="sbg" data-g="${esc(k)}"${st[k]===false?'':' open'}><summary><span>${esc(t)}</span><em>${L.length}</em><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><ul role="list">${L.map((d,i)=>`<li><button class="sbdoc" data-doc="${esc(d.id)}" style="--i:${Math.min(i,8)}"${d.id===cur.id?' aria-current="true"':''}><b>${esc(d.titel||'Ohne Titel')}</b><small>${esc(fmtS(d.datum))} · ${esc(tm(d))}</small></button></li>`).join('')}</ul></details>`}).join('');
   const g=GRP.find(x=>x[0]===modeKey(cur));document.getElementById('dhTitle').textContent=cur.titel||'Ohne Titel';document.getElementById('dhMeta').textContent=[fmtS(cur.datum),tm(cur),g?g[2]:''].filter(Boolean).join(' · ')}
 
 const NAMEHINT='\nZeilen, die mit einem Namen in eckigen Klammern beginnen (z. B. „[M. Becker] …“), sind dieser Person zugeordnet (automatische Sprechertrennung, vom Nutzer benannt; einzelne Zuordnungen können falsch sein). Nutze das: Wer eine Aufgabe selbst übernimmt („ich kümmere mich“, „mache ich bis …“), ist dafür verantwortlich – trage die Person bei „wer“ ein; wird jemand angesprochen („Frau X, können Sie …“) und sagt zu, ist es die angesprochene Person. Ordne Positionen, Fragen und Beschlussvorschläge den Personen zu und nimm sie in die Teilnehmenden auf.';
@@ -1058,18 +1117,20 @@ async function diarAll(pcm,total,ui){const W=1800*16000,D=[];
 function matchVoices(info){const V=voicesGet(),names=Object.keys(V),res={};if(!names.length||!info)return res;const pairs=[];
   for(const k in info)for(const nm of names){const v=cosv(info[k].cent,V[nm].emb);if(v>=.75)pairs.push([v,k,nm])}
   pairs.sort((a,b)=>b[0]-a[0]);const usedK=new Set(),usedN=new Set();pairs.forEach(([v,k,nm])=>{if(usedK.has(k)||usedN.has(nm))return;usedK.add(k);usedN.add(nm);res[k]={name:nm,sim:+v.toFixed(2)}});return res}
-function spkExamples(X,k,n){const L=(X.segs||[]).filter(g=>String(g.sp)===String(k)&&(g.t||'').trim()).map(g=>({s:g.s,e:g.e||g.s,t:g.t})).sort((a,b)=>(b.e-b.s)-(a.e-a.s)),out=[];for(const g of L){if(out.length>=(n||5))break;if(out.some(o=>Math.abs(o.s-g.s)<20))continue;out.push(g)}if(!out.length&&L.length)out.push(L[0]);return out.sort((a,b)=>a.s-b.s)}
+function spkExamples(X,k,n){const L=spkSegs(X,k).sort((a,b)=>(b.e-b.s)-(a.e-a.s)),out=[];for(const g of L){if(out.length>=(n||5))break;if(out.some(o=>Math.abs(o.s-g.s)<20))continue;out.push(g)}if(!out.length&&L.length)out.push(L[0]);return out.sort((a,b)=>a.s-b.s)}
 function spkStats(X){const st={};(X.segs||[]).forEach(g=>{if(!g.sp)return;const s=st[g.sp]=st[g.sp]||{dur:0,n:0,best:null};const d=(g.e||g.s)-g.s;s.dur+=d;s.n++;if(!s.best||d>s.best.e-s.best.s)s.best=g});return st}
 function spkPanelHTML(p,X){const st=spkStats(X),ks=Object.keys(st).sort((a,b)=>st[b].dur-st[a].dur);if(!ks.length)return'';const tot=ks.reduce((a,k)=>a+st[k].dur,0)||1,N=X.spkNames||{},I=X.spkInfo||{},V=voicesGet();
   const opts=[...new Set([...(p.teilnehmer||[]).map(t=>t.name).filter(Boolean),p.leitung,...Object.keys(V),...Object.values(preGet()).flat().filter(v=>typeof v==='string'&&v.length<40&&!/,/.test(v))].filter(Boolean))];
   return `<details class="opts spkp" id="spkSet"${spkOpen?' open':''}><summary><span class="ot">Sprecher (${ks.length})</span><span class="ov">${esc(ks.map(k=>(N[k]||'Sprecher '+k)+' '+Math.round(st[k].dur/tot*100)+' %').join(' · '))}</span></summary><div class="optbody">
+    <p class="hint" style="margin:0">Falsch zugeordnet? Probe anhören und über <svg class="i" style="width:15px;height:15px;vertical-align:-2px" role="img" aria-label="das Personen-Symbol"><use href="#i-swap"/></svg> daneben der richtigen Person geben. Geht auch im Transkript: auf den Namen vor dem Beitrag tippen.</p>
     <datalist id="spkNames">${opts.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>
     ${ks.map(k=>{const a=I[k]&&I[k].auto,ex=spkExamples(X,k,5);return `<div class="spkrow"><span class="spkdot">${k}</span>
-      <div class="spkinfo"><b>Sprecher ${k}</b><span class="spkex">${ex.map((g,i)=>`<button class="btn sm" data-a="spkHear" data-k="${k}" data-s="${g.s.toFixed(2)}" data-e="${g.e.toFixed(2)}" title="${esc(g.t.trim().slice(0,140))}" aria-label="Beispiel ${i+1} von Sprecher ${k} bei ${tsf(g.s)} anhören">▶︎ ${tsf(g.s)}</button>`).join('')}</span><small>${Math.round(st[k].dur/tot*100)} % Redeanteil · ${st[k].n} Abschnitte${a?` · erkannt als ${esc(a.name)} (${Math.round(a.sim*100)} %)`:''}</small></div>
+      <div class="spkinfo"><b>Sprecher ${k}</b><span class="spkex">${ex.map((g,i)=>`<span class="spkchip"><button class="btn sm" data-a="spkHear" data-k="${k}" data-s="${g.s.toFixed(2)}" data-e="${g.e.toFixed(2)}" title="${esc(g.t.trim().slice(0,140))}" aria-label="Beispiel ${i+1} von Sprecher ${k} bei ${tsf(g.s)} anhören">▶︎ ${tsf(g.s)}</button><button class="btn sm" data-a="spkMove" data-i="${g.i}" title="Andere Person zuweisen" aria-haspopup="dialog" aria-label="Stimmprobe bei ${tsf(g.s)} einer anderen Person zuweisen"><svg class="i" aria-hidden="true"><use href="#i-swap"/></svg></button></span>`).join('')}</span><small>${Math.round(st[k].dur/tot*100)} % Redeanteil · ${st[k].n} Abschnitte${a?` · erkannt als ${esc(a.name)} (${Math.round(a.sim*100)} %)`:''}</small>${st[k].n>ex.length?`<button class="lnk" data-a="spkAll" data-k="${k}" aria-expanded="${SPKALL.has(X.id+':'+k)}">${SPKALL.has(X.id+':'+k)?'Abschnitte ausblenden':`Alle ${st[k].n} Abschnitte zeigen`}</button>`:''}</div>
       <input list="spkNames" data-spk="${k}" value="${esc(N[k]||'')}" placeholder="Name …" aria-label="Name für Sprecher ${k}">
-      ${I[k]&&I[k].cent?`<label class="chkrow" title="Stimme speichern, damit sie in künftigen Aufnahmen automatisch erkannt wird"><input type="checkbox" data-vk="${k}"${N[k]&&V[N[k]]?' checked':''}> merken</label>`:'<span></span>'}</div>`}).join('')}
-    <div class="tools"><button class="btn sm pri" data-a="spkApply">Namen übernehmen</button></div>
-    ${diarAllowed()?`<div class="tools spkredo"><label class="f" style="margin:0"><span>Anzahl Personen</span><select id="spkCnt"><option value="0">automatisch</option>${[2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}"${X.spkN===n?' selected':''}>${n}</option>`).join('')}</select></label><button class="btn sm" data-a="spkRedo" title="Nur die Stimmen neu analysieren und zuordnen – die Abschrift bleibt, Whisper läuft nicht noch einmal">↻ Sprecher neu zuordnen</button></div>
+      ${I[k]&&I[k].cent?`<label class="chkrow" title="Stimme speichern, damit sie in künftigen Aufnahmen automatisch erkannt wird"><input type="checkbox" data-vk="${k}"${N[k]&&V[N[k]]?' checked':''}> merken</label>`:'<span></span>'}
+      ${SPKALL.has(X.id+':'+k)?`<ul class="spkall" data-k="${k}">${spkSegs(X,k).map(g=>`<li><button class="btn sm" data-a="spkHear" data-k="${k}" data-s="${g.s.toFixed(2)}" data-e="${g.e.toFixed(2)}" aria-label="Abschnitt bei ${tsf(g.s)} anhören">▶︎ ${tsf(g.s)}</button><p>${esc(g.t)}${g.m?' <em>· von Hand</em>':''}</p><button class="btn sm" data-a="spkMove" data-i="${g.i}" title="Andere Person zuweisen" aria-haspopup="dialog" aria-label="Abschnitt bei ${tsf(g.s)} einer anderen Person zuweisen"><svg class="i" aria-hidden="true"><use href="#i-swap"/></svg></button></li>`).join('')}</ul>`:''}</div>`}).join('')}
+    <div class="tools"><button class="btn sm pri" data-a="spkApply">Namen übernehmen</button>${(SPKU[X.id]||[]).length?'<button class="btn sm" data-a="spkUndo">↶ Letzte Zuordnung rückgängig</button>':''}</div>
+    ${diarAllowed()?`<div class="tools spkredo"><label class="f" style="margin:0"><span>Anzahl Personen</span><select id="spkCnt"><option value="0">automatisch</option>${[2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}"${X.spkN===n?' selected':''}>${n}</option>`).join('')}</select></label><button class="btn sm" data-a="spkRedo" title="Nur die Stimmen neu analysieren und zuordnen – die Abschrift und von Hand zugewiesene Stellen bleiben">↻ Sprecher neu zuordnen</button></div>
     <p class="hint" style="margin:0">Werden zwei Personen als eine erkannt: Anzahl Personen angeben (wirkt am stärksten) oder in den Einstellungen „Stimmen trennen: streng“ wählen, dann neu zuordnen. Lieber eine Person zu oft trennen – das lässt sich oben per gleichem Namen zusammenführen.</p>`:''}
     <p class="hint" style="margin:0">Gleicher Name bei zwei Sprechern = zusammenführen. Die Namen erscheinen im Text, im Eingabefeld („[Name] …“) und gehen an die KI – sie ordnet damit Aufgaben, Beschlüsse und Beiträge den Personen zu.${Object.values(I).some(x=>x&&x.cent)?' „merken“ speichert ein Stimmprofil nur in diesem Browser, damit die Person künftig automatisch erkannt wird – bitte nur mit Einverständnis.':''}</p></div></details>`}
 let spkOpen=true;
@@ -1083,13 +1144,14 @@ async function spkRedo(X){const p=cur;if(asrBusy)return toast('Es läuft gerade 
     let info=null;if(spkMode()==='voice'){busyMark('Stimm-Analyse',model,'wasm');info=await trackSpeakers(D,pcm,()=>asrUI('Analysiere Stimmen …',0),{N})}busyClear();
     const spMap={};let spN=0;const spNum=k=>k?(k[0]==='c'?(+k.slice(1)):(spMap[k]||(spMap[k]=++spN))):null;
     const old=X.segs||[],segs=[];let last=null;
-    for(let i=0;i<old.length;i++){const g=old[i];
-      spkSplit(D,g.s,g.e||g.s,(g.t||'').trim()).forEach(pc=>{const sp=spNum(pc.k)||last||undefined;if(sp)last=sp;segs.push({s:pc.s,e:pc.e,t:pc.t,sp})})}
+    for(let i=0;i<old.length;i++){const g=old[i];if(g.m){segs.push({...g,sp:undefined,_k:g.sp});continue}
+      spkSplit(D,g.s,g.e||g.s,(g.t||'').trim()).forEach(pc=>{const sp=spNum(pc.k)||last||undefined;if(sp)last=sp;segs.push({s:pc.s,e:pc.e,t:pc.t,sp,_o:g.sp})})}
     // Namen übernehmen: alter Mittelpunkt ↔ neuer Mittelpunkt, sonst gespeicherte Stimmprofile
     const names={},oldI=X.spkInfo||{},oldN=X.spkNames||{};
     if(info){const auto=matchVoices(info);Object.keys(info).forEach(k=>{if(auto[k]){names[k]=auto[k].name;info[k].auto=auto[k]}});
       const pairs=[];for(const k in info)for(const ko in oldI)if(oldN[ko]&&oldI[ko].cent){const v=cosv(info[k].cent,oldI[ko].cent);if(v>=.8)pairs.push([v,k,oldN[ko]])}
       pairs.sort((a,b)=>b[0]-a[0]).forEach(([v,k,nm])=>{if(!names[k]&&!Object.values(names).includes(nm))names[k]=nm})}
+    const kept=spkKeepManual(segs,names,oldN);if(kept)log('info',`${kept} von Hand zugewiesene Abschnitte beibehalten`);delete SPKU[X.id];
     const was=Object.keys(spkStats(X)).length;X.segs=segs;X.spkN=N||undefined;if(info){X.spkInfo=info;X.spk=Object.keys(info).length}else{delete X.spkInfo;X.spk=spN}X.spkNames=names;
     if(X.hdr&&p.diktat&&p.diktat.includes(X.hdr)){undoClean[p.id]=p.diktat;const i=p.diktat.indexOf(X.hdr),j0=p.diktat.indexOf('\n[Abschrift:',i+X.hdr.length),j=j0<0?p.diktat.length:j0;p.diktat=p.diktat.slice(0,i)+X.hdr+'\n'+segsText(segs,names)+p.diktat.slice(j)}
     const now=Object.keys(spkStats(X)).length;asrHide();changed();lsSave();renderForm();
@@ -1109,8 +1171,76 @@ function spkApply(X){const p=cur,rows=[...document.querySelectorAll('input[data-
     if(o&&o.emb&&o.emb.length===I.cent.length){const W=o.w||10;const e=o.emb.map((v,q)=>(v*W+I.cent[q]*w)/(W+w));let n=0;for(const v of e)n+=v*v;n=Math.sqrt(n)||1;V[nm]={emb:e.map(v=>+(v/n).toFixed(4)),w:W+w,t:Date.now(),c:o.c||o.t||Date.now(),n:(o.n||1)+1}}else V[nm]={emb:I.cent,w,t:Date.now(),c:Date.now(),n:1};saved++});
   if(saved)voicesPut(V);
   // Teilnehmende ergänzen (Besprechung)
-  let added=0;if(modeKey(p)==='meeting'){const have=new Set(p.teilnehmer.map(t=>t.name.trim().toLowerCase()).filter(Boolean));[...new Set(Object.values(nw))].forEach(n=>{if(!have.has(n.toLowerCase())){if(p.teilnehmer.length===1&&!p.teilnehmer[0].name)p.teilnehmer=[];p.teilnehmer.push({name:n,org:'',status:'anwesend'});added++}})}
+  const added=spkAddTn(p,Object.values(nw));
   changed();lsSave();renderForm();toast(`Namen übernommen${added?` – ${added} zu den Teilnehmenden hinzugefügt`:''}${saved?` – ${saved} Stimmprofil${saved>1?'e':''} gespeichert`:''}`);log('info',`Sprechernamen: ${Object.entries(nw).map(([k,v])=>k+'→'+v).join(', ')||'keine'}${saved?' · '+saved+' Stimmprofil(e)':''}`)}
+/* ---------- Einzelne Stimmproben / Redebeiträge einer anderen Person zuweisen ---------- */
+const SPKALL=new Set(),SPKU={};let spkM=null;
+const spkLabel=(X,k)=>(X.spkNames||{})[k]||'Sprecher '+k;
+const spkSegs=(X,k)=>(X.segs||[]).map((g,i)=>({i,s:g.s,e:g.e||g.s,t:(g.t||'').trim(),m:g.m,sp:g.sp})).filter(g=>String(g.sp)===String(k)&&g.t);
+/* zusammenhängender Redebeitrag um Abschnitt i */
+function spkTurn(X,i){const S=X.segs,k=String(S[i].sp);let a=i,b=i;while(a>0&&String(S[a-1].sp)===k)a--;while(b<S.length-1&&String(S[b+1].sp)===k)b++;return[a,b]}
+function spkAddTn(p,names){let n=0;if(modeKey(p)!=='meeting')return 0;const have=new Set(p.teilnehmer.map(t=>(t.name||'').trim().toLowerCase()).filter(Boolean));
+  [...new Set(names)].forEach(x=>{if(!x||have.has(x.toLowerCase()))return;if(p.teilnehmer.length===1&&!p.teilnehmer[0].name)p.teilnehmer=[];p.teilnehmer.push({name:x,org:'',status:'anwesend'});have.add(x.toLowerCase());n++});return n}
+/* Eingabefeld nachziehen: Text der Abschnitte aus der Zeile des alten Sprechers lösen und dem neuen zuordnen. M = [{g,from,to}]; Rückgabe: nicht gefundene Abschnitte (null = kein Block dieser Aufnahme) */
+function spkDikMove(p,X,M,labels){if(!X.hdr||!p.diktat||!p.diktat.includes(X.hdr))return null;
+  const i=p.diktat.indexOf(X.hdr)+X.hdr.length,j0=p.diktat.indexOf('\n[Abschrift:',i),j=j0<0?p.diktat.length:j0;let lab='';
+  const L=p.diktat.slice(i,j).split('\n').map(z=>{const m=z.match(/^\[([^\]\n]+)\] ?(.*)$/);if(m&&labels.has(m[1])){lab=m[1];return{lab,t:m[2],ex:true}}return{lab,t:z,ex:false}});
+  const pos=new Map();let o=0;X.segs.forEach(g=>{pos.set(g,o);o+=(g.t||'').length+1});const tot=o||1;let miss=0;
+  M.forEach(({g,from,to})=>{const words=(g.t||'').trim().split(/\s+/).filter(Boolean);if(!words.length)return;const re=new RegExp('(?<!\\S)'+words.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('\\s+')+'(?!\\S)','g');
+    const len=L.reduce((a,z)=>a+z.t.length+1,0),want=pos.get(g)/tot*len;let best=null,bd=1e9,off=0;
+    L.forEach((z,li)=>{if(z.lab===from){re.lastIndex=0;let m;while((m=re.exec(z.t))){const d=Math.abs(off+m.index-want);if(d<bd){bd=d;best={li,a:m.index,b:m.index+m[0].length}}if(!m[0])break}}off+=z.t.length+1});
+    if(!best){miss++;return}
+    const z=L[best.li],pre=z.t.slice(0,best.a).trim(),post=z.t.slice(best.b).trim(),nw=[];
+    if(pre)nw.push({lab:from,t:pre,ex:z.ex});nw.push({lab:to,t:z.t.slice(best.a,best.b),ex:true,x:1});if(post)nw.push({lab:from,t:post,ex:true});L.splice(best.li,1,...nw);
+    for(let q=Math.min(L.length-1,best.li+nw.length);q>Math.max(0,best.li-1);q--){const a=L[q-1],b=L[q];if(a.lab===b.lab&&a.t&&b.t&&(a.x||b.x)){a.t+=' '+b.t;a.x=1;L.splice(q,1)}}});
+  let prev='';const out=L.map(z=>{const s=z.lab&&z.t&&(z.ex||z.lab!==prev)?`[${z.lab}] ${z.t}`:z.t;if(z.t)prev=z.lab;return s}).join('\n');
+  p.diktat=p.diktat.slice(0,i)+out+p.diktat.slice(j);return miss}
+/* noch nicht übernommene Namen und Haken beim Neuzeichnen behalten */
+function spkRender(X){const N=X.spkNames||{},d={},c={};document.querySelectorAll('input[data-spk]').forEach(e=>{if(e.value!==e.defaultValue)d[e.dataset.spk]=e.value});document.querySelectorAll('input[data-vk]').forEach(e=>{if(e.checked!==e.defaultChecked)c[e.dataset.vk]=e.checked});
+  const lists={};document.querySelectorAll('.spkall').forEach(e=>lists[e.dataset.k]=e.scrollTop);renderForm();
+  for(const k in d){const e=document.querySelector(`input[data-spk="${k}"]`);if(e)e.value=d[k]}for(const k in c){const e=document.querySelector(`input[data-vk="${k}"]`);if(e)e.checked=c[k]}
+  for(const k in lists){const e=document.querySelector(`.spkall[data-k="${k}"]`);if(e)e.scrollTop=lists[k]}}
+function spkAssign(X,G,target){const p=cur;if(asrBusy)return toast('Es läuft gerade eine Abschrift');if(editing){saveEdits();editing=false}
+  G=G.filter(g=>X.segs.includes(g));if(!G.length)return toast('Abschnitt nicht mehr vorhanden');
+  const labs=new Set(Object.keys(spkStats(X)).concat(Object.keys(X.spkNames||{})).flatMap(k=>['Sprecher '+k,spkLabel(X,k)]));
+  const U={p:p.id,sp:X.segs.map(g=>[g,g.sp,g.m]),names:X.spkNames?clone(X.spkNames):undefined,d0:p.diktat,tn:null};
+  let k=target.k,added=0;if(target.name){const nm=target.name.trim().slice(0,60);const ks=Object.keys(spkStats(X)),hit=ks.find(x=>spkLabel(X,x).toLowerCase()===nm.toLowerCase());
+    if(hit)k=hit;else{k=Math.max(0,...[...ks,...Object.keys(X.spkNames||{}),...Object.keys(X.spkInfo||{})].map(Number).filter(n=>n>0))+1;X.spkNames=Object.assign({},X.spkNames,{[k]:nm});U.tn=clone(p.teilnehmer);added=spkAddTn(p,[nm])}}
+  k=+k;const M=G.filter(g=>String(g.sp)!==String(k)).map(g=>({g,from:spkLabel(X,g.sp),to:spkLabel(X,k)}));if(!M.length)return toast('Gehört schon zu dieser Person');
+  const miss=spkDikMove(p,X,M,labs);M.forEach(({g})=>{g.sp=k;g.m=1});X.spk=Object.keys(spkStats(X)).length;U.d1=p.diktat;U.tn1=added?JSON.stringify(p.teilnehmer):'';(SPKU[X.id]=SPKU[X.id]||[]).push(U);if(SPKU[X.id].length>30)SPKU[X.id].shift();
+  spkOpen=true;changed();lsSave();spkRender(X);
+  toast(`${tsf(M[0].g.s)}${M.length>1?' ('+M.length+' Abschnitte)':''} → ${spkLabel(X,k)}${miss?' – im Eingabefeld nicht gefunden, dort bitte prüfen':''}`);
+  log(miss?'warn':'info',`Stimmprobe umgehängt: ${M.length} Abschnitt(e) ab ${tsf(M[0].g.s)} → Sprecher ${k}${miss?` · ${miss} im Eingabefeld nicht gefunden (Text dort geändert)`:''}`)}
+function spkUndo(X){const S=SPKU[X.id],U=S&&S.pop();if(!U||U.p!==cur.id)return;if(editing){saveEdits();editing=false}
+  if(!U.sp.every(([g])=>X.segs.includes(g))){SPKU[X.id]=[];renderForm();return toast('Rückgängig nicht mehr möglich – das Transkript wurde inzwischen geändert')}
+  U.sp.forEach(([g,sp,m])=>{g.sp=sp;if(m)g.m=m;else delete g.m});if(U.names)X.spkNames=U.names;else delete X.spkNames;X.spk=Object.keys(spkStats(X)).length;
+  let same=cur.diktat===U.d1;if(same)cur.diktat=U.d0;if(U.tn1&&JSON.stringify(cur.teilnehmer)===U.tn1)cur.teilnehmer=U.tn;
+  changed();lsSave();spkRender(X);toast('Zuordnung rückgängig gemacht'+(same?'':' – das Eingabefeld wurde inzwischen geändert und bleibt'))}
+/* Auswahlmenü an der Stimmprobe */
+function spkMenuClose(focus){const m=document.getElementById('spkMenu');if(!m||!spkM)return;const b=spkM.btn;spkM=null;m.classList.remove('on');setTimeout(()=>{if(!spkM)m.hidden=true},170);if(focus&&b&&b.isConnected)b.focus()}
+function spkMenuPos(){const m=document.getElementById('spkMenu'),r=spkM.btn.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight,vw=innerWidth,vh=innerHeight,x=Math.max(8,Math.min(vw-w-8,r.left)),below=r.bottom+6+h<=vh-8,y=below?r.bottom+6:Math.max(8,Math.min(vh-h-8,r.top-h-6));
+  m.style.left=x+'px';m.style.top=y+'px';m.style.transformOrigin=`${Math.round(r.left+r.width/2-x)}px ${below?0:h}px`}
+function spkMenuOpen(btn,X,i,whole){const g=X.segs[i];if(!g)return;const [a,b]=spkTurn(X,i),n=b-a+1,st=spkStats(X),ks=Object.keys(st).filter(k=>k!==String(g.sp)).sort((x,y)=>st[y].dur-st[x].dur);
+  const have=new Set(Object.keys(st).map(k=>spkLabel(X,k).toLowerCase())),ppl=[...new Set([...(cur.teilnehmer||[]).map(t=>(t.name||'').trim()),...Object.keys(voicesGet())])].filter(x=>x&&!have.has(x.toLowerCase()));
+  const m=document.getElementById('spkMenu');spkM={btn,X,g,G:X.segs.slice(a,b+1)};
+  m.innerHTML=`<div class="smh"><b>Wem gehört diese Stelle?</b><small>${tsf(g.s)}–${tsf(g.e||g.s)} · bisher ${esc(spkLabel(X,g.sp))}</small><q>${esc((g.t||'').trim().slice(0,110))}${(g.t||'').trim().length>110?' …':''}</q></div>
+    ${n>1?`<div class="seg smscope" role="radiogroup" aria-label="Umfang"><label><input type="radio" name="smscope" value="1"${whole?'':' checked'}><span>Nur diese Stelle</span></label><label><input type="radio" name="smscope" value="n"${whole?' checked':''}><span>Ganzer Beitrag (${n} Abschn., ${tsf(X.segs[a].s)}–${tsf(X.segs[b].e||X.segs[b].s)})</span></label></div>`:''}
+    <div class="smlist">${ks.map(k=>`<button type="button" data-sk="${k}"><span class="spkdot">${k}</span><span>${esc(spkLabel(X,k))}</span></button>`).join('')}${ppl.map(x=>`<button type="button" data-sn="${esc(x)}"><span class="spkdot">+</span><span>${esc(x)}</span></button>`).join('')}</div>
+    <form class="smnew"><input id="smNew" maxlength="60" placeholder="Neue Person …" aria-label="Name der neuen Person" autocomplete="off"><button class="btn sm">Zuweisen</button></form>`;
+  m.hidden=false;spkMenuPos();requestAnimationFrame(()=>m.classList.add('on'));const f=m.querySelector('.smlist button')||m.querySelector('#smNew');if(f)f.focus({preventScroll:true})}
+{const m=document.getElementById('spkMenu'),go=t=>{const s=spkM,all=m.querySelector('[name=smscope][value=n]');if(!s)return;const G=all&&all.checked?s.G:[s.g];spkMenuClose();spkAssign(s.X,G,t)};
+  m.addEventListener('click',e=>{const b=e.target.closest('[data-sk],[data-sn]');if(b)go(b.dataset.sk?{k:b.dataset.sk}:{name:b.dataset.sn})});
+  m.addEventListener('submit',e=>{e.preventDefault();const v=m.querySelector('#smNew').value.trim();if(!v)return m.querySelector('#smNew').focus();go({name:v})});
+  m.addEventListener('keydown',e=>{if(e.key!=='ArrowDown'&&e.key!=='ArrowUp'||e.target.type==='radio')return;const L=[...m.querySelectorAll('.smlist button,#smNew')],i=L.indexOf(document.activeElement);e.preventDefault();L[(i+(e.key==='ArrowDown'?1:-1)+L.length)%L.length].focus()});
+  document.addEventListener('pointerdown',e=>{if(spkM&&!m.contains(e.target)&&!spkM.btn.contains(e.target))spkMenuClose()},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&spkM){e.stopPropagation();spkMenuClose(true)}},true);
+  /* mitscrollen statt schließen: beim Anhören scrollt das Transkript von selbst */
+  const mv=()=>{if(!spkM)return;if(spkM.btn.isConnected)spkMenuPos();else spkMenuClose()};window.addEventListener('scroll',e=>{if(!m.contains(e.target))mv()},true);window.addEventListener('resize',mv)}
+/* „Sprecher neu zuordnen“: von Hand zugewiesene Stellen (g._k = alte Nummer) auf die neuen Nummern übertragen – über den Namen, sonst über die Mehrheit der übrigen Stellen (g._o) */
+function spkKeepManual(segs,names,oldN){const v={},map={};let mx=Math.max(0,...segs.map(g=>+g.sp||0),...Object.keys(names).map(Number)),n=0;
+  segs.forEach(g=>{if(g._o!=null&&g.sp)(v[g._o]=v[g._o]||{})[g.sp]=((v[g._o]||{})[g.sp]||0)+(g.e-g.s)});
+  segs.forEach(g=>{if(g._k!=null){const o=g._k;if(map[o]==null){const nm=oldN[o];let k=nm&&Object.keys(names).find(x=>names[x]===nm);if(!k&&v[o]){const c=Object.keys(v[o]).sort((a,b)=>v[o][b]-v[o][a])[0];if(!nm||!names[c])k=c}
+        if(!k)k=++mx;if(nm&&!names[k])names[k]=nm;map[o]=+k}g.sp=map[o];n++}delete g._k;delete g._o});return n}
 /* ---------- Vorab-Angaben: gespeicherte Kopfdaten zum Auswählen ---------- */
 const PREK='protokolle.presets';let preOpen=null;const preNew={};
 const preGet=()=>{try{return JSON.parse(localStorage.getItem(PREK)||'{}')||{}}catch(_){return{}}};
@@ -1182,6 +1312,7 @@ function renderForm(){setTimeout(()=>imgHydrate(document.querySelector('.imgstri
   <section class="sec"><h2>Kopfdaten</h2><div class="grid">
     ${fld('titel',M.titel,'text','wide',lec?'z. B. Einführung in die Batteriezellfertigung':'z. B. Jour fixe Projektteam')}
     <label class="f"><span>Art</span><select data-p="art">${opts(ARTEN,p.art)}</select></label>
+    <label class="f"><span>Ordner</span><select data-fol="${esc(p.id)}">${folOpts(p.ordner||'')}</select></label>
     ${fld('datum','Datum','date')}${fld('beginn','Beginn','time')}${fld('ende','Ende','time')}
     ${fld('ort',M.ort,'text','',unk('ort'))}${fld('leitung',M.lead,'text','',unk('leitung'))}${lec?fld('veranstaltung',isLegal(p)?'Veranstaltung / AG / Kurs':'Veranstaltung / Reihe','text','',unk('veranstaltung')):''}${isLegal(p)?fld('rechtsgebiet','Rechtsgebiet','text','',unk('rechtsgebiet')||'z. B. Zivilrecht – Deliktsrecht'):''}${fld('protokoll',M.rec)}
     ${M.showVt?fld('verteiler','Verteiler','text','wide'):''}
@@ -1834,34 +1965,176 @@ function renderAll(){renderPick();renderForm();renderTasks();if(!$('#vOut').hidd
 function open(id){if(typeof editing!=='undefined'&&editing){saveEdits();editing=false}try{aud.pause()}catch(_){}cur=docs[id];renderAll();window.scrollTo(0,0)}
 function add(p){docs[p.id]=p;lsSave();coll&&remote(p.id);open(p.id)}
 $('#pick').addEventListener('change',e=>open(e.target.value));
-$('#bNew').addEventListener('click',()=>{add(blank());log('info','Neues Protokoll angelegt');toast('Neues Protokoll angelegt');showTab(false)});
-$('#bFollow').addEventListener('click',()=>{
-  const p=cur,n=blank(),nx=p.naechster||{},opn=tasksOf(p).filter(t=>!t.erledigt);
+$('#bNew').addEventListener('click',()=>{const n=blank();if(!$('#vDocs').hidden&&DV.f&&DV.f!=='*')n.ordner=DV.f;add(n);log('info','Neues Protokoll angelegt');toast('Neues Protokoll angelegt');showTab(false)});
+$('#bFollow').addEventListener('click',()=>followOf(cur));
+function followOf(p,f){
+  const n=blank(),nx=p.naechster||{},opn=tasksOf(p).filter(t=>!t.erledigt);
   Object.assign(n,{titel:p.titel,art:p.art,datum:nx.datum||today(),beginn:nx.zeit||p.beginn,ort:nx.ort||p.ort,leitung:p.leitung,protokoll:p.protokoll,verteiler:p.verteiler,teilnehmer:p.teilnehmer.filter(t=>t.name).map(t=>({...t,status:'anwesend'}))});
   if(!n.teilnehmer.length)n.teilnehmer=[{name:'',org:'',status:'anwesend'}];
   n.tops=[...(opn.length?[{titel:'Offene Aufgaben aus dem letzten Protokoll',verantw:p.leitung,notiz:'',eintraege:opn.map(t=>({typ:'A',text:t.text,wer:t.wer,bis:t.bis,erledigt:false}))}]:[]),...p.tops.filter(t=>t.titel&&!/^offene aufgaben aus/i.test(t.titel)).map(t=>({titel:t.titel,verantw:t.verantw,notiz:'',eintraege:[]}))];
   if(!n.tops.length)n.tops=[{titel:'',verantw:'',notiz:'',eintraege:[]}];
+  if(f||p.ordner)n.ordner=f||p.ordner;
   add(n);showTab(false);log('info',`Folgeprotokoll angelegt (${opn.length} offene Aufgaben übernommen)`);toast(`Folgeprotokoll angelegt${opn.length?` mit ${opn.length} offenen Aufgaben`:''}`);
-});
+}
 const bDel=$('#bDel');let delT;
 bDel.addEventListener('click',()=>{
   if(bDel.dataset.sure!=='1'){bDel.dataset.sure='1';bDel.querySelector('.lbl').textContent='Wirklich löschen?';bDel.classList.add('warn');clearTimeout(delT);delT=setTimeout(()=>{bDel.dataset.sure='';bDel.querySelector('.lbl').textContent='Löschen';bDel.classList.remove('warn')},3500);return}
   clearTimeout(delT);bDel.dataset.sure='';bDel.querySelector('.lbl').textContent='Löschen';bDel.classList.remove('warn');
-  const id=cur.id;{allRecs(docs[id]).concat((docs[id]&&docs[id].derived)||[]).forEach(au=>{if(au&&au.id)IDB.del(au.id).catch(()=>{})});((docs[id]&&docs[id].bilder)||[]).forEach(b=>IDB.del(imgKey(b.id)).catch(()=>{}))}delete docs[id];lsSave();coll&&remote(id);
+  const id=cur.id;{allRecs(docs[id]).concat((docs[id]&&docs[id].derived)||[]).forEach(au=>{if(au&&au.id)IDB.del(au.id).catch(()=>{})});((docs[id]&&docs[id].bilder)||[]).forEach(b=>IDB.del(imgKey(b.id)).catch(()=>{}))}delete docs[id];DM.del[id]=1;delete DM.files[id];dmPut();lsSave();coll&&remote(id);
   const rest=Object.values(docs).sort((a,b)=>b.updated-a.updated);
-  if(rest.length)open(rest[0].id);else add(blank());toast('Protokoll gelöscht');log('info','Protokoll gelöscht');
+  if(rest.length)open(rest[0].id);else add(blank());toast('Protokoll gelöscht'+(DK.h?' – die Dateien im Speicherordner bleiben':''));log('info','Protokoll gelöscht');
 });
 $('#imp').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const o=JSON.parse(await f.text());const list=Array.isArray(o)?o:[o];let n=0,last;
-    list.forEach(p=>{if(!p||!Array.isArray(p.tops)||!Array.isArray(p.teilnehmer))return;const q={...blank(),...p,id:nid(),updated:Date.now()};q.naechster={datum:'',zeit:'',ort:'',...(p.naechster||{})};docs[q.id]=q;last=q;n++;coll&&remote(q.id)});
+    list.forEach(p=>{if(!p||!Array.isArray(p.tops)||!Array.isArray(p.teilnehmer))return;const q={...blank(),...p,id:nid(),updated:Date.now()};q.naechster={datum:'',zeit:'',ort:'',...(p.naechster||{})};delete q.medien;if(q.ordner)q.ordner=folPath(q.ordner);if(!q.ordner)delete q.ordner;docs[q.id]=q;last=q;n++;coll&&remote(q.id)});
     if(!n)throw 0;lsSave();open(last.id);toast(n+' Protokoll(e) geladen');log('ok',`Sicherung geladen: ${n} Protokoll(e) aus ${f.name}`)}
   catch(_){toast('Datei ist keine gültige Protokoll-Sicherung');log('error','Sicherung konnte nicht gelesen werden: '+f.name)}
 });
-function showTab(v){const w=v==='log'?'log':v?'out':'edit';if(typeof AUT!=='undefined'){if(w==='log'&&!AUT.on&&!TT.busy)setTimeout(()=>auTestStart(true),60);else if(w!=='log'&&AUT.on&&AUT.auto)auTestStop()}[['#tEdit','edit'],['#tOut','out'],['#tLog','log']].forEach(([i,k])=>{const b=$(i);if(w===k)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});$('#vEdit').hidden=w!=='edit';$('#vOut').hidden=w!=='out';$('#vLog').hidden=w!=='log';if(w==='out')renderOut();if(w==='log'){renderStatus();renderLog()}window.scrollTo(0,0)}
+function showTab(v){const w=v==='log'||v==='docs'?v:v?'out':'edit';document.body.dataset.view=w;if(typeof AUT!=='undefined'){if(w==='log'&&!AUT.on&&!TT.busy)setTimeout(()=>auTestStart(true),60);else if(w!=='log'&&AUT.on&&AUT.auto)auTestStop()}[['#tDocs','docs'],['#tEdit','edit'],['#tOut','out'],['#tLog','log']].forEach(([i,k])=>{const b=$(i);if(w===k)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});$('#vEdit').hidden=w!=='edit';$('#vOut').hidden=w!=='out';$('#vLog').hidden=w!=='log';$('#vDocs').hidden=w!=='docs';if(w==='docs')dvRender();if(w==='out')renderOut();if(w==='log'){dkUI();renderStatus();renderLog()}window.scrollTo(0,0)}
 $('#tEdit').addEventListener('click',()=>showTab(false));
 $('#tOut').addEventListener('click',()=>showTab(true));
 $('#tLog').addEventListener('click',()=>showTab('log'));
+/* ---------- Ordner für Regeltermine: Pfad als Text im Protokoll (p.ordner = „Institut/Jour fixe“), leere Ordner in FOLK ---------- */
+const FOLK='protokolle.ordner',FOLC='protokolle.ordnerzu',DVK='protokolle.ansicht';
+const jget=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(_){return d}},jput=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
+const folClean=s=>{let t=String(s||'').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'-').replace(/\s+/g,' ').slice(0,60).replace(/^[. ]+|[. ]+$/g,'');if(/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(t))t+='_';return/^_medien$/i.test(t)?'Medien':t};
+const folPath=s=>String(s||'').split('/').map(folClean).filter(Boolean).slice(0,6).join('/');
+const folIn=(d,f)=>(d.ordner||'')===f||(d.ordner||'').startsWith(f+'/');
+const folCmp=(a,b)=>{const x=a.split('/'),y=b.split('/');for(let i=0;i<Math.min(x.length,y.length);i++){const c=x[i].localeCompare(y[i],'de',{numeric:true});if(c)return c}return x.length-y.length};
+function folAll(){const S=new Set();[...jget(FOLK,[]),...Object.values(docs).map(d=>d.ordner||'')].forEach(p=>{const a=String(p).split('/').filter(Boolean);a.forEach((_,i)=>S.add(a.slice(0,i+1).join('/')))});return[...S].sort(folCmp)}
+/* vorhandene Schreibweise übernehmen, damit „JF“ und „jf“ nicht zwei Ordner werden */
+function folAdd(parent,name){const n=folClean(name);if(!n)return'';const path=folPath((parent?parent+'/':'')+n),hit=folAll().find(x=>x.toLowerCase()===path.toLowerCase());if(hit)return hit;jput(FOLK,[...new Set([...jget(FOLK,[]),path])]);log('info','Ordner angelegt');return path}
+const folSet=(d,f)=>{if((d.ordner||'')===f)return false;if(f)d.ordner=f;else delete d.ordner;d.omod=Date.now();return true};
+function folMove(id,f){const d=docs[id];if(!d||!folSet(d,f))return;lsSave();renderPick();if(id===cur.id){const s=document.querySelector('#form [data-fol]');if(s)s.innerHTML=folOpts(f)}toast(f?`Einsortiert in „${f.split('/').pop()}“`:'Aus dem Ordner genommen')}
+/* Ordner umbenennen (nw = neuer Pfad) oder auflösen (nw = übergeordneter Pfad) */
+function folRename(old,nw){const mv=p=>folPath(p===old?nw:(nw?nw+'/':'')+p.slice(old.length+1)),hit=p=>p===old||p.startsWith(old+'/');const all=folAll().filter(hit);
+  Object.values(docs).forEach(d=>{if(hit(d.ordner||''))folSet(d,mv(d.ordner))});jput(FOLK,[...new Set([...jget(FOLK,[]).filter(p=>!hit(p)),...all.map(mv)].filter(Boolean))]);lsSave()}
+const folOpts=(sel,all)=>`<option value=""${sel?'':' selected'}>Ohne Ordner</option>${(all||folAll()).map(f=>`<option value="${esc(f)}"${f===sel?' selected':''}>${esc(f.split('/').join(' › '))}</option>`).join('')}<option value="__new">+ Neuer Ordner …</option>`;
+/* Auswahl „+ Neuer Ordner …“: Eingabe an Ort und Stelle */
+function folAsk(el,val,cb,ph){const w=document.createElement('form');w.className='folnew';w.innerHTML=`<input maxlength="60" placeholder="${esc(ph||'Name des Ordners')}" aria-label="${esc(ph||'Name des Ordners')}" value="${esc(val||'')}" enterkeyhint="done"><button class="btn sm">OK</button><button type="button" class="btn sm ico" aria-label="Abbrechen">✕</button>`;
+  const inp=w.querySelector('input'),end=()=>{w.remove();el.hidden=false};el.hidden=true;el.after(w);inp.focus();inp.select();
+  w.addEventListener('submit',e=>{e.preventDefault();const v=inp.value.trim();if(!folClean(v))return inp.focus();end();cb(v)});w.querySelector('[type=button]').addEventListener('click',end);w.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();end();if(el.focus)el.focus()}})}
+document.addEventListener('change',e=>{const s=e.target;if(!s.matches||!s.matches('select[data-fol]'))return;const id=s.dataset.fol,d=docs[id];if(!d)return;
+  if(s.value==='__new'){s.value=d.ordner||'';folAsk(s,'',v=>folMove(id,folAdd('',v)));return}folMove(id,s.value)});
+
+/* ---------- Ansicht „Protokolle“ ---------- */
+const DV={f:jget(DVK,'*'),q:'',n:60};
+const docTime=d=>{const hm=t=>{const x=new Date(t);return String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0')};const t=parseInt(String(d.id||'').slice(0,-5),36);return d.beginn||hm(t>1.5e12&&t<Date.now()+864e5?t:d.updated||0)};
+const docSort=L=>L.sort((a,b)=>(b.datum||'').localeCompare(a.datum||'')||docTime(b).localeCompare(docTime(a))||b.updated-a.updated);
+const docFind=d=>[d.titel,d.ort,d.leitung,d.art,d.ordner,fmtS(d.datum),fmtD(d.datum),...(d.teilnehmer||[]).map(t=>t.name),...(d.tops||[]).map(t=>t.titel)].join(' ').toLowerCase();
+function dvRender(){const box=document.getElementById('vDocs');if(!box||box.hidden)return;const all=Object.values(docs),F=folAll();if(DV.f!=='*'&&DV.f!==''&&!F.includes(DV.f))DV.f='*';
+  const shut=new Set(jget(FOLC,[])),hid=f=>{const a=f.split('/');return a.some((_,i)=>i&&shut.has(a.slice(0,i).join('/')))},kids=f=>F.some(x=>x.startsWith(f+'/'));
+  const item=(f,l,n,lv,k)=>`<li style="--lv:${lv}">${k?`<button class="dvch" data-dvt="${esc(f)}" aria-expanded="${!shut.has(f)}" aria-label="Unterordner von ${esc(l)} ${shut.has(f)?'zeigen':'ausblenden'}"><svg class="i"><use href="#i-chev"/></svg></button>`:''}<button class="dvf" data-dvf="${esc(f)}"${DV.f===f?' aria-current="true"':''}><svg class="i" aria-hidden="true"><use href="#${f==='*'?'i-doc':'i-folder'}"/></svg><span>${esc(l)}</span><em>${n}</em></button></li>`;
+  $('#dvTree').innerHTML=`<ul role="list">${item('*','Alle Protokolle',all.length,0)}${item('','Ohne Ordner',all.filter(d=>!d.ordner).length,0)}</ul><div class="dvth"><h2>Ordner</h2><button class="btn sm" data-dva="add" id="dvAdd"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Neu</button></div>${F.length?`<ul role="list">${F.filter(f=>!hid(f)).map(f=>item(f,f.split('/').pop(),all.filter(d=>folIn(d,f)).length,f.split('/').length-1,kids(f))).join('')}</ul>`:'<p class="hint">Lege für jeden Regeltermin einen Ordner an, z. B. „Jour fixe“. Protokolle dann hineinziehen oder rechts in der Zeile einsortieren.</p>'}`;
+  dvList()}
+function dvList(){const F=folAll(),q=DV.q.trim().toLowerCase().split(/\s+/).filter(Boolean),real=DV.f!=='*'&&DV.f!=='';
+  const L=docSort(Object.values(docs).filter(d=>(DV.f==='*'||(real?folIn(d,DV.f):!d.ordner))&&(!q.length||(t=>q.every(w=>t.includes(w)))(docFind(d)))));
+  $('#dvHead').innerHTML=`<h2>${real?esc(DV.f.split('/').join(' › ')):DV.f==='*'?'Alle Protokolle':'Ohne Ordner'} <span class="cnt">${L.length}</span></h2>${real?`<div class="tools">${L.length&&!q.length?`<button class="btn sm pri" data-dva="follow" data-id="${esc(L[0].id)}" title="Übernimmt Teilnehmende, Tagesordnung und offene Aufgaben aus dem letzten Protokoll dieses Ordners"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg>Nächster Termin</button>`:''}<button class="btn sm" data-dva="new">Leeres Protokoll</button><button class="btn sm" data-dva="sub">Unterordner</button><button class="btn sm" data-dva="ren">Umbenennen</button><button class="btn sm" data-dva="del" title="Der Ordner verschwindet, die Protokolle bleiben erhalten">Ordner auflösen</button></div>`:''}`;
+  $('#dvList').innerHTML=L.length?L.slice(0,DV.n).map(d=>{const op=tasksOf(d).filter(t=>!t.erledigt).length,nr=allRecs(d).length,sub=d.ordner&&d.ordner!==DV.f?d.ordner.split('/').join(' › '):'';
+    return`<li class="dvrow" draggable="true" data-id="${esc(d.id)}"${d.id===cur.id?' data-cur="1"':''}><button class="dvopen" data-dvo="${esc(d.id)}"><b>${esc(d.titel||'Ohne Titel')}</b><small>${[fmtD(d.datum)||'ohne Datum',docTime(d),esc(d.art||''),op?op+' offene Aufgabe'+(op>1?'n':''):'',nr?nr+' Aufnahme'+(nr>1?'n':''):'',real&&sub?esc(sub):''].filter(Boolean).join(' · ')}</small></button><select data-fol="${esc(d.id)}" aria-label="Ordner für ${esc(d.titel||'Ohne Titel')}">${folOpts(d.ordner||'',F)}</select></li>`}).join('')+(L.length>DV.n?`<li class="dvmore"><button class="btn sm" data-dva="more">Mehr laden (${L.length-DV.n})</button></li>`:''):`<li class="empty">${q.length?'Nichts gefunden.':real?'Noch leer. Protokolle hierher ziehen oder in der Zeile diesen Ordner wählen.':DV.f===''?'Alles einsortiert.':'Noch keine Protokolle.'}</li>`}
+const dvGo=f=>{DV.f=f;DV.n=60;jput(DVK,f);dvRender()};
+{const V=$('#vDocs');let qT;$('#dvQ').addEventListener('input',e=>{clearTimeout(qT);qT=setTimeout(()=>{DV.q=e.target.value;DV.n=60;dvList()},150)});
+  V.addEventListener('click',e=>{const b=e.target.closest('[data-dvo],[data-dvf],[data-dvt],[data-dva]');if(!b)return;const D=b.dataset;
+    if(D.dvo){if(docs[D.dvo]){if(D.dvo!==cur.id)open(D.dvo);showTab(false)}return}
+    if(D.dvf!=null){dvGo(D.dvf);return}
+    if(D.dvt){const S=new Set(jget(FOLC,[]));S.has(D.dvt)?S.delete(D.dvt):S.add(D.dvt);jput(FOLC,[...S]);dvRender();const x=[...V.querySelectorAll('[data-dvt]')].find(y=>y.dataset.dvt===D.dvt);if(x)x.focus();return}
+    const f=DV.f,a=D.dva;
+    if(a==='add'){folAsk(b,'',v=>dvGo(folAdd('',v)),'z. B. Jour fixe');return}
+    if(a==='sub'){if(f.split('/').length>=6)return toast('Mehr als 6 Ebenen gehen nicht');folAsk(b,'',v=>{const S=new Set(jget(FOLC,[]));S.delete(f);jput(FOLC,[...S]);dvGo(folAdd(f,v))},'Name des Unterordners');return}
+    if(a==='ren'){folAsk(b,f.split('/').pop(),v=>{const par=f.split('/').slice(0,-1).join('/'),nw=folPath((par?par+'/':'')+folClean(v));if(nw===f)return;if(nw.toLowerCase()!==f.toLowerCase()&&folAll().some(x=>x.toLowerCase()===nw.toLowerCase()))return toast('Einen Ordner mit diesem Namen gibt es hier schon');folRename(f,nw);DV.f=nw;jput(DVK,nw);renderAll();toast('Ordner umbenannt')});return}
+    if(a==='del'){if(D.sure!=='1'){D.sure='1';b.textContent='Wirklich auflösen? Protokolle bleiben';b.classList.add('warn');setTimeout(()=>{if(b.isConnected){D.sure='';b.textContent='Ordner auflösen';b.classList.remove('warn')}},3500);return}
+      const par=f.split('/').slice(0,-1).join('/');folRename(f,par);DV.f=par||'*';jput(DVK,DV.f);renderAll();toast('Ordner aufgelöst – Protokolle sind erhalten');log('info','Ordner aufgelöst');return}
+    if(a==='new'){const n=blank();n.ordner=f;add(n);showTab(false);log('info','Neues Protokoll angelegt');toast('Neues Protokoll in „'+f.split('/').pop()+'“');return}
+    if(a==='follow'){if(docs[D.id])followOf(docs[D.id],f);return}
+    if(a==='more'){DV.n+=60;dvList()}});
+  let drag=null;const tgt=e=>{const b=drag&&e.target.closest&&e.target.closest('[data-dvf]');return b&&b.dataset.dvf!=='*'?b:null},off=()=>V.querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));
+  V.addEventListener('dragstart',e=>{const r=e.target.closest&&e.target.closest('.dvrow');if(!r)return;drag=r.dataset.id;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',(docs[drag]||{}).titel||'');r.classList.add('dragging');V.classList.add('dv-drag')});
+  V.addEventListener('dragover',e=>{const b=tgt(e);off();if(b){e.preventDefault();e.dataTransfer.dropEffect='move';b.classList.add('drop')}});
+  V.addEventListener('drop',e=>{const b=tgt(e);if(b){e.preventDefault();folMove(drag,b.dataset.dvf)}});
+  V.addEventListener('dragend',()=>{drag=null;off();V.classList.remove('dv-drag');V.querySelectorAll('.dragging').forEach(x=>x.classList.remove('dragging'))})}
+$('#tDocs').addEventListener('click',()=>showTab('docs'));
+
+/* ---------- Fester Speicherordner am PC (File System Access API, Chrome/Edge am Computer) ----------
+   Je Protokoll „<Ordner>/<Datum> <Titel>.json“ (vollständig, wieder einlesbar) und „.html“ (lesbar ohne App); Aufnahmen und Bilder unter „_Medien/…“.
+   Der Browser bleibt der Arbeitsspeicher, der Ordner wird nach jeder Änderung nachgezogen. In der App Gelöschtes bleibt im Ordner. */
+const DKK='protokolle.disk',DKH='diskhandle',DKMED='_Medien',DKALT=' – andere Fassung ',DK={h:null,st:'aus',busy:false,again:false,t:0,last:0,miss:new Set(),newer:new Set(),scan:null,err:''};
+let DM=Object.assign({name:'',audio:true,files:{},del:{}},jget(DKK,{}));const dmPut=()=>jput(DKK,DM);
+const dkCan=()=>typeof window.showDirectoryPicker==='function'&&!IS_IOS&&!/Android/i.test(navigator.userAgent);
+const dkStamp=p=>Math.max(p.updated||0,p.omod||0),dkHash=s=>{let a=2166136261,b=5381;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=(Math.imul(b,33)+c)|0}return(a>>>0).toString(36)+(b>>>0).toString(36)+s.length.toString(36)};
+const dkTxt=p=>JSON.stringify(p,null,1);
+async function dkDir(segs,mk){let d=DK.h;for(const s of segs)d=await d.getDirectoryHandle(s,{create:!!mk});return d}
+const dkSplit=path=>{const a=path.split('/');return[a.slice(0,-1),a[a.length-1]]};
+async function dkWrite(segs,name,data){const d=await dkDir(segs,true),f=await d.getFileHandle(name,{create:true}),w=await f.createWritable();try{await w.write(data);await w.close()}catch(x){try{await w.abort()}catch(_){}throw x}}
+/* null = Datei fehlt; {txt,o} sonst (o = null bei unlesbarem Inhalt) */
+async function dkRead(path){const[s,n]=dkSplit(path);let f;try{f=await(await(await dkDir(s)).getFileHandle(n+'.json')).getFile()}catch(x){if(x&&(x.name==='NotFoundError'||x.name==='TypeMismatchError'))return null;throw x}const txt=await f.text();let o=null;try{o=JSON.parse(txt)}catch(_){}return{txt,o}}
+const dkNow=()=>new Date().toLocaleString('sv-SE').replace(/:/g,'-');
+async function dkMedia(p){const L=[...allRecs(p).concat(p.derived||[]).map(r=>({id:r.id,name:r.name||'Aufnahme',s:'a'})),...(p.bilder||[]).map(b=>({id:imgKey(b.id),name:b.name||'Bild',s:[b.w,b.h,b.kb].join('x'),img:1}))].filter(x=>x.id);
+  for(const x of L){const M=p.medien||{d:'',f:{}};if(M.f[x.id]&&M.f[x.id].s===x.s||DK.miss.has(x.id))continue;const b=await IDB.get(x.id);if(!b){DK.miss.add(x.id);continue}
+    if(!M.d)M.d=folClean(`${p.datum||'ohne Datum'} ${safeName(p.titel).slice(0,40)}`)+' '+p.id.slice(-5);
+    let nm=M.f[x.id]&&M.f[x.id].n;if(!nm){const ext=({'image/png':'png','image/jpeg':'jpg','image/webp':'webp','audio/mpeg':'mp3','audio/mp4':'m4a','audio/webm':'webm','audio/wav':'wav'})[(b.type||'').split(';')[0]]||'';let n0=safeName(x.name),e0=(n0.match(/\.[a-z0-9]{2,5}$/i)||[''])[0];if(x.img||!e0){n0=e0?n0.slice(0,-e0.length):n0;e0=ext?'.'+ext:e0}else n0=n0.slice(0,-e0.length);
+      const used=new Set(Object.values(M.f).map(y=>y.n.toLowerCase()));let k=1;nm=folClean(n0)+e0;while(used.has(nm.toLowerCase()))nm=`${folClean(n0)} (${++k})${e0}`}
+    await dkWrite([DKMED,M.d],nm,b);M.f[x.id]={n:nm,s:x.s,t:b.type||''};p.medien=M;try{localStorage.setItem(LS,JSON.stringify(docs))}catch(_){}}}
+async function dkPrune(segs){for(let a=segs.slice();a.length;a.pop()){try{await(await dkDir(a.slice(0,-1))).removeEntry(a[a.length-1])}catch(_){return}}}   // entfernt nur leere Ordner
+async function dkDoc(p){ensureTopIds(p);const m=DM.files[p.id];if(m&&m.h===dkHash(dkTxt(p))&&!(DM.audio&&dkOpen(p)))return false;
+  const segs=folPath(p.ordner).split('/').filter(Boolean),base=folClean(`${p.datum||'ohne Datum'} ${p.titel?safeName(p.titel):'Ohne Titel'}`).slice(0,90),taken=new Set(Object.entries(DM.files).filter(([k])=>k!==p.id).map(([,x])=>x.p.toLowerCase()));
+  let path='',ex=null;for(let k=1;k<200;k++){path=[...segs,k>1?`${base} (${k})`:base].join('/');if(m&&m.p.toLowerCase()===path.toLowerCase()){path=m.p;ex=await dkRead(path);break}if(taken.has(path.toLowerCase()))continue;ex=await dkRead(path);if(!ex||(ex.o&&ex.o.id===p.id))break}
+  const was=m&&m.p!==path?await dkRead(m.p):ex;                         // bisherige Datei dieses Protokolls
+  if(was&&was.o&&was.o.id===p.id){const s=dkStamp(was.o);
+    if(s>dkStamp(p)){if(!DK.newer.has(p.id)){DK.newer.add(p.id);log('warn','Im Speicherordner liegt eine neuere Fassung eines Protokolls – nicht überschrieben. Einstellungen → Speicherort → „Aus Ordner einlesen“')}return false}
+    if(m?s!==m.u:s!==dkStamp(p)){const[a,n]=dkSplit(m?m.p:path);await dkWrite(a,n+DKALT+dkNow()+'.json',was.txt);log('warn','Datei im Speicherordner war inzwischen anders – die andere Fassung wurde daneben gesichert')}
+    if(!m&&!p.medien&&was.o.medien)p.medien=was.o.medien}
+  DK.newer.delete(p.id);if(DM.audio)await dkMedia(p);
+  const txt=dkTxt(p),u=dkStamp(p),[ds,n]=dkSplit(path);await dkWrite(ds,n+'.json',txt);await dkWrite(ds,n+'.html',await docHTMLA(p));
+  if(m&&m.p!==path&&was&&was.o&&was.o.id===p.id){const[os,on]=dkSplit(m.p);try{const d=await dkDir(os);for(const e of['.json','.html'])await d.removeEntry(on+e).catch(()=>{})}catch(_){}await dkPrune(os)}
+  if(docs[p.id]){DM.files[p.id]={p:path,u,h:dkHash(txt)};dmPut()}return true}
+const dkOpen=p=>{const f=(p.medien||{f:{}}).f;return allRecs(p).concat(p.derived||[]).some(r=>r.id&&!f[r.id]&&!DK.miss.has(r.id))||(p.bilder||[]).some(b=>{const k=imgKey(b.id);return!DK.miss.has(k)&&(!f[k]||f[k].s!==[b.w,b.h,b.kb].join('x'))})};
+async function dkSync(manual){if(!DK.h||DK.st==='aus'||DK.st==='frage')return;if(DK.busy){DK.again=true;return}DK.busy=true;clearTimeout(DK.t);let n=0,err=null;if(manual)dkUI('Speichere …');
+  for(const id of Object.keys(docs)){const p=docs[id];if(!p||p.beispiel)continue;try{if(await dkDoc(p))n++}catch(x){err=x;if(x&&(x.name==='NotAllowedError'||x.name==='NotFoundError'&&!(await dkAlive())))break}}
+  DK.busy=false;
+  if(err){const m=(err.name||'')+' '+(err.message||'');if(err.name==='NotAllowedError')DK.st='frage';else DK.st='fehler';if(DK.err!==m)log('error','Speichern im Ordner fehlgeschlagen: '+m);DK.err=m;if(manual)toast('Speichern im Ordner fehlgeschlagen')}
+  else{DK.st='ok';DK.err='';DK.last=Date.now();if(n&&manual)log('ok',`Speicherordner aktualisiert: ${n} Protokoll(e)`);if(n||manual)setSt(`Gespeichert · auch in „${DM.name}“`)}
+  dkUI();if(DK.again){DK.again=false;dkSoon()}return n}
+async function dkAlive(){try{for await(const _ of DK.h.keys())break;return true}catch(_){return false}}
+function dkSoon(){if(!DK.h||DK.st==='aus'||DK.st==='frage')return;clearTimeout(DK.t);DK.t=setTimeout(()=>dkSync(),2500)}
+window.__dkHook=dkSoon;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')dkSync()});
+async function dkPick(){let h;try{h=await window.showDirectoryPicker({id:'protokolle',mode:'readwrite',startIn:'documents'})}catch(x){if(x&&x.name!=='AbortError'){log('error','Ordnerauswahl fehlgeschlagen: '+((x&&x.message)||x));toast('Ordner konnte nicht geöffnet werden')}return}
+  while(DK.busy)await new Promise(r=>setTimeout(r,100));let same=false;try{same=!!DK.h&&await DK.h.isSameEntry(h)}catch(_){}
+  if(!same){DM.files={};DM.del={};DK.miss.clear();DK.newer.clear();Object.values(docs).forEach(p=>delete p.medien)}
+  DK.h=h;DK.st='ok';DK.scan=null;DM.name=h.name;dmPut();try{await IDB.put(DKH,h)}catch(x){log('warn','Ordner kann nicht gemerkt werden: '+((x&&x.message)||x))}
+  log('ok','Speicherordner gewählt: '+h.name);const n=await dkSync(true);if(DK.st==='ok')toast(`Ordner „${h.name}“ verbunden – ${n||0} Protokoll${n===1?'':'e'} gespeichert`);if(!same)await dkScan(true)}
+async function dkGrant(){if(!DK.h)return;let r='';try{r=await DK.h.requestPermission({mode:'readwrite'})}catch(x){log('warn','Ordnerzugriff: '+((x&&x.message)||x))}if(r!=='granted'){dkUI();return toast('Zugriff auf den Ordner nicht erlaubt')}DK.st='ok';await dkSync(true);if(DK.st==='ok')toast('Ordner „'+DM.name+'“ wieder verbunden')}
+/* Ordner durchsehen: Protokolle, die hier fehlen oder dort neuer sind */
+async function dkScan(quiet){if(!DK.h||DK.st==='frage')return;const out=[];dkUI('Lese Ordner …');
+  const walk=async(d,segs)=>{for await(const[n,h]of d.entries()){if(h.kind==='directory'){if(n[0]==='.'||(!segs.length&&n===DKMED)||segs.length>=6)continue;await walk(h,[...segs,n]);continue}
+      if(!/\.json$/i.test(n)||n.includes(DKALT))continue;let o=null;try{o=JSON.parse(await(await h.getFile()).text())}catch(_){}if(!o||typeof o.id!=='string'||!/^[a-z0-9]{6,20}$/.test(o.id)||!Array.isArray(o.tops)||!Array.isArray(o.teilnehmer))continue;
+      const L=docs[o.id],kind=!L?(DM.del[o.id]?'del':'neu'):dkStamp(o)>dkStamp(L)?'neuer':'';if(kind&&!out.some(x=>x.o.id===o.id))out.push({o,kind,path:[...segs,n.replace(/\.json$/i,'')].join('/'),segs})}};
+  try{await walk(DK.h,[])}catch(x){log('error','Ordner nicht lesbar: '+((x&&x.message)||x));toast('Ordner nicht lesbar')}
+  DK.scan=out.length?out:null;dkUI();if(!out.length){if(!quiet)toast('Alles schon in der App')}else if(quiet)toast(`${out.length} Protokoll${out.length>1?'e':''} im Ordner können eingelesen werden – siehe Einstellungen → Speicherort`)}
+async function dkImport(ids){const S=(DK.scan||[]).filter(x=>ids.includes(x.o.id));let n=0,au=0;if(!S.length)return toast('Nichts ausgewählt');while(DK.busy)await new Promise(r=>setTimeout(r,100));DK.busy=true;dkUI('Lese ein …');
+  try{if(editing){saveEdits();editing=false}for(const{o,path,segs}of S){const L=docs[o.id],m=DM.files[o.id];if(L&&(!m||m.h!==dkHash(dkTxt(L)))){const[a,b]=dkSplit(path);await dkWrite(a,b+DKALT+dkNow()+'.json',dkTxt(L))}
+      const q={...blank(),...o};q.naechster={datum:'',zeit:'',ort:'',...(o.naechster||{})};if(segs.length)q.ordner=folPath(segs.join('/'));else delete q.ordner;
+      const M=q.medien;if(M&&M.d&&M.f)for(const id in M.f){try{const old=((L||{}).medien||{f:{}}).f[id];if(old&&old.s===M.f[id].s&&await IDB.get(id))continue;const f=await(await(await dkDir([DKMED,M.d])).getFileHandle(M.f[id].n)).getFile();await IDB.put(id,new Blob([await f.arrayBuffer()],{type:M.f[id].t||f.type}));DK.miss.delete(id);if(id.startsWith('img-')){const k=id.slice(4);if(IMGURL[k]){URL.revokeObjectURL(IMGURL[k]);delete IMGURL[k]}}au++}catch(_){log('warn','Medien-Datei fehlt im Ordner: '+M.f[id].n)}}
+      docs[q.id]=q;delete DM.del[q.id];DK.newer.delete(q.id);DM.files[q.id]={p:path,u:dkStamp(o),h:''};n++}
+    dmPut();cur=docs[cur.id]||cur;audId=null;DK.scan=null;lsSave();renderAll();toast(`${n} Protokoll${n>1?'e':''} eingelesen${au?` mit ${au} Aufnahme(n)/Bild(ern)`:''}`);log('ok',`Aus Speicherordner eingelesen: ${n} Protokoll(e), ${au} Medien-Datei(en)`)}
+  catch(x){log('error','Einlesen fehlgeschlagen: '+((x&&x.message)||x));toast('Einlesen fehlgeschlagen')}finally{DK.busy=false;dkUI();dkSoon()}}
+function dkUI(busy){const c=dkCan(),st=DK.st,nm=esc(DM.name||''),b=$('#dkBox');
+  document.querySelectorAll('.dkre').forEach(x=>{x.hidden=!(DK.h&&(st==='frage'||st==='fehler'));x.querySelector('span').textContent=st==='fehler'?'Ordner: Fehler – erneut versuchen':`Ordner „${DM.name}“ verbinden`});
+  const dv=$('#dvDisk');if(dv)dv.innerHTML=!c?'':DK.h?(st==='ok'?`Wird auch im Ordner „${nm}“ gespeichert`:''):'<button class="lnk" data-dk="set">Festen Speicherordner auf diesem PC wählen</button>';
+  if(!b)return;const time=DK.last?new Date(DK.last).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'';
+  b.innerHTML=!c?`<p class="note">${IS_IOS||/Android/i.test(navigator.userAgent)?'Einen festen Ordner gibt es nur am Computer.':'Dieser Browser kann nicht in einen festen Ordner schreiben. Bitte die App in Chrome oder Edge am PC oder Mac öffnen.'} Hier bleiben die Protokolle im Browser; sichern geht über Vorschau &amp; Export → Sicherung.</p>`:
+  `<div class="dkst" data-st="${busy?'busy':st}"><i aria-hidden="true"></i><div><b>${busy?esc(busy):!DK.h?'Kein Ordner gewählt':st==='ok'?`Verbunden mit „${nm}“`:st==='frage'?`„${nm}“ wartet auf Freigabe`:`Fehler beim Schreiben in „${nm}“`}</b><small>${!DK.h?'Protokolle liegen nur in diesem Browser.':st==='ok'?(time?`Zuletzt abgeglichen um ${time} · speichert nach jeder Änderung von selbst`:'Speichert nach jeder Änderung von selbst'):st==='frage'?'Der Browser fragt nach einem Neustart einmal nach. „Bei jedem Besuch zulassen“ erspart das künftig.':esc(DK.err)}</small></div></div>
+  <div class="tools">${!DK.h?'<button class="btn pri" data-dk="pick">Ordner wählen</button>':`${st==='ok'?'<button class="btn sm" data-dk="now">Jetzt speichern</button><button class="btn sm" data-dk="scan">Aus Ordner einlesen</button>':'<button class="btn sm pri" data-dk="grant">Ordner verbinden</button>'}<button class="btn sm" data-dk="pick">Anderen Ordner wählen</button><button class="btn sm" data-dk="off">Trennen</button>`}</div>
+  ${DK.scan?`<fieldset class="dkscan"><legend>Im Ordner gefunden</legend>${DK.scan.map(x=>`<label class="chkrow"><input type="checkbox" value="${esc(x.o.id)}"${x.kind==='del'?'':' checked'}> <span>${esc(x.o.titel||'Ohne Titel')} <small>${esc(fmtS(x.o.datum))} · ${{neu:'fehlt in der App',neuer:'im Ordner neuer als hier',del:'in der App gelöscht'}[x.kind]}</small></span></label>`).join('')}<div class="tools"><button class="btn sm pri" data-dk="imp">Ausgewählte einlesen</button><button class="btn sm" data-dk="nimp">Schließen</button></div></fieldset>`:''}
+  <label class="chkrow"><input type="checkbox" id="dkAudio"${DM.audio?' checked':''}> Aufnahmen und Bilder mitspeichern</label>
+  <p class="hint" style="margin:0">Je Protokoll entstehen eine .json (vollständig, wieder einlesbar) und eine .html (lesbar ohne die App), sortiert nach deinen Ordnern. Was du in der App löschst, bleibt im Ordner liegen – auch Aufnahmen.</p>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-dk]');if(!b)return;const a=b.dataset.dk;
+  if(a==='pick')dkPick();else if(a==='grant')(DK.st==='fehler'?(async()=>{DK.st='ok';await dkGrant()})():dkGrant());else if(a==='now')dkSync(true).then(()=>{if(DK.st==='ok')toast('Ordner ist aktuell')});else if(a==='scan')dkScan();
+  else if(a==='imp')dkImport([...document.querySelectorAll('.dkscan input:checked')].map(x=>x.value));else if(a==='nimp'){DK.scan=null;dkUI()}
+  else if(a==='set'){showTab('log');const c=$('#dkCard');c.open=true;setTimeout(()=>c.scrollIntoView({behavior:'smooth',block:'start'}),60)}
+  else if(a==='off'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich trennen?';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Trennen'}},3500);return}DK.h=null;DK.st='aus';DK.scan=null;clearTimeout(DK.t);IDB.del(DKH).catch(()=>{});DM.name='';dmPut();dkUI();setSt('Lokal gespeichert');toast('Getrennt – die Dateien im Ordner bleiben');log('info','Speicherordner getrennt')}});
+document.addEventListener('change',e=>{if(e.target.id!=='dkAudio')return;DM.audio=e.target.checked;dmPut();dkSoon()});
+async function dkInit(){dkUI();if(!dkCan())return;let h=null;try{h=await IDB.get(DKH)}catch(_){}if(!h)return;DK.h=h;if(!DM.name)DM.name=h.name;let q='prompt';try{q=await h.queryPermission({mode:'readwrite'})}catch(_){}DK.st=q==='granted'?'ok':'frage';dkUI();if(DK.st==='ok')dkSync();else log('info','Speicherordner „'+DM.name+'“ wartet auf Freigabe')}
 /* ---------- Seitenleiste, Meldungen, Nachtmodus (ui-designregeln R49–R52, R20, R45) ---------- */
 const SIDE=$('#side'),MSGP=$('#msgPanel'),narrow=()=>matchMedia('(max-width:700px)').matches,sbOpen=()=>SIDE.dataset.open==='1';
 function sideOpen(o){SIDE.dataset.open=o?'1':'0';const m=$('#sbMenu');m.setAttribute('aria-expanded',!!o);m.setAttribute('aria-label',o?'Seitenleiste schließen':'Seitenleiste öffnen');if(o&&narrow())msgShow(false)}
@@ -1872,7 +2145,7 @@ SIDE.addEventListener('pointerup',e=>{if(e.button>0)return;const t=e.target;if(t
   if(sbPrev&&e.timeStamp-sbPrev.t<600&&Math.hypot(e.clientX-sbPrev.x,e.clientY-sbPrev.y)<24){sbOpenAfter=true;sbPrev=null}else sbPrev={t:e.timeStamp,x:e.clientX,y:e.clientY}});
 SIDE.addEventListener('click',e=>{if(e.target.closest(SB_EX)||!e.target.closest('button,a'))return;setTimeout(()=>{if(sbCloseAfter){sbCloseAfter=false;clearTimeout(SIDE._ft);sideOpen(false)}if(sbOpenAfter){sbOpenAfter=false;sideOpen(true)}},0)});
 $('#sbMenu').addEventListener('click',()=>sideOpen(!sbOpen()));
-$('#sbDocs').addEventListener('click',e=>{const b=e.target.closest('[data-doc]');if(!b||!docs[b.dataset.doc])return;if(b.dataset.doc!==cur.id)open(b.dataset.doc);if(!$('#vLog').hidden)showTab(false)});
+$('#sbDocs').addEventListener('click',e=>{const b=e.target.closest('[data-doc]');if(!b||!docs[b.dataset.doc])return;if(b.dataset.doc!==cur.id)open(b.dataset.doc);if(!$('#vLog').hidden||!$('#vDocs').hidden)showTab(false)});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('sbg')){let st={};try{st=JSON.parse(localStorage.getItem(SBG)||'{}')}catch(_){}st[d.dataset.g]=d.open;try{localStorage.setItem(SBG,JSON.stringify(st))}catch(_){}}
   if(d.classList&&d.classList.contains('scard')){let st={};try{st=JSON.parse(localStorage.getItem('protokolle.cards')||'{}')}catch(_){}st[d.dataset.k]=d.open;try{localStorage.setItem('protokolle.cards',JSON.stringify(st))}catch(_){}}},true);
 {let st={};try{st=JSON.parse(localStorage.getItem('protokolle.cards')||'{}')}catch(_){}document.querySelectorAll('#vLog .scard').forEach(d=>{if(st[d.dataset.k]===false)d.open=false})}
@@ -2197,7 +2470,7 @@ function makeDictation(){
 async function initCaps(){
   dl={save:async({filename,data})=>{const blob=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}};
   document.body.classList.add('has-dl');
-  $('#dlnote').textContent='PDF und Word werden direkt heruntergeladen. „Formatiert kopieren“ fügt das Protokoll mit Tabellen in Outlook oder Teams ein. Alle Daten bleiben in diesem Browser – zum Austausch zwischen Geräten „Alle sichern“ nutzen und die Datei auf dem anderen Gerät laden.';
+  $('#dlnote').textContent='PDF und Word werden direkt heruntergeladen. „Formatiert kopieren“ fügt das Protokoll mit Tabellen in Outlook oder Teams ein. Alle Daten bleiben in diesem Browser und, falls eingerichtet, in deinem Speicherordner (Einstellungen → Speicherort) – zum Austausch zwischen Geräten „Alle sichern“ nutzen und die Datei auf dem anderen Gerät laden.';
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
   const d=makeDictation();
   if(d){dict=d;document.body.classList.add('has-dict');
@@ -2730,7 +3003,7 @@ function curView(p){const S=seqList(p);if(!S.length)return null;let v=VIEW[p.id]
   return{seq,ver,V,S,isOrigRec:seq.kind==='rec'&&ver.orig}}
 function recTransHTML(A){let html='',paraStart=-1e9,open=false;
   (A.segs||[]).forEach((g,i)=>{const spc=g.sp&&g.sp!==(A.segs[i-1]||{}).sp;
-    if(spc||g.s-paraStart>=30){if(open)html+='</p>';html+=`<p><a class="ts" data-t="${g.s.toFixed(2)}">${tsf(g.s)}</a> ${spc?`<span class="spk">${esc((A.spkNames||{})[g.sp]||'Sprecher '+g.sp)}</span>`:''}`;paraStart=g.s;open=true}
+    if(spc||g.s-paraStart>=30){if(open)html+='</p>';html+=`<p><a class="ts" data-t="${g.s.toFixed(2)}">${tsf(g.s)}</a> ${spc?`<button class="spk" data-a="spkMove" data-i="${i}" data-w="1" aria-haspopup="dialog" title="Beitrag einer anderen Person zuweisen">${esc(spkLabel(A,g.sp))}</button>`:''}`;paraStart=g.s;open=true}
     const parts=g.t.split(/(\s+)/),tot=g.t.replace(/\s+/g,'').length||1;let c=0,inner='';
     for(const w of parts){if(!w)continue;if(/^\s+$/.test(w)){inner+=' ';continue}const t=g.s+(Math.max(0,(g.e||g.s)-g.s))*(c/tot);c+=w.length;inner+=`<span class="w" data-t="${t.toFixed(2)}">${esc(w)}</span>`}
     html+=`<span class="sg" data-i="${i}">${inner}</span> `});
@@ -2845,7 +3118,7 @@ function cleanSegs(pid,auto){
 }
 async function relink(file){
   if(!cur.audio)return;
-  try{await IDB.put(cur.audio.id,file.slice(0,file.size,file.type));audId=null;log('ok',`Audiodatei neu verknüpft: ${file.name}`);toast('Audiodatei verknüpft');bindRec()}
+  try{await IDB.put(cur.audio.id,file.slice(0,file.size,file.type));audId=null;DK.miss.delete(cur.audio.id);if(cur.medien)delete cur.medien.f[cur.audio.id];lsSave();log('ok',`Audiodatei neu verknüpft: ${file.name}`);toast('Audiodatei verknüpft');bindRec()}
   catch(x){log('error','Audiodatei konnte nicht gespeichert werden: '+((x&&x.message)||x));toast('Speichern der Audiodatei fehlgeschlagen')}
 }
 app.addEventListener('click',e=>{
@@ -2868,8 +3141,11 @@ app.addEventListener('click',e=>{
   else if(a==='seqPick'){seqPick(b.dataset.id);return}
   else if(a==='verPick'){verPick(b.dataset.id);return}
   else if(a==='verAsr'){verTranscribe(b.dataset.id);return}
-  else if(a==='spkApply'||a==='spkHear'||a==='spkRedo'){const v=curView(cur);if(!v)return;const X=v.isOrigRec?v.seq.o:(v.ver.o.segs&&v.ver.o.segs.length?v.ver.o:null);if(!X)return;
-    if(a==='spkApply'){spkApply(X);return}if(a==='spkRedo'){spkRedo(X);return}if(b.dataset.s){hearStop=+b.dataset.e+.4;seekPlay(Math.max(0,+b.dataset.s-.2));document.querySelectorAll('[data-a=spkHear].tog').forEach(x=>x.classList.remove('tog'));b.classList.add('tog')}return}
+  else if(['spkApply','spkHear','spkRedo','spkMove','spkAll','spkUndo'].includes(a)){const v=curView(cur);if(!v)return;const X=v.isOrigRec?v.seq.o:(v.ver.o.segs&&v.ver.o.segs.length?v.ver.o:null);if(!X)return;
+    if(a==='spkApply'){spkApply(X);return}if(a==='spkRedo'){spkRedo(X);return}
+    if(a==='spkMove'){if(spkM&&spkM.btn===b)spkMenuClose();else spkMenuOpen(b,X,+b.dataset.i,!!b.dataset.w);return}if(a==='spkUndo'){spkUndo(X);return}
+    if(a==='spkAll'){const k=X.id+':'+b.dataset.k;SPKALL.has(k)?SPKALL.delete(k):SPKALL.add(k);spkRender(X);const n=document.querySelector(`[data-a=spkAll][data-k="${b.dataset.k}"]`);if(n)n.focus({preventScroll:true});return}
+   if(b.dataset.s){hearStop=+b.dataset.e+.4;seekPlay(Math.max(0,+b.dataset.s-.2));document.querySelectorAll('[data-a=spkHear].tog').forEach(x=>x.classList.remove('tog'));b.classList.add('tog')}return}
   else if(a==='fileSave'){fileSave(b.dataset.id);return}
   else if(a==='fileDel'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Löschen?';b.classList.remove('ico');setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='🗑';b.classList.add('ico')}},3500);return}fileDel(b.dataset.id);return}
   else if(a==='recPick'){recSelect(+b.dataset.i);return}
@@ -2983,6 +3259,7 @@ setTimeout(async()=>{
 },1500);
 renderAll();
 initCaps();
+dkInit();
 }
 </script>
 </body>

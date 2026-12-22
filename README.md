@@ -9,7 +9,10 @@ Protokoll-Editor für Besprechungen – läuft komplett im Browser (GitHub Pages
 - Diktat über die Spracherkennung des Browsers (Safari, Chrome, Edge)
 - Audiodateien (MP3, M4A, WAV) abschreiben mit Whisper – läuft lokal im Browser (transformers.js, Modell wird beim ersten Mal geladen)
 - Folgeprotokoll mit offenen Aufgaben
+- Übersicht „Protokolle“ mit Suche und Ordnern (z. B. je Regeltermin ein Ordner)
+- Stimmproben und Redebeiträge einzeln einer anderen Person zuweisen
 - Export als PDF, Word (.doc), HTML, Markdown; formatiert kopieren
+- Fester Speicherordner am PC/Mac (Chrome, Edge): schreibt jedes Protokoll als JSON und HTML samt Aufnahmen mit, wieder einlesbar
 - Speicherung im Browser, Sicherung/Wiederherstellung als JSON
 - Aufnahme und Text verknüpft: Wort antippen = Stelle anhören, beim Abspielen läuft der Text mit (Audio wird lokal im Browser gespeichert)
 - Zusammenfassung von Vorträgen und Vorlesungen (KI, mit API-Schlüssel)
